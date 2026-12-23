@@ -1,4 +1,4 @@
-# CARMADA — Business Rules Master v1.2.1
+# CARMADA — Business Rules Master v1.3 FINAL
 
 **Project:** Car & Bus Rental Booking and Management System  
 **Context:** Javatekno Internship Project 2026 — Commercial-Ready MVP  
