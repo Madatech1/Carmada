@@ -1,7 +1,7 @@
 # CARMADA --- Database Design Baseline
 
 **Status:** Final Conceptual Database Design Baseline\
-**Version:** 1.1\
+**Version:** 1.2\
 **Date:** 2026-12-26\
 **Database Engine:** PostgreSQL\
 **Business Rules Reference:**
@@ -623,7 +623,7 @@ The conceptual and logical database baselines are finalized. The
 physical representation of core booking, seat claims, resource
 reservations, service-detail enforcement, composite financial
 relationships, and PostgreSQL concurrency safeguards is specified in
-`PHYSICAL_DATABASE_DESIGN.md` v1.3. The items below remain open and
+`PHYSICAL_DATABASE_DESIGN.md` v1.10. DEC-041 now resolves the approved transition policy for its covered status dimensions; the deferred dimensions and implementation details below remain open and
 must not be filled with assumptions.
 
 ### Business/policy values still TBD
@@ -651,9 +651,11 @@ must not be filled with assumptions.
 -   Implementation of the approved `payment_submission_files` storage,
     authorization, malware-scan integration, retention/hold processing,
     and audit workflow defined by DEC-038.
--   Complete status/transition definitions for dimensions identified
-    as requiring workflow confirmation in
-    `PHYSICAL_DATABASE_DESIGN.md` §10 and §12.
+-   Physical allowed-value catalogue, storage/audit representation,
+    transition-service enforcement, and tests for the approved DEC-041
+    policy; the deferred dimensions explicitly listed in
+    `PHYSICAL_DATABASE_DESIGN.md` §10.4 still require separate workflow
+    and allowed-value decisions.
 -   Seat replacement mapping lifecycle, uniqueness of active mappings,
     and customer-impact handling.
 -   Operational handling when new maintenance/unavailability conflicts
@@ -663,14 +665,14 @@ must not be filled with assumptions.
 
 The items above are bounded follow-up tasks. They do not reopen the
 resolved physical choices listed in `PHYSICAL_DATABASE_DESIGN.md`
-v1.1. A change to approved Business Rules requires a documented
+v1.10. A change to approved Business Rules requires a documented
 decision, review, and Project Owner approval before implementation.
 
 ## 18. Approval Gate Before Migration Implementation
 
 This document remains the conceptual database baseline. The logical
 ERD is finalized in `ERD.md` v1.0 and the physical PostgreSQL schema
-baseline is finalized in `PHYSICAL_DATABASE_DESIGN.md` v1.3.
+baseline is finalized in `PHYSICAL_DATABASE_DESIGN.md` v1.10.
 The next stage is controlled Laravel migration implementation, subject
 to the staged gates below.
 
@@ -724,5 +726,6 @@ Any substantive change to this baseline must identify:
 
 | Version | Date | Description |
 |---|---|---|
+| 1.2 | 2026-12-26 | Reconciled migration-gate references with Physical Database Design v1.10 and DEC-041 approval; clarified remaining physical status implementation/deferred-dimension work. |
 | 1.1 | 2026-12-26 | Added `payment_submission_files` conceptual entity and recorded DEC-038 payment evidence, attempt-history, access, audit, scan, and retention requirements. |
 | 1.0 | 2026-12-26 | Final conceptual database design baseline. |
