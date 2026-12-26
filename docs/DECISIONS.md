@@ -3,7 +3,7 @@
 **Project:** Car & Bus Rental Booking and Management System  
 **Project Context:** Javatekno Internship Project 2026  
 **Document Type:** Architecture and Business Decision Register  
-**Version:** 1.6  
+**Version:** 1.7  
 **Status:** Final Baseline  
 **Effective Date:** 2026-12-26  
 **Primary Reference:** `CARMADA_BUSINESS_RULES_MASTER_v1.3.1_FINAL.md`  
@@ -935,18 +935,18 @@ Vehicle turnaround and Driver turnaround are different operational concerns. Sep
 
 ---
 
-#### DEC-040 — Proposed Tariff Route/Vehicle Scope Matrix
+#### DEC-040 — Tariff Route/Vehicle Scope Matrix
 
 - **Category:** Business / Financial / Database
-- **Status:** Proposed — Pending Project Owner Approval
-- **Date:** 2026-12-26
-- **Owner:** Project Owner
+- **Status:** Approved — Project Owner
+- **Approval Date:** 2026-12-26
+- **Decision Owner:** Project Owner
 
 **Context:**
 
-The active Business Rules v1.3.1 defines the pricing basis for all four services, while the physical schema allows nullable `route_id` and `vehicle_id` on `tariff_configurations`. The valid combinations and tariff component keys must be explicit before database constraints or tariff-management workflows are implemented.
+The active Business Rules v1.3.1 defines the pricing basis for all four services, while the physical schema allows nullable `route_id` and `vehicle_id` on `tariff_configurations`. The valid service-to-scope combinations are now approved. The exact `tariff_type` and `configuration_key` catalogue remains a separate implementation prerequisite.
 
-**Proposed Decision:**
+**Decision:**
 
 | Service type | Required scope | Forbidden scope | Proposed tariff components |
 |---|---|---|---|
@@ -955,7 +955,7 @@ The active Business Rules v1.3.1 defines the pricing basis for all four services
 | `car_with_driver` | `vehicle_id` required | `route_id` null | 12-hour and 24-hour package tariffs |
 | `self_drive` | `vehicle_id` required | `route_id` null | 24-hour rental tariff |
 
-Additional proposed rules:
+The approved rules are:
 
 1. Exactly one of `route_id` or `vehicle_id` is populated for each tariff configuration; neither both-null nor both-populated rows are valid.
 2. Regular Bus fare is scoped to a route and charged per seat. The active Business Rules do not explicitly establish a seat-class pricing dimension. Do not introduce one into the schema or tariff key without a separate owner-approved rule.
@@ -963,19 +963,20 @@ Additional proposed rules:
 4. Charter maximum duration remains a configurable operational limit; this proposal does not decide its value or require it to be represented as a monetary tariff component.
 5. With Driver overtime is calculated from the selected package tariff at 10% per billed overtime hour. Self-Drive late-return charges are calculated from the 24-hour tariff at 10% per billed hour after the approved one-hour grace period. These are formulas already stated in Business Rules, not independent arbitrary amounts.
 6. A tariff change affects new quotations/bookings only; immutable booking price snapshots preserve previously agreed amounts, except through an explicitly approved change workflow.
-7. For the same service, scope, tariff component/key, and effective time, no more than one active applicable tariff may exist. Effective-period overlap and concurrent tariff updates must be prevented transactionally or by an appropriate database mechanism after the matrix is approved.
+7. For the same service, scope, tariff component/key, and effective time, no more than one active applicable tariff may exist. Effective-period overlap and concurrent tariff updates must be prevented transactionally or by an appropriate database mechanism. The exact uniqueness key and allowed component catalogue must be finalized before implementing this enforcement.
 8. This proposal does not approve any monetary values, mileage limits, maximum duration, new seat-class dimension, or a specific physical storage/configuration design.
 
 **Rationale:**
 
 This matrix follows the existing service-specific pricing basis and makes the nullable route/vehicle references unambiguous. It avoids mixing route-based bus fares with vehicle-based rental/charter tariffs and preserves the current formula-based overtime/late-fee rules.
 
-**Consequences if Approved:**
+**Consequences:**
 
-- Update the physical schema's tariff scope validation and applicable uniqueness/effective-date enforcement.
-- Define and validate the allowed `tariff_type` and `configuration_key` catalogue for each service.
+- Treat the service-to-scope matrix and exactly-one route/vehicle reference rule as approved requirements for the physical schema and tariff workflows.
+- Implement route/vehicle scope validation for the four service types.
+- Define and validate the allowed `tariff_type` and `configuration_key` catalogue for each service before enforcing component-level uniqueness/effective-date overlap.
 - Add tests for invalid route/vehicle combinations, duplicate effective tariffs, effective-date boundaries, and service-specific calculation components.
-- Keep unresolved pricing dimensions and values explicitly TBD.
+- Keep unresolved pricing dimensions and values explicitly TBD; no monetary or operational values are approved by DEC-040.
 
 **Affected Documents:**
 
@@ -1123,7 +1124,8 @@ No document in this register independently authorizes database migrations, produ
 
 | Version | Date | Description |
 |---|---|---|
-| 1.6 | 2026-12-26 | Added proposed DEC-040 tariff route/vehicle scope matrix for owner review; no schema constraint or pricing dimension is approved by this proposal. |
+| 1.7 | 2026-12-26 | Approved DEC-040 service-to-tariff route/vehicle scope matrix, including Regular Bus route fare per seat and no seat-class tariff dimension for MVP; tariff component catalogue and monetary/operational values remain unresolved. |
+| 1.6 | 2026-12-26 | Added proposed DEC-040 tariff route/vehicle scope matrix for owner review; no schema constraint or pricing dimension was approved at that stage. |
 | 1.5 | 2026-12-26 | Added approved DEC-039: independent Vehicle and Driver operational buffer configuration with one shared conflict-check mechanism; numeric durations remain TBD. |
 | 1.4 | 2026-12-26 | Clarified TBD-012: DEC-038 resolves payment-evidence retention only; retention for customer documents and other data categories remains open. |
 | 1.3 | 2026-12-26 | Added approved DEC-038 defining multi-file payment evidence, immutable submission attempts, secure file access, scan gating, audit, and evidence retention. |
