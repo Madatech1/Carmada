@@ -281,7 +281,8 @@ Trigger harus dijalankan ketika parent booking atau salah satu detail dibuat, di
 | Column | Type | Null | Constraint / Notes |
 |---|---|---:|---|
 | `id` | BIGINT identity | No | PK |
-| `booking_id` | BIGINT | No | FK → bookings |
+| `booking_id` | BIGINT | No | Part of composite FK → `bus_booking_details (booking_id, schedule_id)` |
+| `schedule_id` | BIGINT | No | Part of composite FK → `bus_booking_details (booking_id, schedule_id)` |
 | `passenger_name` | VARCHAR(150) | No | |
 | `check_in_token_hash` | CHAR(64) | No | Unique SHA-256 hash token acak |
 | `check_in_status` | VARCHAR(30) | No | Daftar status mengikuti workflow check-in |
@@ -298,8 +299,9 @@ Constraints: `UNIQUE (id, booking_id)` for payment allocations; `UNIQUE (id, sch
 | Column | Type | Null | Constraint / Notes |
 |---|---|---:|---|
 | `id` | BIGINT identity | No | PK |
-| `booking_passenger_id` | BIGINT | No | FK → booking_passengers |
-| `schedule_seat_id` | BIGINT | No | FK → schedule_seats |
+| `booking_passenger_id` | BIGINT | No | Composite FK with `schedule_id` → `booking_passengers (id, schedule_id)` |
+| `schedule_seat_id` | BIGINT | No | Composite FK with `schedule_id` → `schedule_seats (id, schedule_id)` |
+| `schedule_id` | BIGINT | No | Shared integrity discriminator for both composite FKs |
 | `reservation_status` | VARCHAR(20) | No | CHECK: `held`, `confirmed`, `released`, `expired` |
 | `held_at` | TIMESTAMPTZ | Yes | |
 | `confirmed_at` | TIMESTAMPTZ | Yes | |
@@ -1172,8 +1174,10 @@ Urutan migration yang direkomendasikan:
 8. payment submissions, payments, allocations, refunds, adjustments;
 9. customer documents, verification, booking documents;
 10. rental service records;
-11. change/cancellation requests, histories, audit, notifications;
-12. advanced indexes, exclusion constraints, trigger functions, deferred constraint triggers.
+11. change/cancellation requests;
+12. booking deadlines and deadline events (after payment submissions and change requests);
+13. histories, audit, notifications;
+14. advanced indexes, exclusion constraints, composite foreign keys, trigger functions, deferred constraint triggers.
 
 Urutan final dapat disesuaikan berdasarkan dependency FK, tetapi migration harus dapat dijalankan dari database kosong secara deterministik.
 
@@ -1406,7 +1410,8 @@ One row represents one independently governed deadline stage. Do not represent t
 |---|---|---:|---|
 | `id` | BIGINT identity | No | PK |
 | `booking_id` | BIGINT | No | FK → bookings; ON DELETE RESTRICT |
-| `booking_change_request_id` | BIGINT | Yes | Composite FK with booking_id → booking_change_requests `(id, booking_id)`; NULL for booking stages |\n| `deadline_type` | VARCHAR(40) | No | `initial_payment`, `self_drive_document_verification`, `self_drive_payment`, `change_request_price_difference` |
+| `booking_change_request_id` | BIGINT | Yes | Composite FK with booking_id → booking_change_requests `(id, booking_id)`; NULL for booking stages |
+| `deadline_type` | VARCHAR(40) | No | `initial_payment`, `self_drive_document_verification`, `self_drive_payment`, `change_request_price_difference` |
 | `deadline_status` | VARCHAR(20) | No | CHECK: `active`, `paused`, `completed`, `expired`, `cancelled` |
 | `started_at` | TIMESTAMPTZ | No | Authoritative stage start |
 | `due_at` | TIMESTAMPTZ | No | Effective deadline; updated only by valid pause/resume accounting |
