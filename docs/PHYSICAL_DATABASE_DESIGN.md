@@ -1147,6 +1147,8 @@ Buffer adalah nilai konfigurasi kebijakan dan tetap TBD. Jangan menaruh angka de
 
 ### 8.6 Payment submission dan actual payment
 
+Pemisahan status aggregate booking payment dan status verifikasi setiap payment submission mengikuti DEC-036 dan Business Rules v1.3.1. Nilai `rejected` hanya menggambarkan hasil verifikasi submission, bukan status aggregate booking.
+
 - Pembuatan payment submission tidak otomatis membuat actual payment.
 - Verifikasi Admin dan pencatatan dana diterima adalah fakta yang harus dapat ditelusuri.
 - Ketika merekam payment, lock booking dan payment context yang relevan.
