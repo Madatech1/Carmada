@@ -3,7 +3,7 @@
 **Project:** Car & Bus Rental Booking and Management System  
 **Project Context:** Javatekno Internship Project 2026  
 **Document Type:** Architecture and Business Decision Register  
-**Version:** 1.3  
+**Version:** 1.4  
 **Status:** Final Baseline  
 **Effective Date:** 2026-12-26  
 **Primary Reference:** `CARMADA_BUSINESS_RULES_MASTER_v1.3.1_FINAL.md`  
@@ -934,7 +934,7 @@ The following items are deliberately unresolved. They are not approved productio
 | TBD-009 | Baggage limits | Configurable / TBD | Define limits per bus or applicable vehicle. |
 | TBD-010 | Driver qualifications | Needs Validation | Validate operational and legal requirements. |
 | TBD-011 | Fleet specifications and facilities | Needs Validation | Verify actual fleet information before publication. |
-| TBD-012 | Data retention periods | TBD / Needs Validation | Define periods by data category and legal basis. |
+| TBD-012 | Data retention periods | Partially resolved / Needs Validation | Payment evidence: DEC-038 sets a project policy of three years after booking completion, subject to dispute/review holds and legal/privacy validation before production. Retention for customer documents and all other data categories remains TBD and must be decided separately. |
 | TBD-013 | Legal terms and customer agreements | Needs Validation | Review consumer protection, privacy, electronic agreements, refunds, accounting, and tax obligations. |
 
 **Rule:** Developers must not invent these values. Where applicable, the implementation should support configuration or clearly mark the value as pending.
@@ -1025,6 +1025,7 @@ No document in this register independently authorizes database migrations, produ
 
 | Version | Date | Description |
 |---|---|---|
+| 1.4 | 2026-12-26 | Clarified TBD-012: DEC-038 resolves payment-evidence retention only; retention for customer documents and other data categories remains open. |
 | 1.3 | 2026-12-26 | Added approved DEC-038 defining multi-file payment evidence, immutable submission attempts, secure file access, scan gating, audit, and evidence retention. |
 | 1.2 | 2026-12-26 | Added approved DEC-037 defining deterministic Largest Remainder payment allocation rounding. |
 | 1.1 | 2026-12-26 | Added approved DEC-036 clarifying aggregate booking payment status versus payment-proof verification; active Business Rules reference updated to v1.3.1. |
