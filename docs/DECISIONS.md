@@ -948,7 +948,7 @@ The active Business Rules v1.3.1 defines the pricing basis for all four services
 
 **Decision:**
 
-| Service type | Required scope | Forbidden scope | Proposed tariff components |
+| Service type | Required scope | Forbidden scope | Approved tariff components |
 |---|---|---|---|
 | `regular_bus` | `route_id` required | `vehicle_id` null | Route fare per seat |
 | `private_bus_charter` | `vehicle_id` required | `route_id` null | 1/2/3-day package; extra-day rate; package mileage allowance; excess-kilometre rate |
@@ -960,11 +960,11 @@ The approved rules are:
 1. Exactly one of `route_id` or `vehicle_id` is populated for each tariff configuration; neither both-null nor both-populated rows are valid.
 2. Regular Bus fare is scoped to a route and charged per seat. The active Business Rules do not explicitly establish a seat-class pricing dimension. Do not introduce one into the schema or tariff key without a separate owner-approved rule.
 3. Charter package mileage allowance is associated with the selected package and vehicle tariff configuration. Extra-day and excess-kilometre charges are separate components associated with the same vehicle scope.
-4. Charter maximum duration remains a configurable operational limit; this proposal does not decide its value or require it to be represented as a monetary tariff component.
+4. Charter maximum duration remains a configurable operational limit; DEC-040 does not decide its value or require it to be represented as a monetary tariff component.
 5. With Driver overtime is calculated from the selected package tariff at 10% per billed overtime hour. Self-Drive late-return charges are calculated from the 24-hour tariff at 10% per billed hour after the approved one-hour grace period. These are formulas already stated in Business Rules, not independent arbitrary amounts.
 6. A tariff change affects new quotations/bookings only; immutable booking price snapshots preserve previously agreed amounts, except through an explicitly approved change workflow.
 7. For the same service, scope, tariff component/key, and effective time, no more than one active applicable tariff may exist. Effective-period overlap and concurrent tariff updates must be prevented transactionally or by an appropriate database mechanism. The exact uniqueness key and allowed component catalogue must be finalized before implementing this enforcement.
-8. This proposal does not approve any monetary values, mileage limits, maximum duration, new seat-class dimension, or a specific physical storage/configuration design.
+8. DEC-040 does not approve any monetary values, mileage limits, maximum duration, a new seat-class dimension, or a specific physical storage/configuration design.
 
 **Rationale:**
 
