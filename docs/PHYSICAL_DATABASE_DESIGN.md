@@ -2,7 +2,7 @@
 
 **Project:** Car & Bus Rental Booking and Management System
 **Document Type:** Physical Database Design Baseline
-**Version:** 1.2
+**Version:** 1.3
 **Status:** Final Physical Design Baseline — Migration Readiness: Staged (see §12–13)
 **Effective Date:** 2026-12-26
 **Database Engine:** PostgreSQL
@@ -692,7 +692,6 @@ Price items bersifat immutable setelah booking dikonfirmasi. Total item harus di
 | `reviewed_by_user_id` | BIGINT | Yes | FK → users |
 | `claimed_amount` | BIGINT | No | CHECK `> 0` |
 | `verification_status` | VARCHAR(30) | No | Lifecycle verifikasi bukti |
-| `evidence_storage_reference` | TEXT | No | Private storage reference |
 | `submission_attempt_no` | SMALLINT | No | CHECK 1–2; UNIQUE bersama booking |
 | `idempotency_key` | UUID | No | UNIQUE |
 | `submitted_at` | TIMESTAMPTZ | No | |
@@ -705,7 +704,40 @@ Constraint yang direkomendasikan:
 - `CHECK (claimed_amount > 0)`.
 - `reviewed_by_user_id` dan `reviewed_at` harus konsisten dengan state review; aturan transisi divalidasi pada workflow/trigger.
 
-Satu submission merupakan satu attempt verifikasi. Struktur multi-file untuk satu submission masih harus dipastikan dari ketentuan upload bukti. Jangan mengasumsikan satu file atau banyak file sebelum kebutuhan tersebut dikonfirmasi.
+Satu row adalah satu attempt verifikasi. Resubmission yang diizinkan membuat row baru dengan attempt number berikutnya (maksimal dua attempt); row dan bukti dari attempt sebelumnya tetap menjadi history dan tidak boleh dipakai ulang atau ditimpa.
+
+#### `payment_submission_files`
+
+Satu submission dapat memiliki maksimal dua file bukti. Setiap file memiliki identitas dan metadata sendiri; konten file disimpan pada private storage, bukan di database.
+
+| Column | Type | Null | Constraint / Notes |
+|---|---|---:|---|
+| `id` | BIGINT identity | No | PK |
+| `payment_submission_id` | BIGINT | No | FK → payment_submissions; ON DELETE RESTRICT |
+| `original_file_name` | VARCHAR(255) | No | Metadata nama asli; bukan nama/path storage |
+| `storage_name` | VARCHAR(255) | No | Nama acak; UNIQUE |
+| `storage_reference` | TEXT | No | Referensi private storage; UNIQUE |
+| `mime_type` | VARCHAR(100) | No | Hasil deteksi/validasi konten; JPEG, PNG, atau PDF |
+| `file_size_bytes` | BIGINT | No | CHECK `> 0 AND <= 5242880` |
+| `scan_status` | VARCHAR(20) | No | CHECK `pending`, `passed`, `failed`; default `pending` |
+| `uploaded_at` | TIMESTAMPTZ | No | Waktu upload server |
+| `scan_completed_at` | TIMESTAMPTZ | Yes | Waktu hasil scan final |
+| `retention_hold_at` | TIMESTAMPTZ | Yes | Waktu evidence masuk hold karena dispute/review |
+| `retention_hold_released_at` | TIMESTAMPTZ | Yes | Waktu hold dilepas; null setelah hold aktif |
+| `retention_hold_reason` | TEXT | Yes | Alasan hold bila berlaku |
+| `storage_deleted_at` | TIMESTAMPTZ | Yes | Konten file sudah dihapus; metadata row tetap disimpan |
+
+Constraint dan aturan:
+
+- `UNIQUE (storage_name)` dan `UNIQUE (storage_reference)`.
+- Maksimal dua file per submission ditegakkan di backend dalam transaksi dengan mengunci parent `payment_submissions` row (`SELECT ... FOR UPDATE`), menghitung file yang sudah tercatat, lalu memasukkan file baru. Jangan mengandalkan validasi frontend atau CHECK biasa untuk batas lintas-row.
+- Batas 5 MB berlaku per file dan per attempt, bukan akumulasi seluruh resubmission.
+- Hanya JPEG, PNG, dan PDF. Backend harus memeriksa MIME dan signature/konten aktual; ekstensi saja tidak cukup. Nama storage dibuat acak dan tidak berasal dari nama asli.
+- File evidence immutable setelah submission. Tidak ada replace/overwrite; file tambahan setelah penyerahan hanya melalui submission attempt baru yang memang diizinkan.
+- `scan_status` selain `passed`, termasuk nilai tidak dikenal/tidak tersedia, berarti file tidak boleh dianggap aman atau ditampilkan/diunduh Admin. Backend validation tetap wajib. Scanner harus dapat dipasang tanpa ketergantungan wajib pada layanan berbayar eksternal.
+- Private storage only. Akses customer dibatasi ke booking miliknya melalui alur verifikasi yang sah; akses Admin memerlukan otorisasi. Public/general user dan Admin tanpa otorisasi ditolak. Setiap view/download Admin dicatat.
+- Retensi konten file adalah tiga tahun setelah booking selesai. Dispute/review aktif menahan penghapusan sampai hold dilepas. Setelah eligible, job terjadwal menghapus konten file dan mengisi `storage_deleted_at`; row metadata dan audit tetap dipertahankan. Kegagalan penghapusan dicatat dan dicoba ulang. Durasi ini adalah kebijakan proyek untuk payment evidence dan wajib divalidasi terhadap kewajiban hukum/privacy sebelum produksi.
+- Audit event mencakup upload, resubmission, Admin view/download, scan failure, retention deletion, dan unauthorized access attempt. Catat actor/system, activity, file/submission identity, timestamp, result, serta alasan gagal/ditolak yang relevan; jangan simpan konten file, password, token, atau data sensitif yang tidak diperlukan.
 
 #### `payments`
 
@@ -1075,6 +1107,7 @@ PostgreSQL tidak otomatis membuat index pada semua kolom foreign key di sisi chi
 | `tariff_configurations` | `(service_type, configuration_key, is_active, effective_from)` | Tariff selection |
 | `booking_price_items` | `(booking_id)` | Invoice and price reconciliation |
 | `payment_submissions` | `(verification_status, submitted_at)`; `(booking_id, submission_attempt_no)` | Verification queue/history |
+| `payment_submission_files` | (`payment_submission_id`, `uploaded_at`); UNIQUE (`storage_name`); UNIQUE (`storage_reference`) | Evidence listing, private object lookup, and retention processing |
 | `payments` | `(booking_id, received_at DESC)`; partial unique reference | Received funds lookup |
 | `payment_allocations` | `(payment_id)`; `(booking_id)` | Allocation reconciliation |
 | `refunds` | `(booking_id, refund_status)`; `(payment_id)` | Refund queue/source tracing |
@@ -1368,6 +1401,16 @@ Migration belum dianggap selesai hanya karena berhasil dijalankan. Minimum test 
 | Admin dinonaktifkan | Historical actor reference tetap terjaga |
 | Public tracking meminta dokumen privat | Akses ditolak |
 | Upload file di atas 5 MB atau format tidak diizinkan | Ditolak backend |
+| Upload file dengan ekstensi benar tetapi MIME/signature tidak sesuai | Ditolak backend |
+| Dua upload bersamaan melewati batas dua file pada satu submission | Maksimal dua file tercatat; request berlebih ditolak |
+| Submission attempt kedua dibuat setelah attempt pertama ditolak dan masih diizinkan | Row attempt pertama tetap utuh; attempt kedua menjadi row baru |
+| File diganti/ditimpa setelah submission | Ditolak; evidence lama tetap immutable |
+| File berstatus scan pending/failed/unknown diakses Admin | Akses ditolak sampai scan berstatus passed |
+| Customer mengakses evidence booking lain atau Admin tidak berwenang mengakses | Akses ditolak dan dicatat |
+| Admin melihat/mengunduh evidence | Audit event tercatat |
+| Evidence melewati tiga tahun sejak booking selesai tanpa active hold | Konten dihapus; metadata dan audit dipertahankan |
+| Evidence memiliki active dispute/review hold | Penghapusan ditunda |
+| Retention deletion gagal | Kegagalan dicatat dan job dapat retry |
 | File path internal muncul di response publik/log | Test gagal |
 
 Tambahkan test rollback, retry, deadlock handling, expired hold, batas deadline, serta pemeriksaan kendaraan setelah rental selesai.
@@ -1380,7 +1423,7 @@ Physical schema baseline telah ditetapkan, tetapi feature constraint yang bergan
 |---|---|---|
 | Status lifecycle dan CHECK coverage | Sebagian dimensi sudah dinyatakan dalam Business Rules v1.3.1; kelengkapan daftar dan transisi berbeda per dimensi | Gunakan inventaris §10. Nilai yang sudah eksplisit dapat dipakai sesuai cakupannya; status schedule, maintenance, notification, payment-submission verification, seat replacement, dan detail Driver tetap memerlukan konfirmasi workflow. |
 | Vehicle/Driver conflict buffer duration | TBD business policy | Jangan hardcode angka. Sediakan configuration value setelah owner menyetujui nilainya. |
-| Payment evidence multi-file structure | Belum final | Pastikan apakah satu submission dapat berisi beberapa file; bila iya, tambahkan child table `payment_submission_files` sebelum migrations. |
+| Payment evidence multi-file structure | Resolved by DEC-038 | `payment_submission_files` menjadi child table; maksimal dua file per submission, masing-masing maksimal 5 MB, dengan private storage, immutable history, scan gating, access audit, dan retention policy. Implementasi workflow/tests tetap required. |
 | Payment allocation rounding/remainder distribution | Resolved by DEC-037 | Implement Largest Remainder with integer-safe arithmetic and stable tie-break; complete implementation and tests before enabling partial cancellation allocation. |
 | Tariff route/vehicle scope matrix | Belum final secara rinci | Tetapkan kombinasi valid per tariff type; jangan menciptakan kombinasi sendiri. |
 | Booking public tracking verification implementation | TBD | Ikuti D-014; jangan menambahkan OTP/API provider tanpa keputusan. |
@@ -1393,7 +1436,7 @@ Items pada tabel ini tidak membatalkan desain tipe data atau relasi yang sudah d
 
 ## 13. Finalization and Migration Gate
 
-**Physical Database Design v1.1 ditetapkan sebagai final physical schema baseline PostgreSQL untuk Carmada MVP.**
+**Physical Database Design v1.3 ditetapkan sebagai final physical schema baseline PostgreSQL untuk Carmada MVP.**
 
 Baseline final ini menetapkan:
 
@@ -1415,7 +1458,7 @@ Dokumen ini **tidak mengklaim migration telah diimplementasikan atau database su
 
 Sebelum migration dibuat:
 
-- cocokkan item yang masih memerlukan konfirmasi pada §12;
+- cocokkan item yang masih memerlukan konfirmasi pada §12, serta pastikan implementasi payment evidence mengikuti DEC-038;
 - pastikan semua status mengikuti Business Rules;
 - review raw SQL untuk extension, exclusion constraints, dan deferred triggers;
 - pastikan PostgreSQL target mendukung extension yang diperlukan;
@@ -1427,8 +1470,9 @@ Setelah migrations selesai, jalankan seluruh test pada §11 dan perbarui `DEVELO
 
 | Version | Date | Description |
 |---|---|---|
-| 1.0 | 2026-12-26 | Initial physical PostgreSQL design baseline. |
+| 1.3 | 2026-12-26 | Added DEC-038 multi-file payment evidence, immutable attempt/file history, private access and audit, scan gating, and evidence retention policy. |
 | 1.2 | 2026-12-26 | Added DEC-037 Largest Remainder payment allocation rounding and implementation test requirements. |
 | 1.1 | 2026-12-26 | Finalized same-schedule passenger/seat integrity, persistent deadline lifecycle, aggregate approved-refund cap, and staged migration readiness. |
+| 1.0 | 2026-12-26 | Initial physical PostgreSQL design baseline. |
 
 **End of Document**
