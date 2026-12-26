@@ -1,7 +1,7 @@
 # CARMADA --- Database Design Baseline
 
 **Status:** Final Conceptual Database Design Baseline\
-**Version:** 1.3\
+**Version:** 1.4\
 **Date:** 2026-12-26\
 **Database Engine:** PostgreSQL\
 **Business Rules Reference:**
@@ -671,7 +671,7 @@ decision, review, and Project Owner approval before implementation.
 ## 18. Approval Gate Before Migration Implementation
 
 This document remains the conceptual database baseline. The logical
-ERD is finalized in `ERD.md` v1.0 and the physical PostgreSQL schema
+ERD is finalized in `ERD.md` v1.1 and the physical PostgreSQL schema
 baseline is finalized in `PHYSICAL_DATABASE_DESIGN.md` v1.10.
 The next stage is controlled Laravel migration implementation, subject
 to the staged gates below.
@@ -726,6 +726,7 @@ Any substantive change to this baseline must identify:
 
 | Version | Date | Description |
 |---|---|---|
+| 1.4 | 2026-12-26 | Corrected the active ERD version reference to v1.1 after cross-document version audit. |
 | 1.3 | 2026-12-26 | Aligned conceptual database migration gate with Physical Database Design v1.11; reflects DEC-041-approved lifecycle semantics and distinguishes physical status mapping from genuinely deferred dimensions. |
 | 1.2 | 2026-12-26 | Reconciled migration-gate references with Physical Database Design v1.10 and DEC-041 approval; clarified remaining physical status implementation/deferred-dimension work. |
 | 1.1 | 2026-12-26 | Added `payment_submission_files` conceptual entity and recorded DEC-038 payment evidence, attempt-history, access, audit, scan, and retention requirements. |
