@@ -2,14 +2,14 @@
 
 **Project:** Car & Bus Rental Booking and Management System
 **Document Type:** Physical Database Design Baseline
-**Version:** 1.0
-**Status:** Final Design Baseline — Migration Gate Still Applies
+**Version:** 1.11
+**Status:** Final Physical Design Baseline — DEC-041 Approved; Migration Readiness: Staged (see §12–13)
 **Effective Date:** 2026-12-26
 **Database Engine:** PostgreSQL
 **Application Stack:** Laravel / PHP
 **Timezone:** UTC in database; WIB (`Asia/Jakarta`) in application display
 **Primary References:** `DATABASE.md`, `ERD.md`, `DECISIONS.md`
-**Business Rules Authority:** `CARMADA_BUSINESS_RULES_MASTER_v1.3_FINAL.md`
+**Business Rules Authority:** `CARMADA_BUSINESS_RULES_MASTER_v1.3.1_FINAL.md`
 
 ---
 
@@ -35,7 +35,7 @@ Urutan otoritas yang digunakan:
 
 | Dokumen | Otoritas |
 |---|---|
-| `CARMADA_BUSINESS_RULES_MASTER_v1.3_FINAL.md` | Aturan bisnis dan kebijakan layanan. |
+| `CARMADA_BUSINESS_RULES_MASTER_v1.3.1_FINAL.md` | Aturan bisnis dan kebijakan layanan. |
 | `DECISIONS.md` | Keputusan proyek yang telah disetujui. |
 | `DATABASE.md` | Baseline konseptual dan prinsip integritas data. |
 | `ERD.md` | Entity, relationship, cardinality, dan logical modeling final v1.0. |
@@ -281,7 +281,8 @@ Trigger harus dijalankan ketika parent booking atau salah satu detail dibuat, di
 | Column | Type | Null | Constraint / Notes |
 |---|---|---:|---|
 | `id` | BIGINT identity | No | PK |
-| `booking_id` | BIGINT | No | FK → bookings |
+| `booking_id` | BIGINT | No | Part of composite FK → `bus_booking_details (booking_id, schedule_id)` |
+| `schedule_id` | BIGINT | No | Part of composite FK → `bus_booking_details (booking_id, schedule_id)` |
 | `passenger_name` | VARCHAR(150) | No | |
 | `check_in_token_hash` | CHAR(64) | No | Unique SHA-256 hash token acak |
 | `check_in_status` | VARCHAR(30) | No | Daftar status mengikuti workflow check-in |
@@ -291,15 +292,16 @@ Trigger harus dijalankan ketika parent booking atau salah satu detail dibuat, di
 
 ERD menyebut `check_in_token` unik dan tidak dapat digunakan ulang. Physical security implementation menyimpan hash token berentropi tinggi, bukan token mentah. Token mentah hanya diberikan pada saat penerbitan dan tidak dicatat dalam log.
 
-Tambahkan `UNIQUE (id, booking_id)` agar dapat digunakan sebagai target composite FK pada payment allocations. Passenger baru boleh dibuat untuk booking Regular Bus.
+Constraints: `UNIQUE (id, booking_id)` for payment allocations; `UNIQUE (id, schedule_id)` for seat-claim integrity; `UNIQUE (booking_id, schedule_id)` on `bus_booking_details`; composite FK `(booking_id, schedule_id)` → `bus_booking_details (booking_id, schedule_id)`. This composite FK ensures passengers can only belong to a Regular Bus booking and its exact schedule.
 
 #### `seat_reservations`
 
 | Column | Type | Null | Constraint / Notes |
 |---|---|---:|---|
 | `id` | BIGINT identity | No | PK |
-| `booking_passenger_id` | BIGINT | No | FK → booking_passengers |
-| `schedule_seat_id` | BIGINT | No | FK → schedule_seats |
+| `booking_passenger_id` | BIGINT | No | Composite FK with `schedule_id` → `booking_passengers (id, schedule_id)` |
+| `schedule_seat_id` | BIGINT | No | Composite FK with `schedule_id` → `schedule_seats (id, schedule_id)` |
+| `schedule_id` | BIGINT | No | Shared integrity discriminator for both composite FKs |
 | `reservation_status` | VARCHAR(20) | No | CHECK: `held`, `confirmed`, `released`, `expired` |
 | `held_at` | TIMESTAMPTZ | Yes | |
 | `confirmed_at` | TIMESTAMPTZ | Yes | |
@@ -321,7 +323,7 @@ CREATE UNIQUE INDEX seat_reservations_one_active_claim_per_passenger
 
 Indeks tersebut memberikan dua jaminan sekaligus: satu kursi tidak dapat diklaim dua booking aktif, dan satu penumpang tidak dapat memiliki dua klaim kursi aktif.
 
-Tambahkan CHECK konsistensi timestamp/status agar state tidak menyatakan `confirmed` tanpa `confirmed_at`, `released` tanpa `released_at`, atau `expired` tanpa timestamp expiry yang disepakati. Karena ERD saat ini belum mencantumkan `expired_at` pada `seat_reservations`, kolom tersebut perlu ditambahkan pada physical schema bila expiry event harus disimpan secara eksplisit; jangan menimpa `released_at` untuk mewakili expiry.
+Tambahkan CHECK konsistensi timestamp/status agar state tidak menyatakan `confirmed` tanpa `confirmed_at`, `released` tanpa `released_at`, atau `expired` tanpa `expired_at`. Composite FK memastikan passenger dan schedule seat berada pada schedule yang sama. Kolom `expired_at` telah ditetapkan dalam physical schema untuk menyimpan waktu expiry secara eksplisit; jangan menimpa `released_at` untuk mewakili expiry.
 
 Seat inventory dan claim harus diverifikasi kembali setelah lock diperoleh. Claim baru dilarang untuk `schedule_seats` yang tidak aktif atau setelah jadwal berangkat. Nilai waktu departure diperiksa di backend memakai server time; trigger tambahan dapat digunakan bila diperlukan untuk memastikan integritas di tingkat database.
 
@@ -662,7 +664,26 @@ Actual handover/return record tidak menggantikan planned allocation di `resource
 | `effective_until` | TIMESTAMPTZ | Yes | CHECK null atau > effective_from |
 | `is_active` | BOOLEAN | No | DEFAULT true |
 
-ERD menetapkan `route_id` dan `vehicle_id` opsional sesuai konteks tarif. Matriks kombinasi yang sah harus diturunkan dari spesifikasi tarif final; jangan membuat CHECK matrix berdasarkan asumsi. Saat matriks tersebut sudah dibekukan, implementasikan melalui CHECK/constraint trigger dan uji bahwa hanya satu konfigurasi berlaku untuk konteks serta waktu yang sama.
+ERD menetapkan `route_id` dan `vehicle_id` opsional sesuai konteks tarif. Matriks service-to-scope berikut **disetujui melalui DEC-040** dan menjadi aturan desain untuk validasi scope tarif. Persetujuan ini tidak menetapkan nominal tarif atau katalog final `tariff_type`/`configuration_key`.
+
+| Service type | `route_id` | `vehicle_id` | Approved tariff scope/components |
+|---|---|---|---|
+| `regular_bus` | Required | NULL | Route fare per seat |
+| `private_bus_charter` | NULL | Required | Vehicle-specific 1/2/3-day packages, extra-day rate, package mileage allowance, excess-kilometre rate |
+| `car_with_driver` | NULL | Required | Vehicle-specific 12-hour and 24-hour packages |
+| `self_drive` | NULL | Required | Vehicle-specific 24-hour tariff |
+
+Approved interpretation and boundaries:
+
+- Exactly one scope reference must be populated; both-null and both-populated combinations are invalid.
+- Regular Bus pricing is route-based and per seat. The active Business Rules do not define seat-class-based pricing; do not add a seat-class tariff dimension without a separate approved rule.
+- Charter mileage allowance is associated with the selected package/vehicle tariff. Extra-day and excess-kilometre amounts are separate components within the same vehicle scope.
+- Charter maximum duration remains an operational configuration value; DEC-040 does not prescribe its value or physical storage.
+- With Driver overtime remains calculated at 10% of the selected package tariff per billed hour. Self-Drive late-return charge remains 10% of the 24-hour tariff per billed hour after the one-hour grace period. Do not create independently editable rates that can contradict these approved formulas.
+- Effective tariff periods for the same service, scope, tariff component, and configuration key must not overlap. The exact uniqueness key and constraint implementation remain pending definition and validation of the tariff-type and configuration-key catalogue.
+- No tariff amounts, mileage caps, maximum durations, or other pending business values are introduced here.
+
+Implement the approved route/vehicle scope validation through appropriate database and backend safeguards, then test concurrent tariff updates and booking quotation snapshots. Do not implement component-level uniqueness/effective-period constraints until the allowed tariff-type and configuration-key catalogue has been defined and reviewed.
 
 #### `booking_price_items`
 
@@ -690,7 +711,6 @@ Price items bersifat immutable setelah booking dikonfirmasi. Total item harus di
 | `reviewed_by_user_id` | BIGINT | Yes | FK → users |
 | `claimed_amount` | BIGINT | No | CHECK `> 0` |
 | `verification_status` | VARCHAR(30) | No | Lifecycle verifikasi bukti |
-| `evidence_storage_reference` | TEXT | No | Private storage reference |
 | `submission_attempt_no` | SMALLINT | No | CHECK 1–2; UNIQUE bersama booking |
 | `idempotency_key` | UUID | No | UNIQUE |
 | `submitted_at` | TIMESTAMPTZ | No | |
@@ -703,7 +723,40 @@ Constraint yang direkomendasikan:
 - `CHECK (claimed_amount > 0)`.
 - `reviewed_by_user_id` dan `reviewed_at` harus konsisten dengan state review; aturan transisi divalidasi pada workflow/trigger.
 
-Satu submission merupakan satu attempt verifikasi. Struktur multi-file untuk satu submission masih harus dipastikan dari ketentuan upload bukti. Jangan mengasumsikan satu file atau banyak file sebelum kebutuhan tersebut dikonfirmasi.
+Satu row adalah satu attempt verifikasi. Resubmission yang diizinkan membuat row baru dengan attempt number berikutnya (maksimal dua attempt); row dan bukti dari attempt sebelumnya tetap menjadi history dan tidak boleh dipakai ulang atau ditimpa.
+
+#### `payment_submission_files`
+
+Satu submission dapat memiliki maksimal dua file bukti. Setiap file memiliki identitas dan metadata sendiri; konten file disimpan pada private storage, bukan di database.
+
+| Column | Type | Null | Constraint / Notes |
+|---|---|---:|---|
+| `id` | BIGINT identity | No | PK |
+| `payment_submission_id` | BIGINT | No | FK → payment_submissions; ON DELETE RESTRICT |
+| `original_file_name` | VARCHAR(255) | No | Metadata nama asli; bukan nama/path storage |
+| `storage_name` | VARCHAR(255) | No | Nama acak; UNIQUE |
+| `storage_reference` | TEXT | No | Referensi private storage; UNIQUE |
+| `mime_type` | VARCHAR(100) | No | Hasil deteksi/validasi konten; JPEG, PNG, atau PDF |
+| `file_size_bytes` | BIGINT | No | CHECK `> 0 AND <= 5242880` |
+| `scan_status` | VARCHAR(20) | No | CHECK `pending`, `passed`, `failed`; default `pending` |
+| `uploaded_at` | TIMESTAMPTZ | No | Waktu upload server |
+| `scan_completed_at` | TIMESTAMPTZ | Yes | Waktu hasil scan final |
+| `retention_hold_at` | TIMESTAMPTZ | Yes | Waktu evidence masuk hold karena dispute/review |
+| `retention_hold_released_at` | TIMESTAMPTZ | Yes | Waktu hold dilepas; null setelah hold aktif |
+| `retention_hold_reason` | TEXT | Yes | Alasan hold bila berlaku |
+| `storage_deleted_at` | TIMESTAMPTZ | Yes | Konten file sudah dihapus; metadata row tetap disimpan |
+
+Constraint dan aturan:
+
+- `UNIQUE (storage_name)` dan `UNIQUE (storage_reference)`.
+- Maksimal dua file per submission ditegakkan di backend dalam transaksi dengan mengunci parent `payment_submissions` row (`SELECT ... FOR UPDATE`), menghitung file yang sudah tercatat, lalu memasukkan file baru. Jangan mengandalkan validasi frontend atau CHECK biasa untuk batas lintas-row.
+- Batas 5 MB berlaku per file dan per attempt, bukan akumulasi seluruh resubmission.
+- Hanya JPEG, PNG, dan PDF. Backend harus memeriksa MIME dan signature/konten aktual; ekstensi saja tidak cukup. Nama storage dibuat acak dan tidak berasal dari nama asli.
+- File evidence immutable setelah submission. Tidak ada replace/overwrite; file tambahan setelah penyerahan hanya melalui submission attempt baru yang memang diizinkan.
+- `scan_status` selain `passed`, termasuk nilai tidak dikenal/tidak tersedia, berarti file tidak boleh dianggap aman atau ditampilkan/diunduh Admin. Backend validation tetap wajib. Scanner harus dapat dipasang tanpa ketergantungan wajib pada layanan berbayar eksternal.
+- Private storage only. Akses customer dibatasi ke booking miliknya melalui alur verifikasi yang sah; akses Admin memerlukan otorisasi. Public/general user dan Admin tanpa otorisasi ditolak. Setiap view/download Admin dicatat.
+- Retensi konten file adalah tiga tahun setelah booking selesai. Dispute/review aktif menahan penghapusan sampai hold dilepas. Setelah eligible, job terjadwal menghapus konten file dan mengisi `storage_deleted_at`; row metadata dan audit tetap dipertahankan. Kegagalan penghapusan dicatat dan dicoba ulang. Durasi ini adalah kebijakan proyek untuk payment evidence dan wajib divalidasi terhadap kewajiban hukum/privacy sebelum produksi.
+- Audit event mencakup upload, resubmission, Admin view/download, scan failure, retention deletion, dan unauthorized access attempt. Catat actor/system, activity, file/submission identity, timestamp, result, serta alasan gagal/ditolak yang relevan; jangan simpan konten file, password, token, atau data sensitif yang tidak diperlukan.
 
 #### `payments`
 
@@ -759,6 +812,29 @@ Jumlah seluruh allocation untuk satu payment tidak boleh melebihi `payments.amou
 
 Alokasi yang telah dibukukan tidak boleh dihapus atau diubah tanpa proses koreksi yang tercatat.
 
+
+
+**DEC-037 — deterministic allocation rounding**
+
+For passenger-level proportional allocation, use the Largest Remainder
+Method:
+
+1. Use equal weights for passengers with identical fares; otherwise
+   use each passenger's applicable immutable fare/price item.
+2. Calculate exact weighted shares using integer-safe or exact-decimal
+   arithmetic, then assign the integer floor of each share.
+3. Distribute remaining whole rupiah by descending fractional
+   remainder. Break ties by ascending `booking_passenger_id`.
+4. The resulting allocations must sum exactly to the amount being
+   distributed. Do not create zero/negative allocation rows.
+5. Keep the original received `payments` record immutable.
+6. Apply passenger-level splitting only when required; an unsplit
+   booking-level allocation remains at booking level.
+
+Implementation must test equal/unequal fares, exact divisions, tied
+remainders, small amounts, and total conservation. This algorithm does
+not change cancellation/refund policy. See DEC-037 in `DECISIONS.md`.
+
 #### `refunds`
 
 | Column | Type | Null | Constraint / Notes |
@@ -773,7 +849,7 @@ Alokasi yang telah dibukukan tidak boleh dihapus atau diubah tanpa proses koreks
 | `approved_at` | TIMESTAMPTZ | Yes | |
 | `executed_at` | TIMESTAMPTZ | Yes | Actual refund execution |
 
-Composite FK `(payment_id, booking_id)` memastikan refund tidak dapat menunjuk payment milik booking lain. Approval dan execution tetap dua peristiwa terpisah. Jika satu refund berasal dari beberapa payment, buat refund record terpisah untuk masing-masing payment sumber sebagaimana diperbolehkan ERD.
+Composite FK `(payment_id, booking_id)` memastikan refund tidak dapat menunjuk payment milik booking lain. Selain itu, jumlah seluruh refund yang disetujui (`approved_at IS NOT NULL`) untuk satu payment tidak boleh melebihi `payments.amount`. Trigger wajib mengunci parent payment dengan `FOR UPDATE`, menghitung aggregate approved refunds lain, dan menolak approval/amount update yang melampaui batas; refund yang belum disetujui tidak mengurangi saldo refundable. Approval dan execution tetap dua peristiwa terpisah. Trigger harus memeriksa INSERT maupun UPDATE yang memengaruhi payment sumber, amount, atau approval; mengunci parent payment dengan `SELECT ... FOR UPDATE`; mengecualikan row saat menghitung ulang pada UPDATE; dan menserialisasi approval bersamaan agar aggregate approved refund tidak dapat melampaui `payments.amount`. Jika satu refund berasal dari beberapa payment, buat refund record terpisah untuk masing-masing payment sumber sebagaimana diperbolehkan ERD.
 
 #### `financial_adjustments`
 
@@ -820,7 +896,7 @@ Database trigger atau transactional validation harus memastikan booking sumber a
 | `document_status` | VARCHAR(30) | No | Lifecycle dokumen |
 | `uploaded_at` | TIMESTAMPTZ | No | |
 
-Allowed formats mengikuti Business Rules: JPG/JPEG, PNG, PDF. Validasi MIME/content harus dilakukan di backend; ekstensi filename saja tidak cukup. Storage name harus random dan tidak menggunakan nama customer/NIK. Retention period masih TBD.
+Allowed formats mengikuti Business Rules: JPG/JPEG, PNG, PDF. Validasi MIME/content harus dilakukan di backend; ekstensi filename saja tidak cukup. Storage name harus random dan tidak menggunakan nama customer/NIK. Retention period untuk `customer_documents` masih TBD dan harus ditetapkan terpisah dari kebijakan payment evidence DEC-038.
 
 #### `document_verification_records`
 
@@ -871,7 +947,57 @@ Setiap keputusan verifikasi disimpan sebagai record baru; jangan overwrite keput
 | `decided_at` | TIMESTAMPTZ | Yes | |
 | `applied_at` | TIMESTAMPTZ | Yes | |
 
-Perubahan yang disetujui belum efektif sampai penerapan berhasil commit. Alur perubahan rinci P0-02 yang disetujui berlaku untuk Car Rental With Driver pre-service; jangan memperluasnya ke semua layanan.
+Tambahkan `UNIQUE (id, booking_id)` sebagai target composite FK untuk deadline perubahan. Perubahan yang disetujui belum efektif sampai penerapan berhasil commit. Alur perubahan rinci P0-02 yang disetujui berlaku untuk Car Rental With Driver pre-service; jangan memperluasnya ke semua layanan.
+
+#### `booking_deadlines`
+
+Satu row mewakili satu tahap deadline independen. Self-Drive document verification dan payment wajib menjadi dua tahap terpisah.
+
+| Column | Type | Null | Constraint / Notes |
+|---|---|---:|---|
+| `id` | BIGINT identity | No | PK |
+| `booking_id` | BIGINT | No | FK → bookings; ON DELETE RESTRICT |
+| `booking_change_request_id` | BIGINT | Yes | Composite FK `(booking_change_request_id, booking_id)` → `booking_change_requests (id, booking_id)`; NULL untuk deadline booking biasa |
+| `deadline_type` | VARCHAR(40) | No | `initial_payment`, `self_drive_document_verification`, `self_drive_payment`, `change_request_price_difference` |
+| `deadline_status` | VARCHAR(20) | No | CHECK: `active`, `paused`, `completed`, `expired`, `cancelled` |
+| `started_at` | TIMESTAMPTZ | No | Waktu mulai authoritative dari server |
+| `due_at` | TIMESTAMPTZ | No | Effective deadline; hanya berubah melalui pause/resume yang sah |
+| `paused_at` | TIMESTAMPTZ | Yes | Terisi hanya saat status `paused` |
+| `completed_at` | TIMESTAMPTZ | Yes | Waktu tahap selesai |
+| `expired_at` | TIMESTAMPTZ | Yes | Waktu expiry di-commit |
+| `cancelled_at` | TIMESTAMPTZ | Yes | Waktu tahap tidak lagi berlaku |
+| `created_at` | TIMESTAMPTZ | No | |
+| `updated_at` | TIMESTAMPTZ | No | |
+
+Constraints dan indexes:
+- Partial unique `(booking_id, deadline_type)` saat `booking_change_request_id IS NULL`.
+- Partial unique `(booking_change_request_id, deadline_type)` saat `booking_change_request_id IS NOT NULL`.
+- CHECK owner/type: booking-stage types memerlukan `booking_change_request_id IS NULL`; `change_request_price_difference` memerlukan nilai non-NULL.
+- Composite FK `(booking_change_request_id, booking_id)` ke `booking_change_requests (id, booking_id)`; parent wajib memiliki `UNIQUE (id, booking_id)`.
+- CHECK `due_at > started_at`; timestamp pause/terminal harus konsisten dengan status.
+- Index `(deadline_status, due_at)` untuk expiry worker.
+- `booking_id` tetap wajib untuk kedua owner type agar change request deadline tetap terikat pada booking asal.
+
+Regular Bus `due_at` adalah waktu lebih awal antara booking dibuat + 2 jam dan departure − 2 jam; booking di dalam cutoff 2 jam ditolak. Self-Drive membuat deadline verifikasi dokumen saat booking dibuat, lalu deadline payment terpisah setelah dokumen disetujui. Deadline perubahan harga hanya berlaku pada change request Car Rental With Driver; expiry hanya membatalkan change request, bukan booking asal.
+
+#### `booking_deadline_events`
+
+Tabel append-only untuk seluruh transisi deadline. Current state berada di `booking_deadlines`; event history tidak diubah/dihapus melalui operasi aplikasi normal.
+
+| Column | Type | Null | Constraint / Notes |
+|---|---|---:|---|
+| `id` | BIGINT identity | No | PK |
+| `booking_deadline_id` | BIGINT | No | FK → booking_deadlines; ON DELETE RESTRICT |
+| `event_type` | VARCHAR(20) | No | CHECK: `started`, `paused`, `resumed`, `completed`, `expired`, `cancelled` |
+| `occurred_at` | TIMESTAMPTZ | No | Timestamp server |
+| `actor_user_id` | BIGINT | Yes | FK → users; NULL untuk system event |
+| `reason` | TEXT | Yes | Wajib untuk pembatalan/override manual Admin |
+| `payment_submission_id` | BIGINT | Yes | FK → payment_submissions bila pause disebabkan bukti pembayaran |
+| `previous_due_at` | TIMESTAMPTZ | Yes | Snapshot deadline sebelum transisi |
+| `new_due_at` | TIMESTAMPTZ | Yes | Snapshot deadline setelah transisi |
+| `created_at` | TIMESTAMPTZ | No | |
+
+Update current deadline dan insert event harus berada dalam transaksi yang sama. Lock row deadline dengan `SELECT ... FOR UPDATE`. Proof yang diterima sebelum/equal due time mem-pause hanya deadline pembayaran terkait. Saat review selesai, tambahkan durasi pause aktual ke due time sebelumnya; jangan reset menjadi dua jam baru. Self-Drive document verification tidak dipause oleh payment proof. Expiry worker mengunci dan memeriksa ulang status serta due time sebelum expiry dan resource release di-commit.
 
 #### `cancellation_requests`
 
@@ -1000,6 +1126,7 @@ PostgreSQL tidak otomatis membuat index pada semua kolom foreign key di sisi chi
 | `tariff_configurations` | `(service_type, configuration_key, is_active, effective_from)` | Tariff selection |
 | `booking_price_items` | `(booking_id)` | Invoice and price reconciliation |
 | `payment_submissions` | `(verification_status, submitted_at)`; `(booking_id, submission_attempt_no)` | Verification queue/history |
+| `payment_submission_files` | (`payment_submission_id`, `uploaded_at`); UNIQUE (`storage_name`); UNIQUE (`storage_reference`) | Evidence listing, private object lookup, and retention processing |
 | `payments` | `(booking_id, received_at DESC)`; partial unique reference | Received funds lookup |
 | `payment_allocations` | `(payment_id)`; `(booking_id)` | Allocation reconciliation |
 | `refunds` | `(booking_id, refund_status)`; `(payment_id)` | Refund queue/source tracing |
@@ -1008,6 +1135,8 @@ PostgreSQL tidak otomatis membuat index pada semua kolom foreign key di sisi chi
 | `document_verification_records` | `(customer_document_id, verified_at DESC)` | Verification history |
 | `booking_documents` | `(booking_id)` | Booking document lookup |
 | `booking_change_requests` | `(booking_id, submitted_at DESC)` | Change request queue |
+| `booking_deadlines` | Partial unique indexes by owner/type; `(deadline_status, due_at)` | One deadline stage per owner/type and expiry worker queue |
+| `booking_deadline_events` | `(booking_deadline_id, occurred_at)` | Deadline lifecycle audit/history |
 | `cancellation_requests` | `(booking_id, requested_at DESC)` | Cancellation queue |
 | `booking_status_histories` | `(booking_id, created_at DESC)` | Booking history |
 | `trip_status_histories` | `(booking_id, created_at DESC)` | Trip history |
@@ -1093,6 +1222,8 @@ Buffer adalah nilai konfigurasi kebijakan dan tetap TBD. Jangan menaruh angka de
 
 ### 8.6 Payment submission dan actual payment
 
+Pemisahan status aggregate booking payment dan status verifikasi setiap payment submission mengikuti DEC-036 dan Business Rules v1.3.1. Nilai `rejected` hanya menggambarkan hasil verifikasi submission, bukan status aggregate booking.
+
 - Pembuatan payment submission tidak otomatis membuat actual payment.
 - Verifikasi Admin dan pencatatan dana diterima adalah fakta yang harus dapat ditelusuri.
 - Ketika merekam payment, lock booking dan payment context yang relevan.
@@ -1172,8 +1303,10 @@ Urutan migration yang direkomendasikan:
 8. payment submissions, payments, allocations, refunds, adjustments;
 9. customer documents, verification, booking documents;
 10. rental service records;
-11. change/cancellation requests, histories, audit, notifications;
-12. advanced indexes, exclusion constraints, trigger functions, deferred constraint triggers.
+11. change/cancellation requests;
+12. `booking_deadlines` and `booking_deadline_events` (after payment submissions and change requests);
+13. histories, audit, notifications;
+14. advanced indexes, exclusion constraints, composite foreign keys, trigger functions, deferred constraint triggers.
 
 Urutan final dapat disesuaikan berdasarkan dependency FK, tetapi migration harus dapat dijalankan dari database kosong secara deterministik.
 
@@ -1203,12 +1336,16 @@ Application runtime role tidak boleh memiliki izin untuk menghapus audit dan tra
 
 ## 10. Status and Constraint Coverage
 
-Daftar status lengkap wajib berasal dari Business Rules dan workflow yang disetujui. Dari baseline yang saat ini eksplisit, constraint berikut dapat langsung ditetapkan:
+Status harus mengikuti Business Rules v1.3.1 dan workflow yang disetujui. Perlu dibedakan antara nilai yang sudah dinyatakan secara eksplisit, contoh lifecycle yang belum dinyatakan sebagai daftar tertutup, dan status yang masih memerlukan konfirmasi workflow.
 
-| Entity / Field | Allowed values explicitly stated |
+### 10.1 Values suitable for database CHECK constraints
+
+Nilai berikut dinyatakan sebagai daftar yang dapat dibatasi pada physical schema:
+
+| Entity / Field | Allowed values |
 |---|---|
 | `bookings.service_type` | `regular_bus`, `private_bus_charter`, `car_with_driver`, `car_self_drive` |
-| `bookings.payment_status` | `unpaid`, `pending_verification`, `partial`, `paid` |
+| `bookings.payment_status` (aggregate booking payment) | `unpaid`, `pending_verification`, `partial`, `paid` |
 | `seat_reservations.reservation_status` | `held`, `confirmed`, `released`, `expired` |
 | `resource_reservations.reservation_status` | `held`, `confirmed`, `released`, `expired` |
 | `vehicles.availability_status` | `available`, `scheduled`, `in_use`, `maintenance`, `unavailable` |
@@ -1218,8 +1355,137 @@ Daftar status lengkap wajib berasal dari Business Rules dan workflow yang disetu
 | `audit_logs.actor_type` | `admin`, `system` |
 | `financial_adjustments.direction` | `debit`, `credit` |
 
-Status `booking_status`, `schedule_status`, `check_in_status`, `verification_status`, `refund_status`, maintenance status, dan notification status harus dicocokkan dengan seluruh lifecycle Business Rules sebelum CHECK constraints final ditulis. Jangan menambahkan nilai status yang hanya diasumsikan.
+### 10.2 Approved lifecycle values and status dimensions
 
+DEC-041 approves the transition policy and lifecycle values below for the dimensions it covers. This approval establishes business semantics; it does not automatically select physical column names, storage tables, CHECK constraints, or implementation code. Those remain subject to the physical mapping and migration gate.
+
+| Dimension | Approved values / semantics | Physical-design note |
+|---|---|---|
+| Booking | `created`, `awaiting_payment`, `pending_verification`, `confirmed`, `cancelled`, `expired` | Exhaustive booking lifecycle for the current scope; no booking-level `active` or `completed`. |
+| Aggregate booking payment | `unpaid`, `pending_verification`, `partial`, `paid` | Already listed as CHECK values in §10.1. |
+| Payment-proof verification | `pending`, `accepted`, `rejected` | Terminal result immutable; each permitted resubmission is a new attempt; maximum two attempts total under DEC-038. |
+| Self-Drive document verification | `pending`, `verified`, `failed` | Separate from payment verification; correction/re-upload is a new recorded submission; DEC-041 sets no additional attempt cap. |
+| Cancellation | `requested`, `under_review`, `approved`, `processed`, `rejected` | `approved` is not yet effective; `processed` makes cancellation effective and releases resources atomically. |
+| Refund request | `requested`, `approved`, `rejected`, `processing`, `completed` | Transfer-attempt failure is recorded on a separate attempt record; retry creates a new attempt. `completed` is final. |
+| Trip | `scheduled`, `boarding`, `departed`, `completed`, `delayed`, `cancelled` | `delayed` is temporary; a departed trip is not changed to `cancelled` to erase departure. |
+| Passenger check-in | `not_checked_in`, `checked_in`, `no_show` | `no_show` only after departure; QR check-in is atomic/idempotent. |
+| Document issuance | `issued`, `superseded`, `void` | Transition and supersession workflow remains deferred pending complete document lifecycle definition. |
+| Vehicle availability, fitness, lifecycle | See explicit CHECK values in §10.1 | Values are known; cross-dimension transition combinations remain deferred. |
+| Driver | Active/inactive/eligible and schedule-assignment state | Detailed eligibility/lifecycle values and transitions remain deferred. |
+
+### 10.3 Status dimensions still requiring workflow confirmation
+
+DEC-041 resolves the transition policy for booking, aggregate payment, payment-proof verification, Self-Drive document verification, cancellation, refund, trip, and passenger check-in. Do not reopen those business decisions; complete their physical storage mapping, audit representation, CHECK coverage, application enforcement, and tests through the implementation design gate.
+
+The following dimensions remain deferred until complete allowed values, actors, guards, and transitions are approved:
+
+- `schedule_status`.
+- Maintenance and unavailability status, including conflicts discovered after a resource reservation already exists.
+- Vehicle availability/fitness/lifecycle combinations and their operational transition rules.
+- Driver eligibility and lifecycle status.
+- Seat-replacement mapping status, uniqueness, and customer-impact workflow.
+- Notification delivery/attempt status.
+- Document issuance/supersession/void lifecycle and related customer-facing replacement behavior.
+
+A CHECK constraint validates membership in an allowed set; it does not enforce transition order or authorization. Do not add values that are not approved.
+
+## 10.4 Approved transition matrix — DEC-041
+
+DEC-041 is approved by the Project Owner. The following matrix is the approved business/status policy baseline. It defines transitions and business guards; it does **not** by itself authorize application implementation, SQL execution, migrations, or database changes. Deferred status dimensions remain excluded as stated below.
+
+#### Booking lifecycle
+
+| From | To | Trigger / condition | Required side effect |
+|---|---|---|---|
+| `created` | `awaiting_payment` | Booking, resource hold, and payment deadline are persisted. | Hold and deadline commit with booking. |
+| `awaiting_payment` | `pending_verification` | Required manual payment-proof or Self-Drive document verification is pending. | Keep resource hold; detailed verification type/status remains in its own record. |
+| `pending_verification` | `awaiting_payment` | Payment proof rejected before deadline and remaining time exists. | Resume remaining timer; do not reset it. Not applicable to failed Self-Drive document verification. |
+| `awaiting_payment` / `pending_verification` | `confirmed` | Service-specific confirmation condition is met and actual required payment is recorded. | Preserve payment and verification history. |
+| `awaiting_payment` / `pending_verification` | `expired` | Applicable deadline expires or final rejection requires expiry under the service workflow. | Commit expiry and resource release atomically. |
+| Non-terminal pre-service state | `cancelled` | Cancellation becomes effective after required choice/review/approval. | Commit cancellation and resource release atomically. |
+| `confirmed` | `cancelled` | Approved customer cancellation or applicable service-failure remedy becomes effective. | Preserve cancellation calculation and separate refund workflow. |
+
+Booking confirmation conditions:
+
+| Service | Confirmation condition |
+|---|---|
+| Regular Bus | At least 50% down payment actually received and verified; full settlement remains mandatory before departure. |
+| Private Bus Charter | At least 50% down payment actually received and verified; final settlement follows the post-trip service rules. |
+| Car Rental With Driver | Full payment actually received and verified before service starts. |
+| Car Rental Self-Drive | Documents verified and full payment actually received and verified before vehicle handover. |
+
+A `confirmed` booking does not waive later settlement obligations. `cancelled` and `expired` are terminal; do not reactivate them. This matrix does not add booking-level `active` or `completed` values. Service completion is recorded on the relevant operational trip/rental record.
+
+#### Aggregate booking payment
+
+| From | To | Trigger / condition |
+|---|---|---|
+| `unpaid` | `pending_verification` | Proof awaits review and no accepted amount establishes partial/paid status. |
+| `unpaid` | `partial` | Actual received payment is verified and recorded below amount due. |
+| `unpaid` | `paid` | Actual received payment is verified and recorded at/above amount due. |
+| `pending_verification` | `unpaid` | Pending proofs are closed/rejected and no accepted payment exists. |
+| `pending_verification` | `partial` / `paid` | Actual accepted/recorded funds determine aggregate amount. |
+| `partial` | `paid` | Further actual accepted/recorded payment reaches amount due. |
+
+When verified received funds are below the amount due, aggregate status remains `partial` even if another proof is pending or rejected. Rejection never erases accepted funds. `paid` does not regress to `unpaid` or `partial`; corrections/refunds are separate financial records.
+
+#### Payment-proof and Self-Drive document verification
+
+| Dimension | Allowed transitions | Guard / side effect |
+|---|---|---|
+| Payment proof | `pending` → `accepted` or `rejected` | Upload is not actual receipt. Terminal result immutable; resubmission creates a new attempt. DEC-038 maximum two attempts total applies. |
+| Self-Drive document verification | `pending` → `verified` or `failed` | Separate from payment verification. Terminal result immutable; correction/re-upload creates a new recorded submission and preserves history. No additional attempt cap is established by DEC-041. |
+
+Failed Self-Drive verification/timeout follows the applicable expiry/cancellation workflow. Handover remains blocked until document verification and full payment are complete.
+
+#### Cancellation and refund
+
+Cancellation:
+
+| From | To | Trigger / condition |
+|---|---|---|
+| `requested` | `under_review` | Record request and reason; resource remains held. |
+| `under_review` | `approved` | Authorized review approves; approval alone does not make cancellation effective or release resources. |
+| `approved` | `processed` | Cancellation becomes effective and booking becomes `cancelled`; resource release commits atomically. |
+| `under_review` | `rejected` | Record Admin reason; booking and resource hold remain effective. |
+
+Refund:
+
+| From | To | Trigger / condition |
+|---|---|---|
+| `requested` | `approved` / `rejected` | Verify eligibility, actual received funds, applicable refund rule, and evidence. |
+| `approved` | `processing` | Authorized manual transfer workflow begins. |
+| Transfer attempt | `failed` | Record failure on that attempt; retain the approved refund request. |
+| Failed attempt | New `processing` attempt | Authorized retry creates a separate attempt with unique reference/idempotency protection. |
+| `processing` | `completed` | Actual transfer verified and evidence recorded. |
+
+Cancellation and refund are independent lifecycles. A rejected refund request is terminal for that request. A completed refund is not reverted; any correction is a separate financial record. Every transfer attempt must be independently traceable to prevent duplicate transfers.
+
+#### Trip and passenger check-in
+
+- Normal trip path: `scheduled` → `boarding` → `departed` → `completed`.
+- `delayed` is temporary; when service resumes, return to the appropriate operational stage and retain delay history.
+- `cancelled` is terminal for a trip cancelled before departure after the applicable customer-choice/service-failure workflow. A departed trip must not be changed to `cancelled` to erase departure; later events are recorded as operational incidents/corrections.
+- Passenger check-in: `not_checked_in` → `checked_in` before departure; `no_show` only after departure when absent.
+- QR check-in must be atomic and idempotent.
+
+#### Status dimensions not finalized
+
+Do not define transitions for schedule status, maintenance/unavailability status, vehicle availability/fitness/lifecycle combinations, Driver eligibility/lifecycle, seat-replacement mapping, notification delivery, and document issuance/supersession until their complete workflows and allowed values are approved.
+
+## 10.5 Implementation interpretation and guardrails
+
+1. A state change and required financial/resource side effects must commit in one transaction.
+2. A cancellation request or approval alone does not release a seat, vehicle, or Driver; release occurs when cancellation becomes effective.
+3. Expiry/cancellation releases resources only after the terminal decision becomes effective and release commits.
+4. Payment-proof rejection never erases accepted payment.
+5. Refund completion requires actual transfer evidence, not a UI action.
+6. Terminal states and historical verification outcomes are not silently reopened or overwritten.
+7. Record actor, timestamp, reason, and relevant before/after values for important status changes.
+8. Backend services enforce transition authorization/order; CHECK constraints enforce allowed values only.
+
+Approved policy is not implementation evidence. Before application/database work, define the physical storage and audit model for each status dimension, then obtain separate implementation/migration authorization.
+ 
 ## 11. Required Database and Application Tests
 
 Migration belum dianggap selesai hanya karena berhasil dijalankan. Minimum test matrix:
@@ -1236,6 +1502,12 @@ Migration belum dianggap selesai hanya karena berhasil dijalankan. Minimum test 
 | Vehicle reservation overlap pada Vehicle yang sama | Ditolak exclusion constraint |
 | Driver reservation overlap pada Driver yang sama | Ditolak exclusion constraint |
 | Reservation interval bersebelahan tanpa overlap | Diterima bila buffer tidak membuat overlap |
+| Vehicle reservation conflicts only because of its configured pre-buffer | Ditolak oleh shared resource-conflict check |
+| Vehicle reservation conflicts only because of its configured post-buffer | Ditolak oleh shared resource-conflict check |
+| Driver reservation conflicts only because of its configured pre-buffer | Ditolak oleh shared resource-conflict check |
+| Driver reservation conflicts only because of its configured post-buffer | Ditolak oleh shared resource-conflict check |
+| Same raw interval evaluated with different Vehicle and Driver buffer values | Each resource uses its own configured duration |
+| Missing/invalid resource buffer configuration | Booking/change operation fails safely; it must not silently bypass conflict checks |
 | Schedule memiliki dua active Vehicle allocation | Ditolak partial unique index |
 | Schedule memiliki dua active Driver allocation | Ditolak partial unique index |
 | Reservation bersamaan dengan penambahan maintenance/unavailability | Diserialisasi lewat resource parent lock dan conflict check |
@@ -1244,6 +1516,11 @@ Migration belum dianggap selesai hanya karena berhasil dijalankan. Minimum test 
 | Refund menunjuk payment milik booking lain | Ditolak composite FK |
 | Payment proof dibuat | Tidak otomatis menambah actual received payment |
 | Retry request dengan idempotency key dan payload sama | Mengembalikan hasil operasi yang sama, tanpa duplikasi |
+| Tariff configuration has both `route_id` and `vehicle_id` null or both populated | Rejected |
+| Tariff configuration uses a scope reference inconsistent with its `service_type` | Rejected |
+| Two active tariffs for the same service, scope, component/key, and overlapping effective period (after catalogue approval) | Rejected |
+| Tariff effective period ends exactly when the next period begins | Accepted without overlap, using the approved interval-boundary convention |
+| Existing booking is quoted after a tariff update | Existing immutable booking price snapshot remains unchanged |
 | Idempotency key sama dengan payload berbeda | Ditolak sebagai conflict |
 | Cancellation approval belum effective | Resource masih memblokir |
 | Cancellation efektif | Seat/resource release dan history commit konsisten |
@@ -1252,24 +1529,35 @@ Migration belum dianggap selesai hanya karena berhasil dijalankan. Minimum test 
 | Admin dinonaktifkan | Historical actor reference tetap terjaga |
 | Public tracking meminta dokumen privat | Akses ditolak |
 | Upload file di atas 5 MB atau format tidak diizinkan | Ditolak backend |
+| Upload file dengan ekstensi benar tetapi MIME/signature tidak sesuai | Ditolak backend |
+| Dua upload bersamaan melewati batas dua file pada satu submission | Maksimal dua file tercatat; request berlebih ditolak |
+| Submission attempt kedua dibuat setelah attempt pertama ditolak dan masih diizinkan | Row attempt pertama tetap utuh; attempt kedua menjadi row baru |
+| File diganti/ditimpa setelah submission | Ditolak; evidence lama tetap immutable |
+| File berstatus scan pending/failed/unknown diakses Admin | Akses ditolak sampai scan berstatus passed |
+| Customer mengakses evidence booking lain atau Admin tidak berwenang mengakses | Akses ditolak dan dicatat |
+| Admin melihat/mengunduh evidence | Audit event tercatat |
+| Evidence melewati tiga tahun sejak booking selesai tanpa active hold | Konten dihapus; metadata dan audit dipertahankan |
+| Evidence memiliki active dispute/review hold | Penghapusan ditunda |
+| Retention deletion gagal | Kegagalan dicatat dan job dapat retry |
 | File path internal muncul di response publik/log | Test gagal |
 
 Tambahkan test rollback, retry, deadlock handling, expired hold, batas deadline, serta pemeriksaan kendaraan setelah rental selesai.
 
-## 12. Items Still Requiring Confirmation Before Migrations
+## 12. Items Requiring Staged Confirmation
 
-Rancangan fisik inti dapat dijadikan baseline. Namun beberapa hal berikut memang belum dapat diputuskan hanya dari tiga dokumen sumber yang diperiksa:
+Physical schema baseline telah ditetapkan, tetapi feature constraint yang bergantung pada nilai atau kebijakan terbuka hanya boleh diimplementasikan setelah konfirmasi. Daftar berikut membatasi readiness per fitur; nilai TBD tidak boleh diisi berdasarkan asumsi.
 
 | Item | Status | Alasan / Required action |
 |---|---|---|
-| Business status values untuk booking, schedule, check-in, verification, refund, maintenance, notification | Belum dibekukan di tiga dokumen yang menjadi input | Cocokkan dengan Business Rules/workflow sebelum menulis CHECK final. |
-| Vehicle/Driver conflict buffer duration | TBD business policy | Jangan hardcode angka. Sediakan configuration value setelah owner menyetujui nilainya. |
-| Payment evidence multi-file structure | Belum final | Pastikan apakah satu submission dapat berisi beberapa file; bila iya, tambahkan child table `payment_submission_files` sebelum migrations. |
-| Payment allocation rounding/remainder distribution | Belum final | Tetapkan algoritma deterministik, dokumentasikan, dan uji sebelum fitur partial cancellation/alokasi proporsional. |
-| Tariff route/vehicle scope matrix | Belum final secara rinci | Tetapkan kombinasi valid per tariff type; jangan menciptakan kombinasi sendiri. |
-| Booking public tracking verification implementation | TBD | Ikuti D-014; jangan menambahkan OTP/API provider tanpa keputusan. |
-| Data/document retention period | TBD dan perlu validasi hukum | Jangan membuat expiry/deletion schedule sebelum kebijakan disetujui. |
-| Exact status transition matrix | Harus diturunkan dari lifecycle Business Rules | CHECK menjaga nilai; transition service/trigger menjaga urutan perubahan. |
+| Status lifecycle dan CHECK coverage | DEC-041 approved untuk transition policy dan dimensi yang dicakup; deferred dimensions tetap belum final | Gunakan §10.1–10.5. Physical status catalogue dan CHECK values harus diturunkan dari Business Rules serta DEC-041 yang disetujui. Jangan membuat nilai/constraint untuk dimensi deferred pada §10.4 sebelum workflow dan allowed values disetujui. Transition services, audit model, dan tests tetap memerlukan desain/otorisasi implementasi terpisah. |
+| Vehicle/Driver operational buffer | Configuration model resolved by DEC-039; numeric durations remain TBD | Use separate Admin-configurable `vehicle_buffer_minutes` and `driver_buffer_minutes`; apply the relevant value before and after the resource interval through one shared conflict-check mechanism. Do not invent defaults; validate missing/invalid configuration safely before enabling booking. |
+| Payment evidence multi-file structure | Resolved by DEC-038 | `payment_submission_files` menjadi child table; maksimal dua file per submission, masing-masing maksimal 5 MB, dengan private storage, immutable history, scan gating, access audit, dan retention policy. Implementasi workflow/tests tetap required. |
+| Payment allocation rounding/remainder distribution | Resolved by DEC-037 | Implement Largest Remainder with integer-safe arithmetic and stable tie-break; complete implementation and tests before enabling partial cancellation allocation. |
+| Tariff route/vehicle scope matrix | Approved by DEC-040 | Enforce the service-to-scope mapping and exactly-one route/vehicle reference rule in §5.8. The allowed tariff-type/configuration-key catalogue and component-level effective-period uniqueness remain to be defined before their specific constraints are implemented. Regular Bus is route-based and per seat; no seat-class tariff dimension is approved for MVP. |
+| Booking public tracking verification implementation | Policy resolved by DEC-008 and Business Rules v1.3.1 §3.2; implementation detail TBD | Require booking code plus WhatsApp verification, with the approved failed-attempt limit and privacy restrictions. Do not add OTP, SMS, or WhatsApp API integration to MVP. Define the backend verification mechanism and tests without changing the approved customer-facing policy. |
+| Payment evidence retention | Resolved by DEC-038; three years after booking completion | Apply active dispute/review holds; delete eligible file content only, preserve metadata/audit, log and retry failures. Validate legal/privacy basis before production. |
+| Other data/document retention periods | TBD per data category; legal validation required | Do not infer that DEC-038 applies to customer documents or other data. Do not create expiry/deletion schedules until each category is approved. |
+| Status transition matrix | Approved by DEC-041 after all eight Project Owner policy points were resolved | Use §10.4–10.5 as the approved business/status baseline. Physical storage, final CHECK value catalogue, application services, audit model, and tests still require detailed design and separate implementation authorization. Deferred dimensions in §10.4 remain unresolved. |
 | Maintenance/unavailability exception terhadap reservation yang sudah ada | Belum ditetapkan secara rinci | Tentukan workflow operasional/replacement dan approval untuk konflik yang baru diketahui. |
 | PostgreSQL version dan extension availability | Deployment decision | Verifikasi di target environment sebelum migration rollout. |
 
@@ -1277,7 +1565,7 @@ Items pada tabel ini tidak membatalkan desain tipe data atau relasi yang sudah d
 
 ## 13. Finalization and Migration Gate
 
-**Physical Database Design v1.0 ditetapkan sebagai baseline desain PostgreSQL Carmada MVP.**
+**Physical Database Design v1.9 mempertahankan final physical schema baseline PostgreSQL untuk Carmada MVP. DEC-040 dan DEC-041 telah disetujui sebagai kebijakan bisnis/scope. Persetujuan DEC-041 menetapkan transition policy, tetapi tidak dengan sendirinya menetapkan seluruh physical status catalogue atau mengotorisasi application implementation, migration, SQL execution, maupun perubahan database. Status dimensions yang secara eksplisit ditangguhkan pada §10.4 tetap memerlukan keputusan lanjutan.**
 
 Baseline final ini menetapkan:
 
@@ -1291,7 +1579,8 @@ Baseline final ini menetapkan:
 8. composite integrity pada payment allocation dan refund;
 9. idempotency untuk request yang dapat di-retry;
 10. private document storage dan append-oriented audit/financial history;
-11. query indexes dan required test matrix.
+11. query indexes dan required test matrix;
+12. resource-specific Vehicle/Driver buffer configuration semantics defined by DEC-039, with numeric durations intentionally unresolved.
 
 ### Migration authorization boundary
 
@@ -1299,7 +1588,7 @@ Dokumen ini **tidak mengklaim migration telah diimplementasikan atau database su
 
 Sebelum migration dibuat:
 
-- cocokkan item yang masih memerlukan konfirmasi pada §12;
+- cocokkan item yang masih memerlukan konfirmasi pada §12, termasuk nilai numeric buffer Vehicle/Driver yang tetap TBD, serta pastikan implementasi payment evidence mengikuti DEC-038;
 - pastikan semua status mengikuti Business Rules;
 - review raw SQL untuk extension, exclusion constraints, dan deferred triggers;
 - pastikan PostgreSQL target mendukung extension yang diperlukan;
@@ -1311,6 +1600,17 @@ Setelah migrations selesai, jalankan seluruh test pada §11 dan perbarui `DEVELO
 
 | Version | Date | Description |
 |---|---|---|
-| 1.0 | 2026-12-26 | Initial final physical PostgreSQL design baseline, based on `DATABASE.md`, `ERD.md` v1.0, and `DECISIONS.md` v1.0. |
+| 1.11 | 2026-12-26 | Reconciled §10.2–10.3 with DEC-041: promoted approved lifecycle values/semantics and isolated genuinely deferred schedule, maintenance, vehicle/Driver, seat-replacement, notification, and document lifecycle dimensions. Physical mapping and migration gates remain separate. |
+| 1.10 | 2026-12-26 | Reconciled staged-confirmation table with approved DEC-041; corrected stale lifecycle/CHECK wording while retaining deferred status dimensions and separate implementation/migration gates. |
+| 1.9 | 2026-12-26 | Finalized DEC-041 after Project Owner approval of all eight status-policy points; clarified booking confirmation gates, aggregate payment precedence, immutable verification history, cancellation/refund retries, trip/check-in, and service completion outside booking lifecycle. Implementation and migration authorization remain separate. |
+| 1.8 | 2026-12-26 | Added proposed DEC-041 status transition matrix and owner-confirmation questions. |
+| 1.7 | 2026-12-26 | Recorded Project Owner approval of DEC-040 route/vehicle tariff scope matrix; scope validation is approved, while tariff component/key catalogue and related effective-period uniqueness enforcement remain staged. |
+| 1.6 | 2026-12-26 | Added proposed DEC-040 tariff route/vehicle scope matrix for owner review; tariff scope constraints were unapproved at that stage. |
+| 1.5 | 2026-12-26 | Added DEC-039 resource-specific Vehicle/Driver operational buffer configuration semantics and conflict test coverage; numeric durations remain TBD. |
+| 1.4 | 2026-12-26 | Clarified that DEC-038 resolves payment-evidence retention only; other data/document retention remains separately TBD. |
+| 1.3 | 2026-12-26 | Added DEC-038 multi-file payment evidence, immutable attempt/file history, private access and audit, scan gating, and evidence retention policy. |
+| 1.2 | 2026-12-26 | Added DEC-037 Largest Remainder payment allocation rounding and implementation test requirements. |
+| 1.1 | 2026-12-26 | Finalized same-schedule passenger/seat integrity, persistent deadline lifecycle, aggregate approved-refund cap, and staged migration readiness. |
+| 1.0 | 2026-12-26 | Initial physical PostgreSQL design baseline. |
 
 **End of Document**

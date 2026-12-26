@@ -1,13 +1,13 @@
 # CARMADA --- Database Design Baseline
 
 **Status:** Final Conceptual Database Design Baseline\
-**Version:** 1.0\
+**Version:** 1.4\
 **Date:** 2026-12-26\
 **Database Engine:** PostgreSQL\
 **Business Rules Reference:**
-`CARMADA_BUSINESS_RULES_MASTER_v1.3_FINAL.md`\
-**Architecture Reference:** `ARCHITECTURE.md`\
-**Business Flow Reference:** `BUSINESS-FLOW.md`\
+`CARMADA_BUSINESS_RULES_MASTER_v1.3.1_FINAL.md`\
+**Project Blueprint Reference:** `PROJECT_BLUEPRINT.md`\
+**Architecture / Business Flow References:** Not present at the referenced paths in the current repository tree; add them only when those documents are created.\
 **Scope:** Carmada Commercial-Ready MVP
 
 > **Document authority**
@@ -96,6 +96,7 @@ design stage.
 -   `booking_price_items`
 -   `payments`
 -   `payment_submissions`
+-   `payment_submission_files`
 -   `payment_allocations`
 -   `refunds`
 -   `financial_adjustments`
@@ -346,9 +347,11 @@ rewrite a historical booking's agreed price.
 
 These are separate concepts and must remain separate:
 
--   `payment_submissions` records a customer's submitted proof/evidence,
-    claimed amount, submission timestamp, and verification lifecycle. A
-    submission is not proof that Carmada received funds.
+-   `payment_submissions` records one customer proof-submission attempt,
+    its claimed amount, submission timestamp, and verification lifecycle.
+    A submission is not proof that Carmada received funds. Each attempt
+    may own multiple immutable evidence records in
+    `payment_submission_files`.
 -   `payments` records actual funds received/recorded by Carmada,
     including amount, received timestamp, method, reference/transaction
     identifier where applicable, and recording/verification Admin.
@@ -364,7 +367,7 @@ These are separate concepts and must remain separate:
     the customer's explicit approval where required.
 
 Aggregate booking payment status is distinct from each proof
-submission's verification status. Booking-level payment states are
+submission's verification status, as approved by DEC-036. Booking-level payment states are
 `unpaid`, `pending_verification`, `partial`, and `paid`. A rejected
 proof is represented by
 `payment_submissions.verification_status = rejected`; it must not
@@ -373,9 +376,38 @@ If no accepted payment exists, aggregate status remains unpaid; if other
 accepted payments exist, it remains partial or paid according to
 recorded amounts.
 
+#### Payment submission evidence and history
+
+- One `payment_submissions` row represents exactly one verification
+  attempt. A permitted resubmission creates a new row with the next
+  attempt number; it never reuses or overwrites the rejected attempt.
+- One submission may have up to two evidence files, each represented by
+  a `payment_submission_files` child row. Evidence and its metadata are
+  immutable after submission; replacement requires a new permitted
+  submission attempt.
+- Each file is limited to 5 MB. Accepted formats are JPEG, PNG, and PDF.
+  The backend validates actual file content and MIME type, not only the
+  extension, and assigns a randomized storage name.
+- Store evidence privately. No public URL or raw storage path may be
+  exposed. Customers may access evidence for their own booking through
+  an authorized flow; only authorized Admin users may view/download it.
+  Admin evidence access is audited.
+- A file must not be made available to Admin until its security scan
+  status is explicitly `passed`. Pending, failed, or unknown scan states
+  are not safe. Backend upload validation remains mandatory; the design
+  supports a pluggable scanner without requiring a paid external service.
+- Payment evidence is retained for three years after booking completion
+  as the approved project policy. An active dispute or review places the
+  relevant evidence on retention hold. Eligible file content may be
+  deleted after the retention period; payment-submission and file
+  metadata/audit history remain. Deletion failures are logged and
+  retried. This duration requires legal/privacy validation before
+  production and does not establish a general retention period for
+  other data categories.
+
 ### Payment policy and deadlines
 
-The Business Rules v1.3 remain authoritative for values and policy:
+The Business Rules v1.3.1 remain authoritative for values and policy:
 
 - Minimum down payment is 50% where the service's payment policy permits a DP.
 - General initial payment deadline: 2 hours from booking.
@@ -394,19 +426,35 @@ may be used; otherwise use proportional allocation based on the relevant
 fare/price items. Allocations must not mutate the actual received
 payment record.
 
-Rounding and remainder distribution must be deterministic, documented,
-and tested in physical design. The conceptual model does not prescribe
-an unapproved rounding policy.
+Passenger-level proportional allocation uses the Largest Remainder
+Method approved by DEC-037:
+
+1. Use equal weights when affected passengers have the same fare;
+   otherwise use each passenger's applicable immutable fare/price item
+   as the proportional weight.
+2. Calculate shares with integer-safe or exact-decimal arithmetic,
+   assign each share's integer floor, then distribute remaining whole
+   rupiah by descending fractional remainder.
+3. Break equal-remainder ties by ascending `booking_passenger_id`.
+4. The final allocations must sum exactly to the amount being
+   distributed. Do not create zero/negative allocation rows.
+5. Keep the original received payment record immutable; record
+   subsequent allocation/cancellation/refund events separately.
+
+Apply this method only when a passenger-level split is required. A
+booking-level allocation that is not split remains at booking level.
+See DEC-037 and `PHYSICAL_DATABASE_DESIGN.md` §12 for implementation
+and test requirements.
 
 ### Refunds and additional charges
 
 Customer cancellation tiers and Carmada-fault remedies are governed by
-Business Rules v1.3. Refund SLA is up to 7 business days from Admin
+Business Rules v1.3.1. Refund SLA is up to 7 business days from Admin
 approval. Store approval and actual refund execution as separate
 events/timestamps.
 
 Charter additional costs must follow the explicit-consent rules in
-Business Rules v1.3. Silence is not consent. Emergency handling and
+Business Rules v1.3.1. Silence is not consent. Emergency handling and
 documentation follow that policy. Do not apply Charter-specific
 additional-charge rules to other services.
 
@@ -421,7 +469,7 @@ For Self-Drive, required identity document and SIM A are verified
 separately from payment. No handover is permitted until required
 documents are approved and full payment is recorded.
 
-Document uploads follow Business Rules v1.3: JPG/JPEG/PNG/PDF, maximum 5
+Document uploads follow Business Rules v1.3.1: JPG/JPEG/PNG/PDF, maximum 5
 MB, private storage, and randomized storage names. Never expose private
 storage paths publicly. Access must be authorized and logged where
 appropriate.
@@ -438,7 +486,7 @@ Store snapshots of agreed price, selected service/package, relevant
 vehicle/service description, customer-provided details, and other facts
 necessary to preserve the historical booking agreement.
 
-Public tracking follows Business Rules v1.3: booking code plus WhatsApp
+Public tracking follows Business Rules v1.3.1: booking code plus WhatsApp
 verification, maximum 5 failed attempts per 15 minutes, generic error
 responses, and masking of sensitive information. Exact technical
 implementation remains open under D-014. Do not assume an OTP provider,
@@ -565,16 +613,18 @@ record the acting Admin and reason where applicable.
 Archive or retire master data rather than deleting records referenced by
 bookings or operational history. Restrict access to customer documents
 and sensitive contact data to authorized Admin workflows. Apply
-authentication/session protections from Business Rules v1.3. Never
+authentication/session protections from Business Rules v1.3.1. Never
 expose secrets, passwords, private document paths, or unnecessary
 personal information in logs.
 
-## 17. Open Policy Values and Physical-Design Decisions
+## 17. Open Policy Values and Remaining Implementation Decisions
 
-The conceptual baseline is finalized, but the following values or
-implementation choices remain explicitly open. Their open status does
-not invalidate the conceptual model and must not be filled with
-assumptions.
+The conceptual and logical database baselines are finalized. The
+physical representation of core booking, seat claims, resource
+reservations, service-detail enforcement, composite financial
+relationships, and PostgreSQL concurrency safeguards is specified in
+`PHYSICAL_DATABASE_DESIGN.md` v1.11. DEC-041 now resolves the approved transition policy for its covered status dimensions; the deferred dimensions and implementation details below remain open and
+must not be filled with assumptions.
 
 ### Business/policy values still TBD
 
@@ -585,59 +635,82 @@ assumptions.
 -   Rental tariff amounts and any other unapproved price values.
 -   Baggage limits.
 -   Driver qualifications/eligibility details.
--   Document/data retention periods and applicable legal validation.
+-   Retention periods for data categories other than payment evidence
+    remain TBD and require legal validation. DEC-038 establishes a
+    project policy of three years after booking completion specifically
+    for payment evidence; validate its legal/privacy basis before
+    production.
 -   CAPTCHA/provider and hosting/deployment decisions.
 -   Exact technical implementation for public tracking verification
     (D-014).
 
-### Physical-design choices to resolve in ERD/schema design
+### Remaining physical implementation decisions
 
--   Exact representation of active seat reservation lifecycle (on
-    `booking_passengers` or a dedicated reservation table); only one
-    source of truth is allowed.
--   Exact PostgreSQL exclusion/partial unique constraints and lock
-    strategy for resource and seat conflicts.
--   Exact cardinality enforcement for active schedule Vehicle/Driver
-    allocations.
--   Exact subtype/detail enforcement for one service detail per booking.
--   Payment allocation rounding and remainder distribution.
--   Exact storage structure for payment evidence and resubmission
-    history.
--   Exact transaction/state-machine boundaries for cancellation
-    effectiveness and release.
--   Exact representation of schedule seat replacement mappings and
-    customer-impact handling.
+-   Payment allocation rounding and deterministic remainder distribution
+    are resolved by DEC-037; implementation and tests remain required.
+-   Implementation of the approved `payment_submission_files` storage,
+    authorization, malware-scan integration, retention/hold processing,
+    and audit workflow defined by DEC-038.
+-   Physical storage/column mapping, audit representation, CHECK coverage,
+    transition-service enforcement, and tests for the approved DEC-041
+    lifecycle values; deferred dimensions explicitly listed in
+    `PHYSICAL_DATABASE_DESIGN.md` §10.3 still require separate workflow
+    and allowed-value decisions.
+-   Seat replacement mapping lifecycle, uniqueness of active mappings,
+    and customer-impact handling.
+-   Operational handling when new maintenance/unavailability conflicts
+    with an already persisted resource reservation.
+-   Target PostgreSQL version and availability/permission to install
+    `btree_gist` in the deployment environment.
 
-These are bounded follow-up design tasks, not permission to invent
-business policy. Any change to approved Business Rules must be raised as
-a decision, reviewed, and recorded in `DECISIONS.md` before
-implementation.
+The items above are bounded follow-up tasks. They do not reopen the
+resolved physical choices listed in `PHYSICAL_DATABASE_DESIGN.md`
+v1.10. A change to approved Business Rules requires a documented
+decision, review, and Project Owner approval before implementation.
 
-## 18. Approval Gate Before ERD and Migrations
+## 18. Approval Gate Before Migration Implementation
 
-This document is the final conceptual baseline for the MVP. The next
-stage is ERD and physical design, not immediate migration
-implementation.
+This document remains the conceptual database baseline. The logical
+ERD is finalized in `ERD.md` v1.1 and the physical PostgreSQL schema
+baseline is finalized in `PHYSICAL_DATABASE_DESIGN.md` v1.10.
+The next stage is controlled Laravel migration implementation, subject
+to the staged gates below.
 
 Before migrations are authorized:
 
-1. Reconcile the ERD with Business Rules v1.3, `ARCHITECTURE.md`, `BUSINESS-FLOW.md`, PRD, and Requirements.
-2. Draw all entity relationships, cardinalities, optionality, and delete/update behavior.
-3. Validate one booking/one service detail and service-specific relationships.
-4. Resolve seat reservation lifecycle representation and prove one active seat claim.
-5. Resolve resource reservation cardinality, interval representation, buffer application, and concurrency safeguards.
-6. Model Vehicle/Driver availability, fitness, lifecycle, maintenance, and unavailability separately.
-7. Model tariffs and immutable booking price snapshots.
-8. Model payment submission, actual receipt, allocation, refund, adjustment, and rounding.
-9. Model cancellation approval versus effective cancellation and resource release.
-10. Model document versions, verification history, private access, and retention policy.
-11. Define all status transitions and audit/history requirements.
-12. Specify PostgreSQL constraints, indexes, idempotency, transaction boundaries, and locking.
-13. Prepare concurrency and failure-recovery test cases for seat/resource booking and financial operations.
-14. Review privacy/security and retention requirements.
-15. Obtain explicit Project Owner approval of ERD and physical schema before creating migrations.
+1. Confirm that the current approved Business Rules, `DECISIONS.md`,
+   `ERD.md`, this document, and
+   `PHYSICAL_DATABASE_DESIGN.md` are the exact source versions for
+   implementation. Reconcile any additional approved PRD, architecture,
+   requirements, or workflow documents that are present in the active
+   repository; do not assume absent documents have been reviewed.
+2. Review the physical table definitions, foreign keys, delete
+   behavior, partial unique indexes, exclusion constraints, composite
+   foreign keys, and deferred constraint triggers in
+   `PHYSICAL_DATABASE_DESIGN.md`.
+3. Confirm the remaining policy and implementation items in §17.
+   Keep TBD values configurable or outside the first migration slice
+   when they are not needed by the core schema.
+4. Reconcile status CHECK constraints and backend state transitions
+   against `PHYSICAL_DATABASE_DESIGN.md` §10 and §12. Do not invent
+   values or treat non-exhaustive examples as closed enumerations.
+5. Review raw SQL migrations for `btree_gist`, exclusion constraints,
+   composite foreign keys, aggregate financial safeguards, and
+   deferred constraint triggers.
+6. Verify the target PostgreSQL version and extension availability.
+   Do not assume production hosting permissions match the local
+   development environment.
+7. Define and execute migration tests from an empty database, including
+   rollback safety, FK ordering, uniqueness, concurrency, deadline,
+   cancellation/release, payment allocation, and refund integrity.
+8. Review privacy, private document access, retention requirements,
+   and safe delete behavior.
+9. Obtain explicit Project Owner approval of the implementation plan
+   and migration scope before creating or applying Carmada migrations.
 
-------------------------------------------------------------------------
+Passing this gate authorizes only the reviewed migration scope. It does
+not establish that migrations, triggers, application workflows, or
+automated tests have already been implemented or passed.
 
 ## Change control
 
@@ -648,3 +721,13 @@ Any substantive change to this baseline must identify:
 - Whether it changes approved Business Rules or only technical design.
 - Migration/data-history implications.
 - Tests and documentation that must be updated.
+
+## Revision History
+
+| Version | Date | Description |
+|---|---|---|
+| 1.4 | 2026-12-26 | Corrected the active ERD version reference to v1.1 after cross-document version audit. |
+| 1.3 | 2026-12-26 | Aligned conceptual database migration gate with Physical Database Design v1.11; reflects DEC-041-approved lifecycle semantics and distinguishes physical status mapping from genuinely deferred dimensions. |
+| 1.2 | 2026-12-26 | Reconciled migration-gate references with Physical Database Design v1.10 and DEC-041 approval; clarified remaining physical status implementation/deferred-dimension work. |
+| 1.1 | 2026-12-26 | Added `payment_submission_files` conceptual entity and recorded DEC-038 payment evidence, attempt-history, access, audit, scan, and retention requirements. |
+| 1.0 | 2026-12-26 | Final conceptual database design baseline. |

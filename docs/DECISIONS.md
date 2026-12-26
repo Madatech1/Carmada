@@ -3,10 +3,10 @@
 **Project:** Car & Bus Rental Booking and Management System  
 **Project Context:** Javatekno Internship Project 2026  
 **Document Type:** Architecture and Business Decision Register  
-**Version:** 1.0  
+**Version:** 1.9  
 **Status:** Final Baseline  
 **Effective Date:** 2026-12-26  
-**Primary Reference:** `CARMADA_BUSINESS_RULES_MASTER_v1.3_FINAL.md`  
+**Primary Reference:** `CARMADA_BUSINESS_RULES_MASTER_v1.3.1_FINAL.md`  
 **Related Documents:** `PRD.md`, `REQUIREMENTS.md`, `ARCHITECTURE.md`, `DATABASE.md`, `BUSINESS-FLOW.md`
 
 ---
@@ -754,6 +754,371 @@ Sensitive data must not be exposed through public tracking or committed to the r
 
 File access, storage, validation, and public endpoints must enforce privacy and security requirements.
 
+
+#### DEC-036 — Separate Aggregate Booking Payment Status from Proof Verification
+
+- **Category:** Financial / Database
+- **Status:** Approved
+- **Date:** 2026-12-26
+- **Owner:** Project Owner
+
+**Context:**
+
+Business Rules v1.3 listed `rejected` in the Payment status examples, while the finalized database design separates aggregate booking payment status from the verification result of each submitted payment proof. These represent different facts and must not share one status dimension.
+
+**Decision:**
+
+The aggregate booking payment status is limited to:
+
+- `unpaid`
+- `pending_verification`
+- `partial`
+- `paid`
+
+The `rejected` value belongs to an individual payment-proof submission's verification result (for example, `payment_submissions.verification_status`), not to the aggregate booking payment status.
+
+Rejecting a proof submission does not erase previously accepted/recorded funds and does not by itself reset the aggregate booking payment status. Aggregate status must reflect accepted payment records and the amount due. Permitted resubmissions remain separate verification attempts under the existing Business Rules.
+
+**Rationale:**
+
+A booking may have one rejected proof and another accepted payment. Combining proof-review outcome with the aggregate financial state can misrepresent money already received and create inconsistent balances. Separate dimensions preserve financial accuracy and a traceable verification history.
+
+**Consequences:**
+
+- Business Rules v1.3.1, DATABASE.md, and PHYSICAL_DATABASE_DESIGN.md must use the same distinction.
+- Backend transitions and database constraints must validate aggregate payment state separately from proof verification state.
+- No payment amount, DP percentage, deadline, resubmission allowance, settlement, cancellation, or refund policy is changed by this decision.
+- Historical v1.3 remains unchanged as an archive; v1.3.1 becomes the active business-rules reference.
+
+**Affected Documents:**
+
+- `CARMADA_BUSINESS_RULES_MASTER_v1.3.1_FINAL.md`
+- `DATABASE.md`
+- `PHYSICAL_DATABASE_DESIGN.md`
+
+**Related Decisions:** DEC-012, DEC-013, DEC-014, DEC-016, DEC-020.
+
+---
+
+#### DEC-037 — Deterministic Payment Allocation Rounding
+
+- **Category:** Financial / Database
+- **Status:** Approved
+- **Date:** 2026-12-26
+- **Owner:** Project Owner
+
+**Context:**
+
+Partial passenger/seat cancellation may require splitting an existing received payment proportionally across passenger-level allocations. Integer IDR amounts can produce fractional results, so an explicit deterministic rule is required to prevent lost or duplicated rupiah and inconsistent refunds.
+
+**Decision:**
+
+Use the Largest Remainder Method for passenger-level proportional payment allocation:
+
+1. Determine each passenger's allocation weight from the applicable immutable booking price items. When all affected passengers have the same fare, use equal weights. Otherwise, use each passenger's applicable fare/price amount as the proportional weight.
+2. Calculate each passenger's exact proportional share using integer-safe arithmetic; do not use binary floating-point money calculations.
+3. Assign the integer floor of each exact share first.
+4. Distribute the remaining whole rupiah one at a time to passengers in descending order of fractional remainder.
+5. When fractional remainders are equal, break ties by ascending `booking_passenger_id`. This makes the result reproducible.
+6. The sum of resulting allocations must equal exactly the amount being distributed. No rupiah may be created or lost through rounding.
+7. Keep the original received `payments` record immutable. Any cancellation, reallocation, correction, or refund must be represented through the applicable allocation/refund records and audited workflow; never rewrite the historical amount received.
+8. Apply this method only when a passenger-level split is required. A booking-level allocation that is not being split remains at booking level.
+
+**Rationale:**
+
+Largest Remainder preserves the exact total while distributing integer rounding differences according to the largest fractional claims. A stable tie-breaker ensures the same inputs always produce the same result.
+
+**Consequences:**
+
+- Backend calculations must use integer-safe or exact-decimal arithmetic.
+- Allocation changes must be transactional and preserve financial history.
+- Tests must cover equal fares, unequal fares, exact divisions, multiple remainders, tied remainders, and small amounts where some shares may be zero. The implementation must not create zero/negative allocation rows; if the business workflow requires a positive allocation for every passenger, the allocation amount and eligible passenger set must be validated before distribution.
+- The algorithm does not change cancellation/refund percentages, payment deadlines, or the amount actually received.
+
+**Affected Documents:**
+
+- `DATABASE.md`
+- `PHYSICAL_DATABASE_DESIGN.md`
+- Backend payment allocation and partial cancellation services/tests.
+
+**Related Decisions:** DEC-036.
+
+---
+
+#### DEC-038 — Multi-File Payment Evidence and Submission History
+
+- **Category:** Financial / Database / Security / Privacy
+- **Status:** Approved
+- **Date:** 2026-12-26
+- **Owner:** Project Owner
+
+**Context:**
+
+The existing payment-submission model represented evidence with one storage reference and left unresolved whether a submission could contain multiple files. A reliable model must preserve each verification attempt and its evidence, enforce upload limits, protect private files, and retain an auditable history.
+
+**Decision:**
+
+1. One `payment_submissions` row represents one verification attempt. A permitted resubmission creates a new row with the next attempt number. The previous attempt and its verification result remain historical; rows are never reused or overwritten. The existing maximum of two attempts remains unchanged.
+2. One payment submission may contain a maximum of **two evidence files**. Each file is limited to **5 MB**. Accepted formats are **JPEG, PNG, and PDF**.
+3. Each file is represented by a `payment_submission_files` child row with its own identity and metadata: original filename, randomized storage name/reference, MIME type, file size, upload timestamp, and scan state. The original filename is metadata only.
+4. Evidence is immutable after submission. No replacing or overwriting a submitted file. A customer may provide new evidence only through a permitted new submission attempt.
+5. The backend validates file size, detected MIME type, and actual file signature/content; extension-only validation is insufficient. Storage is private and uses randomized names. Enforce the two-file limit server-side under a transaction/parent-row lock so concurrent uploads cannot exceed the cap.
+6. Evidence remains private. A customer may access evidence for their own booking through an authorized flow. Authorized Admin users may view/download it for verification. Unauthorized Admin users, public users, and unrelated customers are denied. No public file URLs are exposed.
+7. The design supports malware scanning without requiring a paid external scanning service at the initial stage. Backend validation is always required. Only an explicitly passed scan state is considered safe for Admin access; pending, failed, unknown, or unavailable scan states must not be displayed/downloaded by Admin.
+8. Payment evidence content is retained for **three years after booking completion** as a project policy. Evidence subject to an active dispute or review is placed on hold and is not deleted until the hold is released. Eligible content may be deleted by a scheduled process after retention. Deletion failures are logged and retried. Payment-submission/file metadata and audit history remain after content deletion.
+9. Audit activity records customer upload and resubmission, Admin view and download, scan failure, retention deletion, and unauthorized access attempts. Record only necessary actor/system identity, activity, file/submission identity, timestamp, result, and relevant failure/denial reason. Do not log file contents, passwords, access tokens, or unnecessary sensitive data. Audit history is append-only and cannot be edited by ordinary users.
+
+**Rationale:**
+
+Separate file rows preserve a clear one-to-many relationship and allow each evidence object to be validated, scanned, authorized, retained, and audited independently. Immutable attempts preserve the verification history and prevent a later upload from silently changing what an Admin previously reviewed.
+
+**Consequences:**
+
+- Add `payment_submission_files` to the physical schema; remove the single-file evidence reference from `payment_submissions`.
+- Enforce the per-submission file cap with transactional concurrency protection.
+- Implement private authorized file endpoints and Admin access audit events.
+- A file is not available to Admin until its scan state is explicitly passed. Scanner integration must remain replaceable; a missing/unknown scan result is not a pass.
+- Retention is a project policy for payment evidence only. Its three-year duration and legal basis must be validated against applicable Indonesian privacy, consumer, accounting, and other legal requirements before public production. This decision does not establish retention periods for other data categories.
+- This decision does not authorize application implementation, migrations, or changes to payment amounts, deadlines, verification attempts, or business resubmission policy.
+
+**Affected Documents:**
+
+- `DATABASE.md`
+- `PHYSICAL_DATABASE_DESIGN.md`
+- Payment evidence upload/access/retention implementation and tests.
+
+**Related Decisions:** DEC-032, DEC-035, DEC-036.
+
+---
+
+#### DEC-039 — Separate Vehicle and Driver Operational Buffer Configuration
+
+- **Category:** Operations / Database
+- **Status:** Approved
+- **Date:** 2026-12-26
+- **Owner:** Project Owner
+
+**Context:**
+
+DEC-029 establishes global Vehicle and Driver scheduling and requires operational buffers for both resource types. The exact durations remain unresolved. A single shared duration would unnecessarily couple two operational needs that may differ, while separate conflict-checking implementations would duplicate logic and increase maintenance cost.
+
+**Decision:**
+
+1. Maintain two independently configurable duration values:
+   - `vehicle_buffer_minutes` for Vehicle reservations.
+   - `driver_buffer_minutes` for Driver reservations.
+2. Apply the relevant buffer before and after each resource's service interval when evaluating scheduling conflicts.
+3. Keep one shared resource-conflict checking mechanism. It must select the applicable resource-specific buffer and apply the same conflict semantics consistently across all four services and all applicable booking/change workflows.
+4. Keep the two duration values configurable by Admin. Their initial/default numeric values remain **TBD** and must not be invented or hardcoded before operational validation and explicit owner confirmation.
+5. A zero-minute value may be used only if explicitly configured and approved; missing or invalid configuration must not silently be treated as zero or allow a reservation to bypass conflict checks.
+6. This decision defines configuration separation and application semantics only. It does not prescribe a new table, column, settings provider, or physical storage mechanism; choose the simplest maintainable implementation during the application architecture stage.
+7. This decision does not change booking time anchors, booking deadlines, resource-hold lifecycle, service eligibility, or existing cancellation/reschedule rules.
+
+**Rationale:**
+
+Vehicle turnaround and Driver turnaround are different operational concerns. Separate values preserve the ability to tune each resource type without duplicating conflict logic or introducing unnecessary configuration complexity.
+
+**Consequences:**
+
+- Availability and conflict checks must apply the correct resource-specific buffer globally, not per service.
+- Tests must cover Vehicle and Driver independently, including conflicts caused only by the pre-buffer, only by the post-buffer, overlapping expanded intervals, adjacent intervals, and concurrent booking/change requests.
+- Admin configuration validation and safe behavior for missing/invalid values must be implemented and tested before the feature is enabled.
+- Numeric durations remain pending until validated; documentation and implementation must not supply guessed defaults.
+
+**Affected Documents:**
+
+- `PHYSICAL_DATABASE_DESIGN.md`
+- Fleet/resource scheduling requirements and implementation tests.
+- Admin operational configuration requirements when those are designed.
+
+**Related Decisions:** DEC-029, DEC-033.
+
+---
+
+#### DEC-040 — Tariff Route/Vehicle Scope Matrix
+
+- **Category:** Business / Financial / Database
+- **Status:** Approved — Project Owner
+- **Approval Date:** 2026-12-26
+- **Decision Owner:** Project Owner
+
+**Context:**
+
+The active Business Rules v1.3.1 defines the pricing basis for all four services, while the physical schema allows nullable `route_id` and `vehicle_id` on `tariff_configurations`. The valid service-to-scope combinations are now approved. The exact `tariff_type` and `configuration_key` catalogue remains a separate implementation prerequisite.
+
+**Decision:**
+
+| Service type | Required scope | Forbidden scope | Approved tariff components |
+|---|---|---|---|
+| `regular_bus` | `route_id` required | `vehicle_id` null | Route fare per seat |
+| `private_bus_charter` | `vehicle_id` required | `route_id` null | 1/2/3-day package; extra-day rate; package mileage allowance; excess-kilometre rate |
+| `car_with_driver` | `vehicle_id` required | `route_id` null | 12-hour and 24-hour package tariffs |
+| `self_drive` | `vehicle_id` required | `route_id` null | 24-hour rental tariff |
+
+The approved rules are:
+
+1. Exactly one of `route_id` or `vehicle_id` is populated for each tariff configuration; neither both-null nor both-populated rows are valid.
+2. Regular Bus fare is scoped to a route and charged per seat. The active Business Rules do not explicitly establish a seat-class pricing dimension. Do not introduce one into the schema or tariff key without a separate owner-approved rule.
+3. Charter package mileage allowance is associated with the selected package and vehicle tariff configuration. Extra-day and excess-kilometre charges are separate components associated with the same vehicle scope.
+4. Charter maximum duration remains a configurable operational limit; DEC-040 does not decide its value or require it to be represented as a monetary tariff component.
+5. With Driver overtime is calculated from the selected package tariff at 10% per billed overtime hour. Self-Drive late-return charges are calculated from the 24-hour tariff at 10% per billed hour after the approved one-hour grace period. These are formulas already stated in Business Rules, not independent arbitrary amounts.
+6. A tariff change affects new quotations/bookings only; immutable booking price snapshots preserve previously agreed amounts, except through an explicitly approved change workflow.
+7. For the same service, scope, tariff component/key, and effective time, no more than one active applicable tariff may exist. Effective-period overlap and concurrent tariff updates must be prevented transactionally or by an appropriate database mechanism. The exact uniqueness key and allowed component catalogue must be finalized before implementing this enforcement.
+8. DEC-040 does not approve any monetary values, mileage limits, maximum duration, a new seat-class dimension, or a specific physical storage/configuration design.
+
+**Rationale:**
+
+This matrix follows the existing service-specific pricing basis and makes the nullable route/vehicle references unambiguous. It avoids mixing route-based bus fares with vehicle-based rental/charter tariffs and preserves the current formula-based overtime/late-fee rules.
+
+**Consequences:**
+
+- Treat the service-to-scope matrix and exactly-one route/vehicle reference rule as approved requirements for the physical schema and tariff workflows.
+- Implement route/vehicle scope validation for the four service types.
+- Define and validate the allowed `tariff_type` and `configuration_key` catalogue for each service before enforcing component-level uniqueness/effective-date overlap.
+- Add tests for invalid route/vehicle combinations, duplicate effective tariffs, effective-date boundaries, and service-specific calculation components.
+- Keep unresolved pricing dimensions and values explicitly TBD; no monetary or operational values are approved by DEC-040.
+
+**Affected Documents:**
+
+- `CARMADA_BUSINESS_RULES_MASTER_v1.3.1_FINAL.md` (only if owner approves a business-rule clarification)
+- `DATABASE.md`
+- `ERD.md`
+- `PHYSICAL_DATABASE_DESIGN.md`
+- Tariff management and server-side pricing requirements/tests.
+
+**Related Decisions:** DEC-029, DEC-033, DEC-037.
+
+---
+
+#### DEC-041 — Approved Status Transition Matrix
+
+- **Category:** Business / Operations / Financial / Database / Security
+- **Status:** Approved
+- **Date:** 2026-12-26
+- **Owner:** Project Owner
+
+**Context:**
+
+Business Rules v1.3.1 and the Physical Database Design baseline define status dimensions and lifecycle values, but a complete transition policy is needed to govern actors, source-to-target transitions, business guards, and transactional side effects. A database CHECK constraint limits allowed values; it does not by itself enforce transition authorization or workflow correctness.
+
+**Decision:**
+
+The Project Owner approved the following status-transition policies and the eight policy questions recorded during review. Status dimensions remain separate: booking lifecycle, aggregate booking payment, individual payment-proof verification, Self-Drive document verification, cancellation, refund, trip, passenger check-in, and resource/vehicle/Driver operational states.
+
+**A. Booking lifecycle**
+
+| From | To | Trigger / required condition | Actor / enforcement |
+|---|---|---|---|
+| `created` | `awaiting_payment` | Booking, applicable resource hold, and initial payment deadline are committed successfully. | System; one database transaction. |
+| `awaiting_payment` | `pending_verification` | A required manual payment-proof or Self-Drive document verification is pending. Detailed type and result remain in their own verification record. | System; backend validation. |
+| `pending_verification` | `awaiting_payment` | Payment proof is rejected while the payment deadline remains valid; remaining time resumes and is not reset. This does not apply to failed Self-Drive document verification. | System/Admin result; transactional deadline update. |
+| `awaiting_payment` or `pending_verification` | `confirmed` | Service-specific confirmation conditions below are satisfied and required actual payment is recorded. Proof upload alone never qualifies as payment. | System after valid Admin verification/receipt recording; service-specific gate. |
+| `awaiting_payment` or `pending_verification` | `expired` | Applicable payment/verification deadline expires or final rejection requires expiry under the service workflow. | System; resource release in the same effective expiry transaction. |
+| Non-terminal pre-service booking state | `cancelled` | Cancellation becomes effective after required customer choice and review/approval, where applicable. | Authorized workflow; atomic cancellation/resource release. |
+| `confirmed` | `cancelled` | Approved customer cancellation or applicable Carmada service-failure remedy becomes effective. | Authorized workflow; atomic transaction. |
+
+Booking confirmation conditions:
+
+| Service | Confirmation condition |
+|---|---|
+| Regular Bus | At least 50% down payment has actually been received and verified. Full settlement remains mandatory before departure. |
+| Private Bus Charter | At least 50% down payment has actually been received and verified. Final settlement follows the approved post-trip service rules. |
+| Car Rental With Driver | Full payment has actually been received and verified before service starts. |
+| Car Rental Self-Drive | Required documents are verified and full payment has actually been received and verified before vehicle handover. |
+
+A `confirmed` booking does not waive later settlement obligations. `cancelled` and `expired` are terminal and cannot be reactivated; a new transaction requires a new booking. Booking does not gain `active` or `completed` states. Service completion is recorded on the relevant operational trip/rental record.
+
+**B. Aggregate booking payment**
+
+| From | To | Trigger / required condition |
+|---|---|---|
+| `unpaid` | `pending_verification` | A proof awaits review and no accepted/recorded amount establishes `partial` or `paid`. |
+| `unpaid` | `partial` | Actual received payment is verified and recorded below the amount due. |
+| `unpaid` | `paid` | Actual received payment is verified and recorded at/above the amount due. |
+| `pending_verification` | `unpaid` | All pending proofs are closed/rejected and no accepted payment remains. |
+| `pending_verification` | `partial` or `paid` | Actual accepted/recorded funds determine the aggregate amount. |
+| `partial` | `paid` | Further actual accepted/recorded payment reaches the amount due. |
+
+A booking with verified received funds below the amount due remains `partial` even if another proof is pending or rejected. Rejection never erases previously accepted funds. `paid` does not regress to `unpaid` or `partial`; corrections and refunds use separate financial records. Excess payment must be recorded explicitly and not silently treated as additional revenue.
+
+**C. Individual payment-proof verification**
+
+- Lifecycle: `pending` → `accepted` or `rejected`.
+- A terminal verification outcome is immutable. Resubmission creates a new submission record and preserves the previous attempt.
+- Uploading proof does not create an actual payment record; Admin must verify and record actual receipt.
+- DEC-038 maximum of two payment-proof attempts total remains applicable.
+
+**D. Self-Drive document verification**
+
+- Lifecycle: `pending` → `verified` or `failed`.
+- Document verification and payment verification are separate dimensions.
+- Terminal verification outcomes are immutable. A correction/re-upload is handled as a new recorded verification submission; the previous outcome remains in history.
+- No additional maximum attempt count for document verification is established by this decision.
+- Failed verification or the applicable verification timeout follows the Self-Drive expiry/cancellation workflow and releases the resource only when the booking's terminal outcome becomes effective.
+- Vehicle handover remains blocked until documents are verified and full payment is received and verified.
+
+**E. Cancellation and refund**
+
+Cancellation lifecycle:
+
+| From | To | Trigger / required condition |
+|---|---|---|
+| `requested` | `under_review` | Request and reason are recorded; resource remains held. |
+| `under_review` | `approved` | Authorized review approves the request; approval alone does not make cancellation effective or release resources. |
+| `approved` | `processed` | Cancellation is made effective and booking becomes `cancelled`; resource release and booking state commit atomically. |
+| `under_review` | `rejected` | Authorized Admin records rejection and reason; booking and resource hold remain effective. |
+
+Refund lifecycle:
+
+| From | To | Trigger / required condition |
+|---|---|---|
+| `requested` | `approved` or `rejected` | Admin evaluates eligibility, actual received funds, applicable refund rule, and evidence. |
+| `approved` | `processing` | Authorized manual transfer workflow begins. |
+| Transfer attempt | `failed` | A specific transfer attempt fails; record failure reason and retain the approved refund request. |
+| `failed` transfer attempt | New `processing` attempt | Authorized retry creates a separate transfer-attempt record with unique reference/idempotency protection. |
+| `processing` | `completed` | Actual transfer is verified and evidence is recorded. |
+
+Cancellation and refund are independent lifecycles. A cancellation does not imply a completed refund. A rejected refund request is terminal for that request. A completed refund is not reverted; any later correction is a separate financial record. Each transfer attempt must be independently traceable to prevent duplicate transfers.
+
+**F. Trip and passenger check-in**
+
+- Normal trip path: `scheduled` → `boarding` → `departed` → `completed`.
+- `delayed` is a temporary operational condition/state. When service resumes, the trip returns to the appropriate prior operational stage; delay history is retained.
+- `cancelled` is terminal for a trip cancelled before departure after the applicable customer-choice/service-failure workflow. A trip already `departed` must not be changed to `cancelled` to erase the departure fact; subsequent events are recorded as operational incidents/corrections.
+- Passenger check-in: `not_checked_in` → `checked_in` before departure; `no_show` may be assigned only after departure when the passenger is absent.
+- QR check-in must be atomic and idempotent.
+
+**G. Dimensions intentionally not finalized**
+
+Do not define transition constraints for schedule status, maintenance/unavailability status, vehicle availability/fitness/lifecycle combinations, Driver eligibility/lifecycle, seat-replacement mapping, notification delivery, and document issuance/supersession until their complete workflows and allowed values are approved.
+
+**Non-negotiable integrity rules:**
+
+1. A state change and its required financial/resource side effects commit in one transaction.
+2. A cancellation request or approval alone does not release a seat, vehicle, or Driver; release occurs when cancellation becomes effective.
+3. Expiry/cancellation releases resources only after the terminal decision becomes effective and the release is committed.
+4. Payment-proof rejection never erases accepted payment.
+5. Refund completion requires actual transfer evidence, not a UI action.
+6. Terminal states and historical verification outcomes are not silently reopened or overwritten.
+7. Record actor, timestamp, reason, and relevant before/after values for important status changes.
+8. Backend services enforce transition authorization and order; CHECK constraints enforce allowed values only.
+
+**Consequences:**
+
+- Implement the approved transitions in application services and status-history/audit records only after separate implementation authorization.
+- Finalize allowed values separately from transition rules before adding CHECK constraints.
+- Add positive/negative tests for permitted and forbidden transitions, concurrency, rollback, idempotency, deadlines, resource release, and payment/refund invariants.
+- Approval of DEC-041 does not authorize migrations, SQL execution, database changes, or application implementation.
+
+**Affected Documents:**
+
+- `PHYSICAL_DATABASE_DESIGN.md` §10–13.
+- `CARMADA_BUSINESS_RULES_MASTER_v1.3.1_FINAL.md` only if a separately approved business-rule clarification is required.
+- Future application workflow/service and test specifications.
+
+**Related Decisions:** DEC-008, DEC-012, DEC-014, DEC-015, DEC-016, DEC-017, DEC-019, DEC-020, DEC-021, DEC-028, DEC-029, DEC-030, DEC-032, DEC-033, DEC-034, DEC-036, DEC-038, DEC-039, DEC-040.
+
+---
 ---
 
 ## 5. Deferred Decisions and MVP Exclusions
@@ -799,7 +1164,7 @@ The following items are deliberately unresolved. They are not approved productio
 | TBD-009 | Baggage limits | Configurable / TBD | Define limits per bus or applicable vehicle. |
 | TBD-010 | Driver qualifications | Needs Validation | Validate operational and legal requirements. |
 | TBD-011 | Fleet specifications and facilities | Needs Validation | Verify actual fleet information before publication. |
-| TBD-012 | Data retention periods | TBD / Needs Validation | Define periods by data category and legal basis. |
+| TBD-012 | Data retention periods | Partially resolved / Needs Validation | Payment evidence: DEC-038 sets a project policy of three years after booking completion, subject to dispute/review holds and legal/privacy validation before production. Retention for customer documents and all other data categories remains TBD and must be decided separately. |
 | TBD-013 | Legal terms and customer agreements | Needs Validation | Review consumer protection, privacy, electronic agreements, refunds, accounting, and tax obligations. |
 
 **Rule:** Developers must not invent these values. Where applicable, the implementation should support configuration or clearly mark the value as pending.
@@ -866,7 +1231,7 @@ The following document responsibilities must remain distinct:
 
 | Document | Primary Responsibility |
 |---|---|
-| `CARMADA_BUSINESS_RULES_MASTER_v1.3_FINAL.md` | Authoritative business rules baseline. |
+| `CARMADA_BUSINESS_RULES_MASTER_v1.3.1_FINAL.md` | Authoritative business rules baseline. |
 | `DECISIONS.md` | Historical and approved project decision register. |
 | `PRD.md` | Product scope, features, and acceptance expectations. |
 | `REQUIREMENTS.md` | Functional and non-functional requirements. |
@@ -890,6 +1255,15 @@ No document in this register independently authorizes database migrations, produ
 
 | Version | Date | Description |
 |---|---|---|
+| 1.9 | 2026-12-26 | Finalized DEC-041 after Project Owner approval of all eight policy points: service-specific booking confirmation, aggregate payment precedence, verification states/history, cancellation and refund retries, trip/check-in transitions, and operational completion outside booking lifecycle. Implementation and migration authorization remain separate. |
+| 1.8 | 2026-12-26 | Added proposed DEC-041 status transition matrix for owner review. |
+| 1.7 | 2026-12-26 | Approved DEC-040 service-to-tariff route/vehicle scope matrix, including Regular Bus route fare per seat and no seat-class tariff dimension for MVP; tariff component catalogue and monetary/operational values remain unresolved. |
+| 1.6 | 2026-12-26 | Added proposed DEC-040 tariff route/vehicle scope matrix for owner review; no schema constraint or pricing dimension was approved at that stage. |
+| 1.5 | 2026-12-26 | Added approved DEC-039: independent Vehicle and Driver operational buffer configuration with one shared conflict-check mechanism; numeric durations remain TBD. |
+| 1.4 | 2026-12-26 | Clarified TBD-012: DEC-038 resolves payment-evidence retention only; retention for customer documents and other data categories remains open. |
+| 1.3 | 2026-12-26 | Added approved DEC-038 defining multi-file payment evidence, immutable submission attempts, secure file access, scan gating, audit, and evidence retention. |
+| 1.2 | 2026-12-26 | Added approved DEC-037 defining deterministic Largest Remainder payment allocation rounding. |
+| 1.1 | 2026-12-26 | Added approved DEC-036 clarifying aggregate booking payment status versus payment-proof verification; active Business Rules reference updated to v1.3.1. |
 | 1.0 | 2026-12-26 | Initial consolidated Decision Register based on the Carmada Business Rules v1.3 baseline and established project decisions. |
 
 **End of Document**
