@@ -1,7 +1,7 @@
 # CARMADA --- Database Design Baseline
 
 **Status:** Final Conceptual Database Design Baseline\
-**Version:** 1.0\
+**Version:** 1.1\
 **Date:** 2026-12-26\
 **Database Engine:** PostgreSQL\
 **Business Rules Reference:**
@@ -623,7 +623,7 @@ The conceptual and logical database baselines are finalized. The
 physical representation of core booking, seat claims, resource
 reservations, service-detail enforcement, composite financial
 relationships, and PostgreSQL concurrency safeguards is specified in
-`PHYSICAL_DATABASE_DESIGN.md` v1.1. The items below remain open and
+`PHYSICAL_DATABASE_DESIGN.md` v1.3. The items below remain open and
 must not be filled with assumptions.
 
 ### Business/policy values still TBD
@@ -670,7 +670,7 @@ decision, review, and Project Owner approval before implementation.
 
 This document remains the conceptual database baseline. The logical
 ERD is finalized in `ERD.md` v1.0 and the physical PostgreSQL schema
-baseline is finalized in `PHYSICAL_DATABASE_DESIGN.md` v1.1.
+baseline is finalized in `PHYSICAL_DATABASE_DESIGN.md` v1.3.
 The next stage is controlled Laravel migration implementation, subject
 to the staged gates below.
 
@@ -719,3 +719,10 @@ Any substantive change to this baseline must identify:
 - Whether it changes approved Business Rules or only technical design.
 - Migration/data-history implications.
 - Tests and documentation that must be updated.
+
+## Revision History
+
+| Version | Date | Description |
+|---|---|---|
+| 1.1 | 2026-12-26 | Added `payment_submission_files` conceptual entity and recorded DEC-038 payment evidence, attempt-history, access, audit, scan, and retention requirements. |
+| 1.0 | 2026-12-26 | Final conceptual database design baseline. |
