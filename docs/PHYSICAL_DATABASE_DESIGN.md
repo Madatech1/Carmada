@@ -2,7 +2,7 @@
 
 **Project:** Car & Bus Rental Booking and Management System
 **Document Type:** Physical Database Design Baseline
-**Version:** 1.4
+**Version:** 1.5
 **Status:** Final Physical Design Baseline — Migration Readiness: Staged (see §12–13)
 **Effective Date:** 2026-12-26
 **Database Engine:** PostgreSQL
@@ -1385,6 +1385,12 @@ Migration belum dianggap selesai hanya karena berhasil dijalankan. Minimum test 
 | Vehicle reservation overlap pada Vehicle yang sama | Ditolak exclusion constraint |
 | Driver reservation overlap pada Driver yang sama | Ditolak exclusion constraint |
 | Reservation interval bersebelahan tanpa overlap | Diterima bila buffer tidak membuat overlap |
+| Vehicle reservation conflicts only because of its configured pre-buffer | Ditolak oleh shared resource-conflict check |
+| Vehicle reservation conflicts only because of its configured post-buffer | Ditolak oleh shared resource-conflict check |
+| Driver reservation conflicts only because of its configured pre-buffer | Ditolak oleh shared resource-conflict check |
+| Driver reservation conflicts only because of its configured post-buffer | Ditolak oleh shared resource-conflict check |
+| Same raw interval evaluated with different Vehicle and Driver buffer values | Each resource uses its own configured duration |
+| Missing/invalid resource buffer configuration | Booking/change operation fails safely; it must not silently bypass conflict checks |
 | Schedule memiliki dua active Vehicle allocation | Ditolak partial unique index |
 | Schedule memiliki dua active Driver allocation | Ditolak partial unique index |
 | Reservation bersamaan dengan penambahan maintenance/unavailability | Diserialisasi lewat resource parent lock dan conflict check |
@@ -1422,7 +1428,7 @@ Physical schema baseline telah ditetapkan, tetapi feature constraint yang bergan
 | Item | Status | Alasan / Required action |
 |---|---|---|
 | Status lifecycle dan CHECK coverage | Sebagian dimensi sudah dinyatakan dalam Business Rules v1.3.1; kelengkapan daftar dan transisi berbeda per dimensi | Gunakan inventaris §10. Nilai yang sudah eksplisit dapat dipakai sesuai cakupannya; status schedule, maintenance, notification, payment-submission verification, seat replacement, dan detail Driver tetap memerlukan konfirmasi workflow. |
-| Vehicle/Driver conflict buffer duration | TBD business policy | Jangan hardcode angka. Sediakan configuration value setelah owner menyetujui nilainya. |
+| Vehicle/Driver operational buffer | Configuration model resolved by DEC-039; numeric durations remain TBD | Use separate Admin-configurable `vehicle_buffer_minutes` and `driver_buffer_minutes`; apply the relevant value before and after the resource interval through one shared conflict-check mechanism. Do not invent defaults; validate missing/invalid configuration safely before enabling booking. |
 | Payment evidence multi-file structure | Resolved by DEC-038 | `payment_submission_files` menjadi child table; maksimal dua file per submission, masing-masing maksimal 5 MB, dengan private storage, immutable history, scan gating, access audit, dan retention policy. Implementasi workflow/tests tetap required. |
 | Payment allocation rounding/remainder distribution | Resolved by DEC-037 | Implement Largest Remainder with integer-safe arithmetic and stable tie-break; complete implementation and tests before enabling partial cancellation allocation. |
 | Tariff route/vehicle scope matrix | Belum final secara rinci | Tetapkan kombinasi valid per tariff type; jangan menciptakan kombinasi sendiri. |
@@ -1437,7 +1443,7 @@ Items pada tabel ini tidak membatalkan desain tipe data atau relasi yang sudah d
 
 ## 13. Finalization and Migration Gate
 
-**Physical Database Design v1.4 ditetapkan sebagai final physical schema baseline PostgreSQL untuk Carmada MVP.**
+**Physical Database Design v1.5 ditetapkan sebagai final physical schema baseline PostgreSQL untuk Carmada MVP.**
 
 Baseline final ini menetapkan:
 
@@ -1451,7 +1457,8 @@ Baseline final ini menetapkan:
 8. composite integrity pada payment allocation dan refund;
 9. idempotency untuk request yang dapat di-retry;
 10. private document storage dan append-oriented audit/financial history;
-11. query indexes dan required test matrix.
+11. query indexes dan required test matrix;
+12. resource-specific Vehicle/Driver buffer configuration semantics defined by DEC-039, with numeric durations intentionally unresolved.
 
 ### Migration authorization boundary
 
@@ -1459,7 +1466,7 @@ Dokumen ini **tidak mengklaim migration telah diimplementasikan atau database su
 
 Sebelum migration dibuat:
 
-- cocokkan item yang masih memerlukan konfirmasi pada §12, serta pastikan implementasi payment evidence mengikuti DEC-038;
+- cocokkan item yang masih memerlukan konfirmasi pada §12, termasuk nilai numeric buffer Vehicle/Driver yang tetap TBD, serta pastikan implementasi payment evidence mengikuti DEC-038;
 - pastikan semua status mengikuti Business Rules;
 - review raw SQL untuk extension, exclusion constraints, dan deferred triggers;
 - pastikan PostgreSQL target mendukung extension yang diperlukan;
@@ -1471,6 +1478,7 @@ Setelah migrations selesai, jalankan seluruh test pada §11 dan perbarui `DEVELO
 
 | Version | Date | Description |
 |---|---|---|
+| 1.5 | 2026-12-26 | Added DEC-039 resource-specific Vehicle/Driver operational buffer configuration semantics and conflict test coverage; numeric durations remain TBD. |
 | 1.4 | 2026-12-26 | Clarified that DEC-038 resolves payment-evidence retention only; other data/document retention remains separately TBD. |
 | 1.3 | 2026-12-26 | Added DEC-038 multi-file payment evidence, immutable attempt/file history, private access and audit, scan gating, and evidence retention policy. |
 | 1.2 | 2026-12-26 | Added DEC-037 Largest Remainder payment allocation rounding and implementation test requirements. |
