@@ -1428,6 +1428,7 @@ Setelah migrations selesai, jalankan seluruh test pada §11 dan perbarui `DEVELO
 | Version | Date | Description |
 |---|---|---|
 | 1.0 | 2026-12-26 | Initial physical PostgreSQL design baseline. |
+| 1.2 | 2026-12-26 | Added DEC-037 Largest Remainder payment allocation rounding and implementation test requirements. |
 | 1.1 | 2026-12-26 | Finalized same-schedule passenger/seat integrity, persistent deadline lifecycle, aggregate approved-refund cap, and staged migration readiness. |
 
 **End of Document**
