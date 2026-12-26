@@ -364,7 +364,7 @@ These are separate concepts and must remain separate:
     the customer's explicit approval where required.
 
 Aggregate booking payment status is distinct from each proof
-submission's verification status. Booking-level payment states are
+submission's verification status, as approved by DEC-036. Booking-level payment states are
 `unpaid`, `pending_verification`, `partial`, and `paid`. A rejected
 proof is represented by
 `payment_submissions.verification_status = rejected`; it must not
