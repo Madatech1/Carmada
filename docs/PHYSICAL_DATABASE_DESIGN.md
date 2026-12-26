@@ -323,7 +323,7 @@ CREATE UNIQUE INDEX seat_reservations_one_active_claim_per_passenger
 
 Indeks tersebut memberikan dua jaminan sekaligus: satu kursi tidak dapat diklaim dua booking aktif, dan satu penumpang tidak dapat memiliki dua klaim kursi aktif.
 
-Tambahkan CHECK konsistensi timestamp/status agar state tidak menyatakan `confirmed` tanpa `confirmed_at`, `released` tanpa `released_at`, atau `expired` tanpa timestamp expiry yang disepakati. Composite FK memastikan passenger dan schedule seat berada pada schedule yang sama. Karena ERD saat ini belum mencantumkan `expired_at` pada `seat_reservations`, kolom tersebut perlu ditambahkan pada physical schema bila expiry event harus disimpan secara eksplisit; jangan menimpa `released_at` untuk mewakili expiry.
+Tambahkan CHECK konsistensi timestamp/status agar state tidak menyatakan `confirmed` tanpa `confirmed_at`, `released` tanpa `released_at`, atau `expired` tanpa `expired_at`. Composite FK memastikan passenger dan schedule seat berada pada schedule yang sama. Kolom `expired_at` telah ditetapkan dalam physical schema untuk menyimpan waktu expiry secara eksplisit; jangan menimpa `released_at` untuk mewakili expiry.
 
 Seat inventory dan claim harus diverifikasi kembali setelah lock diperoleh. Claim baru dilarang untuk `schedule_seats` yang tidak aktif atau setelah jadwal berangkat. Nilai waktu departure diperiksa di backend memakai server time; trigger tambahan dapat digunakan bila diperlukan untuk memastikan integritas di tingkat database.
 
@@ -1259,12 +1259,16 @@ Application runtime role tidak boleh memiliki izin untuk menghapus audit dan tra
 
 ## 10. Status and Constraint Coverage
 
-Daftar status lengkap wajib berasal dari Business Rules dan workflow yang disetujui. Dari baseline yang saat ini eksplisit, constraint berikut dapat langsung ditetapkan:
+Status harus mengikuti Business Rules v1.3 dan workflow yang disetujui. Perlu dibedakan antara nilai yang sudah dinyatakan secara eksplisit, contoh lifecycle yang belum dinyatakan sebagai daftar tertutup, dan status yang masih memerlukan konfirmasi workflow.
 
-| Entity / Field | Allowed values explicitly stated |
+### 10.1 Values suitable for database CHECK constraints
+
+Nilai berikut dinyatakan sebagai daftar yang dapat dibatasi pada physical schema:
+
+| Entity / Field | Allowed values |
 |---|---|
 | `bookings.service_type` | `regular_bus`, `private_bus_charter`, `car_with_driver`, `car_self_drive` |
-| `bookings.payment_status` | `unpaid`, `pending_verification`, `partial`, `paid` |
+| `bookings.payment_status` (aggregate booking payment) | `unpaid`, `pending_verification`, `partial`, `paid` |
 | `seat_reservations.reservation_status` | `held`, `confirmed`, `released`, `expired` |
 | `resource_reservations.reservation_status` | `held`, `confirmed`, `released`, `expired` |
 | `vehicles.availability_status` | `available`, `scheduled`, `in_use`, `maintenance`, `unavailable` |
@@ -1274,7 +1278,38 @@ Daftar status lengkap wajib berasal dari Business Rules dan workflow yang disetu
 | `audit_logs.actor_type` | `admin`, `system` |
 | `financial_adjustments.direction` | `debit`, `credit` |
 
-Status `booking_status`, `schedule_status`, `check_in_status`, `verification_status`, `refund_status`, maintenance status, dan notification status harus dicocokkan dengan seluruh lifecycle Business Rules sebelum CHECK constraints final ditulis. Jangan menambahkan nilai status yang hanya diasumsikan.
+### 10.2 Lifecycle values documented in Business Rules
+
+Business Rules v1.3 also documents the following states or examples. Their presence in the table does not automatically mean that every list is exhaustive or ready to become a final CHECK constraint:
+
+| Dimension | Explicitly documented values / notes |
+|---|---|
+| Booking | `created`, `awaiting_payment`, `pending_verification`, `confirmed`, `cancelled`, `expired` |
+| Aggregate booking payment | `unpaid`, `pending_verification`, `partial`, `paid` |
+| Payment terminology discrepancy | Business Rules v1.3 §14 lists `rejected` under Payment; `DATABASE.md` §9 and §12 distinguish aggregate booking payment from individual proof verification. Confirm the intended interpretation before finalizing the submission-status CHECK; do not add `rejected` to the aggregate booking payment CHECK. |
+| Self-Drive document verification | `pending`, `verified`, `failed` |
+| Cancellation | `requested`, `under_review`, `approved/processed`, `rejected` as applicable |
+| Refund | `requested`, `approved`, `processing`, `completed`, `rejected` as applicable |
+| Trip | `scheduled`, `boarding`, `departed`, `completed`, `delayed`, `cancelled` |
+| Passenger check-in | `not_checked_in`, `checked_in`, `no_show` |
+| Document | `issued`, `superseded`, `void` |
+| Vehicle availability, fitness, lifecycle | See the explicit CHECK values in §10.1 |
+| Driver | Active/inactive/eligible and schedule-assignment state; detailed eligibility values remain policy/workflow-dependent |
+
+### 10.3 Statuses requiring workflow confirmation
+
+Do not finalize CHECK constraints for the following until their complete allowed values and transition rules are confirmed from the relevant approved workflow:
+
+- `booking_status`: confirm whether the documented booking lifecycle is exhaustive and define any service-specific transitions.
+- Payment-submission verification status: confirm the complete verification lifecycle; do not use `rejected` as an aggregate booking payment state.
+- `schedule_status`.
+- Cancellation and refund status values where the Business Rules use qualified wording such as “as applicable”.
+- Maintenance and unavailability status.
+- Notification delivery/attempt status.
+- Seat-replacement mapping status.
+- Driver eligibility and lifecycle status.
+
+A CHECK constraint validates membership in an allowed set; it does not enforce the order of transitions. Transition rules must be enforced by backend workflows and tested. Do not add values that are not approved.
 
 ## 11. Required Database and Application Tests
 
@@ -1318,7 +1353,7 @@ Physical schema baseline telah ditetapkan, tetapi feature constraint yang bergan
 
 | Item | Status | Alasan / Required action |
 |---|---|---|
-| Business status values untuk booking, schedule, check-in, verification, refund, maintenance, notification | Belum dibekukan di tiga dokumen yang menjadi input | Cocokkan dengan Business Rules/workflow sebelum menulis CHECK final. |
+| Status lifecycle dan CHECK coverage | Sebagian dimensi sudah dinyatakan dalam Business Rules v1.3; kelengkapan daftar dan transisi berbeda per dimensi | Gunakan inventaris §10. Nilai yang sudah eksplisit dapat dipakai sesuai cakupannya; status schedule, maintenance, notification, payment-submission verification, seat replacement, dan detail Driver tetap memerlukan konfirmasi workflow. |
 | Vehicle/Driver conflict buffer duration | TBD business policy | Jangan hardcode angka. Sediakan configuration value setelah owner menyetujui nilainya. |
 | Payment evidence multi-file structure | Belum final | Pastikan apakah satu submission dapat berisi beberapa file; bila iya, tambahkan child table `payment_submission_files` sebelum migrations. |
 | Payment allocation rounding/remainder distribution | Belum final | Tetapkan algoritma deterministik, dokumentasikan, dan uji sebelum fitur partial cancellation/alokasi proporsional. |

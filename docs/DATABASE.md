@@ -569,12 +569,14 @@ authentication/session protections from Business Rules v1.3. Never
 expose secrets, passwords, private document paths, or unnecessary
 personal information in logs.
 
-## 17. Open Policy Values and Physical-Design Decisions
+## 17. Open Policy Values and Remaining Implementation Decisions
 
-The conceptual baseline is finalized, but the following values or
-implementation choices remain explicitly open. Their open status does
-not invalidate the conceptual model and must not be filled with
-assumptions.
+The conceptual and logical database baselines are finalized. The
+physical representation of core booking, seat claims, resource
+reservations, service-detail enforcement, composite financial
+relationships, and PostgreSQL concurrency safeguards is specified in
+`PHYSICAL_DATABASE_DESIGN.md` v1.1. The items below remain open and
+must not be filled with assumptions.
 
 ### Business/policy values still TBD
 
@@ -590,54 +592,74 @@ assumptions.
 -   Exact technical implementation for public tracking verification
     (D-014).
 
-### Physical-design choices to resolve in ERD/schema design
+### Remaining physical implementation decisions
 
--   Exact representation of active seat reservation lifecycle (on
-    `booking_passengers` or a dedicated reservation table); only one
-    source of truth is allowed.
--   Exact PostgreSQL exclusion/partial unique constraints and lock
-    strategy for resource and seat conflicts.
--   Exact cardinality enforcement for active schedule Vehicle/Driver
-    allocations.
--   Exact subtype/detail enforcement for one service detail per booking.
--   Payment allocation rounding and remainder distribution.
--   Exact storage structure for payment evidence and resubmission
-    history.
--   Exact transaction/state-machine boundaries for cancellation
-    effectiveness and release.
--   Exact representation of schedule seat replacement mappings and
-    customer-impact handling.
+-   Payment allocation rounding and deterministic remainder
+    distribution, especially for proportional partial-seat cancellation.
+-   Exact storage structure for multiple payment evidence files and
+    payment-submission resubmission history.
+-   Complete status/transition definitions for dimensions identified
+    as requiring workflow confirmation in
+    `PHYSICAL_DATABASE_DESIGN.md` §10 and §12.
+-   Owner confirmation of the Payment terminology discrepancy between
+    Business Rules v1.3 §14 and `DATABASE.md` §9/§12: the aggregate
+    booking payment states exclude `rejected`, while proof verification
+    records rejection separately.
+-   Seat replacement mapping lifecycle, uniqueness of active mappings,
+    and customer-impact handling.
+-   Operational handling when new maintenance/unavailability conflicts
+    with an already persisted resource reservation.
+-   Target PostgreSQL version and availability/permission to install
+    `btree_gist` in the deployment environment.
 
-These are bounded follow-up design tasks, not permission to invent
-business policy. Any change to approved Business Rules must be raised as
-a decision, reviewed, and recorded in `DECISIONS.md` before
-implementation.
+The items above are bounded follow-up tasks. They do not reopen the
+resolved physical choices listed in `PHYSICAL_DATABASE_DESIGN.md`
+v1.1. A change to approved Business Rules requires a documented
+decision, review, and Project Owner approval before implementation.
 
-## 18. Approval Gate Before ERD and Migrations
+## 18. Approval Gate Before Migration Implementation
 
-This document is the final conceptual baseline for the MVP. The next
-stage is ERD and physical design, not immediate migration
-implementation.
+This document remains the conceptual database baseline. The logical
+ERD is finalized in `ERD.md` v1.0 and the physical PostgreSQL schema
+baseline is finalized in `PHYSICAL_DATABASE_DESIGN.md` v1.1.
+The next stage is controlled Laravel migration implementation, subject
+to the staged gates below.
 
 Before migrations are authorized:
 
-1. Reconcile the ERD with Business Rules v1.3, `ARCHITECTURE.md`, `BUSINESS-FLOW.md`, PRD, and Requirements.
-2. Draw all entity relationships, cardinalities, optionality, and delete/update behavior.
-3. Validate one booking/one service detail and service-specific relationships.
-4. Resolve seat reservation lifecycle representation and prove one active seat claim.
-5. Resolve resource reservation cardinality, interval representation, buffer application, and concurrency safeguards.
-6. Model Vehicle/Driver availability, fitness, lifecycle, maintenance, and unavailability separately.
-7. Model tariffs and immutable booking price snapshots.
-8. Model payment submission, actual receipt, allocation, refund, adjustment, and rounding.
-9. Model cancellation approval versus effective cancellation and resource release.
-10. Model document versions, verification history, private access, and retention policy.
-11. Define all status transitions and audit/history requirements.
-12. Specify PostgreSQL constraints, indexes, idempotency, transaction boundaries, and locking.
-13. Prepare concurrency and failure-recovery test cases for seat/resource booking and financial operations.
-14. Review privacy/security and retention requirements.
-15. Obtain explicit Project Owner approval of ERD and physical schema before creating migrations.
+1. Confirm that the current approved Business Rules, `DECISIONS.md`,
+   `ERD.md`, this document, and
+   `PHYSICAL_DATABASE_DESIGN.md` are the exact source versions for
+   implementation. Reconcile any additional approved PRD, architecture,
+   requirements, or workflow documents that are present in the active
+   repository; do not assume absent documents have been reviewed.
+2. Review the physical table definitions, foreign keys, delete
+   behavior, partial unique indexes, exclusion constraints, composite
+   foreign keys, and deferred constraint triggers in
+   `PHYSICAL_DATABASE_DESIGN.md`.
+3. Confirm the remaining policy and implementation items in §17.
+   Keep TBD values configurable or outside the first migration slice
+   when they are not needed by the core schema.
+4. Reconcile status CHECK constraints and backend state transitions
+   against `PHYSICAL_DATABASE_DESIGN.md` §10 and §12. Do not invent
+   values or treat non-exhaustive examples as closed enumerations.
+5. Review raw SQL migrations for `btree_gist`, exclusion constraints,
+   composite foreign keys, aggregate financial safeguards, and
+   deferred constraint triggers.
+6. Verify the target PostgreSQL version and extension availability.
+   Do not assume production hosting permissions match the local
+   development environment.
+7. Define and execute migration tests from an empty database, including
+   rollback safety, FK ordering, uniqueness, concurrency, deadline,
+   cancellation/release, payment allocation, and refund integrity.
+8. Review privacy, private document access, retention requirements,
+   and safe delete behavior.
+9. Obtain explicit Project Owner approval of the implementation plan
+   and migration scope before creating or applying Carmada migrations.
 
-------------------------------------------------------------------------
+Passing this gate authorizes only the reviewed migration scope. It does
+not establish that migrations, triggers, application workflows, or
+automated tests have already been implemented or passed.
 
 ## Change control
 
