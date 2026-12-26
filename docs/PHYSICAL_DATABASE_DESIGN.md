@@ -1575,7 +1575,8 @@ Setelah migrations selesai, jalankan seluruh test pada §11 dan perbarui `DEVELO
 
 | Version | Date | Description |
 |---|---|---|
-| 1.8 | 2026-12-26 | Added proposed DEC-041 status transition matrix and eight owner-confirmation questions; no unresolved transition is approved for implementation. |\n| 1.7 | 2026-12-26 | Recorded Project Owner approval of DEC-040 route/vehicle tariff scope matrix; scope validation is approved, while tariff component/key catalogue and related effective-period uniqueness enforcement remain staged. |
+| 1.8 | 2026-12-26 | Added proposed DEC-041 status transition matrix and eight owner-confirmation questions; no unresolved transition is approved for implementation. |
+| 1.7 | 2026-12-26 | Recorded Project Owner approval of DEC-040 route/vehicle tariff scope matrix; scope validation is approved, while tariff component/key catalogue and related effective-period uniqueness enforcement remain staged. |
 | 1.6 | 2026-12-26 | Added proposed DEC-040 tariff route/vehicle scope matrix for owner review; tariff scope constraints were unapproved at that stage. |
 | 1.5 | 2026-12-26 | Added DEC-039 resource-specific Vehicle/Driver operational buffer configuration semantics and conflict test coverage; numeric durations remain TBD. |
 | 1.4 | 2026-12-26 | Clarified that DEC-038 resolves payment-evidence retention only; other data/document retention remains separately TBD. |
