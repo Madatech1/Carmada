@@ -2,7 +2,7 @@
 
 **Project:** Car & Bus Rental Booking and Management System
 **Document Type:** Physical Database Design Baseline
-**Version:** 1.3
+**Version:** 1.4
 **Status:** Final Physical Design Baseline — Migration Readiness: Staged (see §12–13)
 **Effective Date:** 2026-12-26
 **Database Engine:** PostgreSQL
@@ -877,7 +877,7 @@ Database trigger atau transactional validation harus memastikan booking sumber a
 | `document_status` | VARCHAR(30) | No | Lifecycle dokumen |
 | `uploaded_at` | TIMESTAMPTZ | No | |
 
-Allowed formats mengikuti Business Rules: JPG/JPEG, PNG, PDF. Validasi MIME/content harus dilakukan di backend; ekstensi filename saja tidak cukup. Storage name harus random dan tidak menggunakan nama customer/NIK. Retention period masih TBD.
+Allowed formats mengikuti Business Rules: JPG/JPEG, PNG, PDF. Validasi MIME/content harus dilakukan di backend; ekstensi filename saja tidak cukup. Storage name harus random dan tidak menggunakan nama customer/NIK. Retention period untuk `customer_documents` masih TBD dan harus ditetapkan terpisah dari kebijakan payment evidence DEC-038.
 
 #### `document_verification_records`
 
@@ -1427,7 +1427,8 @@ Physical schema baseline telah ditetapkan, tetapi feature constraint yang bergan
 | Payment allocation rounding/remainder distribution | Resolved by DEC-037 | Implement Largest Remainder with integer-safe arithmetic and stable tie-break; complete implementation and tests before enabling partial cancellation allocation. |
 | Tariff route/vehicle scope matrix | Belum final secara rinci | Tetapkan kombinasi valid per tariff type; jangan menciptakan kombinasi sendiri. |
 | Booking public tracking verification implementation | TBD | Ikuti D-014; jangan menambahkan OTP/API provider tanpa keputusan. |
-| Data/document retention period | TBD dan perlu validasi hukum | Jangan membuat expiry/deletion schedule sebelum kebijakan disetujui. |
+| Payment evidence retention | Resolved by DEC-038; three years after booking completion | Apply active dispute/review holds; delete eligible file content only, preserve metadata/audit, log and retry failures. Validate legal/privacy basis before production. |
+| Other data/document retention periods | TBD per data category; legal validation required | Do not infer that DEC-038 applies to customer documents or other data. Do not create expiry/deletion schedules until each category is approved. |
 | Exact status transition matrix | Harus diturunkan dari lifecycle Business Rules | CHECK menjaga nilai; transition service/trigger menjaga urutan perubahan. |
 | Maintenance/unavailability exception terhadap reservation yang sudah ada | Belum ditetapkan secara rinci | Tentukan workflow operasional/replacement dan approval untuk konflik yang baru diketahui. |
 | PostgreSQL version dan extension availability | Deployment decision | Verifikasi di target environment sebelum migration rollout. |
@@ -1436,7 +1437,7 @@ Items pada tabel ini tidak membatalkan desain tipe data atau relasi yang sudah d
 
 ## 13. Finalization and Migration Gate
 
-**Physical Database Design v1.3 ditetapkan sebagai final physical schema baseline PostgreSQL untuk Carmada MVP.**
+**Physical Database Design v1.4 ditetapkan sebagai final physical schema baseline PostgreSQL untuk Carmada MVP.**
 
 Baseline final ini menetapkan:
 
@@ -1470,6 +1471,7 @@ Setelah migrations selesai, jalankan seluruh test pada §11 dan perbarui `DEVELO
 
 | Version | Date | Description |
 |---|---|---|
+| 1.4 | 2026-12-26 | Clarified that DEC-038 resolves payment-evidence retention only; other data/document retention remains separately TBD. |
 | 1.3 | 2026-12-26 | Added DEC-038 multi-file payment evidence, immutable attempt/file history, private access and audit, scan gating, and evidence retention policy. |
 | 1.2 | 2026-12-26 | Added DEC-037 Largest Remainder payment allocation rounding and implementation test requirements. |
 | 1.1 | 2026-12-26 | Finalized same-schedule passenger/seat integrity, persistent deadline lifecycle, aggregate approved-refund cap, and staged migration readiness. |
