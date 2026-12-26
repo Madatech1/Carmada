@@ -601,6 +601,10 @@ must not be filled with assumptions.
 -   Complete status/transition definitions for dimensions identified
     as requiring workflow confirmation in
     `PHYSICAL_DATABASE_DESIGN.md` §10 and §12.
+-   Owner confirmation of the Payment terminology discrepancy between
+    Business Rules v1.3 §14 and `DATABASE.md` §9/§12: the aggregate
+    booking payment states exclude `rejected`, while proof verification
+    records rejection separately.
 -   Seat replacement mapping lifecycle, uniqueness of active mappings,
     and customer-impact handling.
 -   Operational handling when new maintenance/unavailability conflicts
