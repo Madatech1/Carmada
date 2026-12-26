@@ -96,6 +96,7 @@ design stage.
 -   `booking_price_items`
 -   `payments`
 -   `payment_submissions`
+-   `payment_submission_files`
 -   `payment_allocations`
 -   `refunds`
 -   `financial_adjustments`
@@ -346,9 +347,11 @@ rewrite a historical booking's agreed price.
 
 These are separate concepts and must remain separate:
 
--   `payment_submissions` records a customer's submitted proof/evidence,
-    claimed amount, submission timestamp, and verification lifecycle. A
-    submission is not proof that Carmada received funds.
+-   `payment_submissions` records one customer proof-submission attempt,
+    its claimed amount, submission timestamp, and verification lifecycle.
+    A submission is not proof that Carmada received funds. Each attempt
+    may own multiple immutable evidence records in
+    `payment_submission_files`.
 -   `payments` records actual funds received/recorded by Carmada,
     including amount, received timestamp, method, reference/transaction
     identifier where applicable, and recording/verification Admin.
@@ -372,6 +375,35 @@ automatically be treated as a separate aggregate booking payment state.
 If no accepted payment exists, aggregate status remains unpaid; if other
 accepted payments exist, it remains partial or paid according to
 recorded amounts.
+
+#### Payment submission evidence and history
+
+- One `payment_submissions` row represents exactly one verification
+  attempt. A permitted resubmission creates a new row with the next
+  attempt number; it never reuses or overwrites the rejected attempt.
+- One submission may have up to two evidence files, each represented by
+  a `payment_submission_files` child row. Evidence and its metadata are
+  immutable after submission; replacement requires a new permitted
+  submission attempt.
+- Each file is limited to 5 MB. Accepted formats are JPEG, PNG, and PDF.
+  The backend validates actual file content and MIME type, not only the
+  extension, and assigns a randomized storage name.
+- Store evidence privately. No public URL or raw storage path may be
+  exposed. Customers may access evidence for their own booking through
+  an authorized flow; only authorized Admin users may view/download it.
+  Admin evidence access is audited.
+- A file must not be made available to Admin until its security scan
+  status is explicitly `passed`. Pending, failed, or unknown scan states
+  are not safe. Backend upload validation remains mandatory; the design
+  supports a pluggable scanner without requiring a paid external service.
+- Payment evidence is retained for three years after booking completion
+  as the approved project policy. An active dispute or review places the
+  relevant evidence on retention hold. Eligible file content may be
+  deleted after the retention period; payment-submission and file
+  metadata/audit history remain. Deletion failures are logged and
+  retried. This duration requires legal/privacy validation before
+  production and does not establish a general retention period for
+  other data categories.
 
 ### Payment policy and deadlines
 
@@ -603,7 +635,11 @@ must not be filled with assumptions.
 -   Rental tariff amounts and any other unapproved price values.
 -   Baggage limits.
 -   Driver qualifications/eligibility details.
--   Document/data retention periods and applicable legal validation.
+-   Retention periods for data categories other than payment evidence
+    remain TBD and require legal validation. DEC-038 establishes a
+    project policy of three years after booking completion specifically
+    for payment evidence; validate its legal/privacy basis before
+    production.
 -   CAPTCHA/provider and hosting/deployment decisions.
 -   Exact technical implementation for public tracking verification
     (D-014).
@@ -612,8 +648,9 @@ must not be filled with assumptions.
 
 -   Payment allocation rounding and deterministic remainder distribution
     are resolved by DEC-037; implementation and tests remain required.
--   Exact storage structure for multiple payment evidence files and
-    payment-submission resubmission history.
+-   Implementation of the approved `payment_submission_files` storage,
+    authorization, malware-scan integration, retention/hold processing,
+    and audit workflow defined by DEC-038.
 -   Complete status/transition definitions for dimensions identified
     as requiring workflow confirmation in
     `PHYSICAL_DATABASE_DESIGN.md` §10 and §12.
