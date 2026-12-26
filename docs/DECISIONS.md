@@ -3,7 +3,7 @@
 **Project:** Car & Bus Rental Booking and Management System  
 **Project Context:** Javatekno Internship Project 2026  
 **Document Type:** Architecture and Business Decision Register  
-**Version:** 1.7  
+**Version:** 1.8  
 **Status:** Final Baseline  
 **Effective Date:** 2026-12-26  
 **Primary Reference:** `CARMADA_BUSINESS_RULES_MASTER_v1.3.1_FINAL.md`  
@@ -990,6 +990,130 @@ This matrix follows the existing service-specific pricing basis and makes the nu
 
 ---
 
+#### DEC-041 — Status Transition Matrix
+
+- **Category:** Business / Operations / Financial / Database / Security
+- **Status:** Proposed — Pending Project Owner Approval
+- **Date:** 2026-12-26
+- **Owner:** Project Owner
+
+**Context:**
+
+Business Rules v1.3.1 and Physical Database Design v1.7 define status dimensions and several lifecycle values, but they do not yet provide a complete transition matrix for all workflows. A database CHECK constraint only limits allowed values; it does not validate who may change a status, the permitted source-to-target transition, the required business condition, or the transactional side effects.
+
+The implementation must preserve the separation between booking lifecycle, aggregate payment state, individual payment-proof verification, Self-Drive document verification, cancellation, refund, trip, passenger check-in, vehicle availability/fitness/lifecycle, and resource reservation.
+
+**Proposed Decision:**
+
+Adopt the following transition rules as the baseline proposal. These rules do not add new status values. Rows marked as unresolved must not be implemented as final transition constraints until the Project Owner confirms the missing policy.
+
+**A. Booking lifecycle**
+
+| From | To | Trigger / required condition | Actor / enforcement |
+|---|---|---|---|
+| `created` | `awaiting_payment` | Booking, applicable resource hold, and initial payment deadline are committed successfully. | System; one database transaction. |
+| `awaiting_payment` | `pending_verification` | A required manual verification is pending; the specific verification type must remain traceable in its own verification record. | System on submission; backend validation. |
+| `pending_verification` | `awaiting_payment` | A payment proof is rejected while the payment deadline remains valid; the remaining timer resumes and is not reset. This does not apply to failed Self-Drive document verification. | System/Admin result; transactional deadline update. |
+| `awaiting_payment` or `pending_verification` | `confirmed` | Required service-specific confirmation conditions are satisfied and all required actual payments are recorded. Do not infer that proof upload alone is payment. | System after valid Admin verification/recording; service-specific gate. |
+| `awaiting_payment` or `pending_verification` | `expired` | Applicable payment or verification deadline expires, or a final rejection requires expiry under the approved service workflow. | System; release resource only in the same effective expiry transaction. |
+| Any non-terminal pre-service booking state | `cancelled` | Cancellation is effective after required customer choice, Admin review/approval where applicable, and successful persistence of cancellation plus resource release. | Authorized workflow; atomic transaction. |
+| `confirmed` | `cancelled` | Cancellation/service-failure remedy is approved and becomes effective under the applicable business rule. | Authorized workflow; atomic transaction. |
+
+Terminal booking states `cancelled` and `expired` cannot be reactivated. A new transaction requires a new booking. The proposed matrix does not add a booking `completed` or `active` status; trip/rental operational records represent service execution.
+
+**B. Aggregate booking payment**
+
+| From | To | Trigger / required condition |
+|---|---|---|
+| `unpaid` | `pending_verification` | A payment submission is awaiting Admin review and no accepted/recorded amount has yet established a partial or paid balance. |
+| `unpaid` | `partial` | Actual payment is verified/received and recorded, but accepted total is below the amount due. |
+| `unpaid` | `paid` | Actual payment is verified/received and recorded, and accepted total covers the amount due. |
+| `pending_verification` | `unpaid` | All pending proof attempts are rejected/closed and no accepted/recorded payment remains. |
+| `pending_verification` | `partial` or `paid` | Actual accepted/recorded payment is established; target depends on accepted total versus amount due. |
+| `partial` | `paid` | Additional actual payment is accepted/recorded and accepted total reaches the amount due. |
+
+A booking already in `partial` remains `partial` while another proof is pending or rejected, unless an accepted payment changes the amount calculation. `rejected` is never an aggregate booking payment status. `paid` does not move back to `unpaid` or `partial`; corrections and refunds are separate financial records. Excess payment is recorded separately and is not silently treated as additional revenue.
+
+**C. Individual payment-proof verification**
+
+- Proposed lifecycle: `pending` → `accepted` or `rejected`.
+- An accepted or rejected submission is immutable as a verification outcome; a permitted resubmission creates a new submission row and preserves the prior attempt.
+- Uploading proof does not create an actual payment record. Admin must verify/record actual receipt.
+- DEC-038 limits resubmissions to the approved maximum two attempts and requires evidence files to remain immutable.
+- The complete database enum/value names and whether any intermediate review state is required remain to be confirmed before CHECK constraints are finalized.
+
+**D. Self-Drive document verification**
+
+- Proposed lifecycle: `pending` → `verified` or `failed`.
+- Document approval and payment approval are separate stages and timestamps.
+- Failed verification or its two-hour timeout causes the booking to expire/cancel and release its resource under the approved Self-Drive workflow.
+- Vehicle handover remains blocked until documents are approved and payment is fully settled.
+- Whether document correction/re-upload creates a new verification record or may reopen a prior record requires confirmation; do not overwrite historical verification outcomes.
+
+**E. Cancellation and refund**
+
+| Dimension | Proposed transition | Required condition |
+|---|---|---|
+| Cancellation | `requested` → `under_review` | Request and reason are recorded; the resource remains held. |
+| Cancellation | `under_review` → `approved/processed` | Required approval/customer choice is complete; booking cancellation and resource release commit atomically. |
+| Cancellation | `under_review` → `rejected` | Authorized Admin records reason; booking and resource hold remain effective. |
+| Refund | `requested` → `approved` or `rejected` | Admin evaluates eligibility, actual received funds, applicable refund rule, and evidence. |
+| Refund | `approved` → `processing` | Refund instruction is authorized and manual bank-transfer process begins. |
+| Refund | `processing` → `completed` | Actual transfer is made/verified and transaction evidence is recorded. |
+
+Cancellation approval and refund completion are separate processes. A cancellation does not imply a completed refund. The exact meaning of the combined cancellation value `approved/processed`, the permitted refund failure/retry state, and whether a refund may be rejected after processing begins require confirmation.
+
+**F. Trip and passenger check-in**
+
+- Proposed trip path: `scheduled` → `boarding` → `departed` → `completed`.
+- `delayed` may be entered from a pre-departure or in-progress trip when an operational delay is recorded; it must return to the appropriate operational state when the trip resumes.
+- `cancelled` is terminal for the trip record and may be used only after the applicable Carmada/customer choice and service-failure workflow is completed.
+- Passenger check-in: `not_checked_in` → `checked_in` before departure, or `not_checked_in` → `no_show` only after departure when the passenger is absent. One-time QR check-in must be atomic and idempotent.
+- Whether a delayed trip can transition directly to `cancelled`, whether trip status can be corrected after departure, and the exact actor permissions require confirmation.
+
+**G. Dimensions intentionally not finalized**
+
+Do not define transition constraints yet for schedule status, maintenance/unavailability status, vehicle availability/fitness/lifecycle combinations, Driver eligibility/lifecycle, seat-replacement mapping, notification delivery, and document issuance/supersession. Their values or transition rules are not sufficiently exhaustive in the approved business rules.
+
+**Non-negotiable integrity rules:**
+
+1. A state change and its required financial/resource side effects must commit in one transaction.
+2. A cancellation request alone does not release a seat, vehicle, or Driver.
+3. Expiry/cancellation releases resources only after the terminal decision becomes effective and the release is committed.
+4. Payment-proof rejection never erases accepted payment.
+5. Refund completion requires actual transfer evidence, not a UI action.
+6. Terminal states and historical verification outcomes are not silently reopened or overwritten.
+7. Record actor, timestamp, reason, and relevant before/after values for important status changes.
+8. Backend services enforce transition authorization and order; CHECK constraints only enforce the allowed value set.
+
+**Open points requiring Project Owner confirmation:**
+
+1. Should booking-level `pending_verification` represent any verification in progress, or should booking status remain `awaiting_payment` while payment/document verification is tracked only in its own dimension?
+2. Is `confirmed` reached after the service-specific initial payment requirement, or only after full payment for each service? Confirm the exact rule for all four services.
+3. Confirm the precedence of aggregate `pending_verification` when a booking already has accepted partial payment. This proposal recommends retaining `partial`.
+4. Confirm exact stored values and permitted resubmission/correction behavior for payment-proof and Self-Drive document verification.
+5. Confirm whether cancellation uses separate `approved` and `processed` states or one effective terminal state.
+6. Define refund failure/retry handling and the point after which a refund cannot be rejected.
+7. Confirm trip transitions involving `delayed`, `cancelled`, and post-departure corrections.
+8. Confirm whether service completion is represented only in trip/rental records or whether a booking terminal completion state is required.
+
+**Consequences if Approved:**
+
+- Add the approved transitions to the application service layer and status history/audit records.
+- Finalize allowed values separately from transition rules before adding CHECK constraints.
+- Add positive and negative tests for every permitted and forbidden transition, concurrent attempts, rollback, idempotency, deadline boundaries, resource release, and payment/refund invariants.
+- Keep all unresolved points explicitly open; this proposal does not authorize migrations or application implementation.
+
+**Affected Documents:**
+
+- `PHYSICAL_DATABASE_DESIGN.md` §10–13.
+- `CARMADA_BUSINESS_RULES_MASTER_v1.3.1_FINAL.md` only if the Project Owner approves a business-rule clarification.
+- Future application workflow/service and test specifications.
+
+**Related Decisions:** DEC-008, DEC-012, DEC-014, DEC-015, DEC-016, DEC-017, DEC-019, DEC-020, DEC-021, DEC-028, DEC-029, DEC-030, DEC-032, DEC-033, DEC-034, DEC-036, DEC-038, DEC-039.
+
+---
+
 ## 5. Deferred Decisions and MVP Exclusions
 
 The following capabilities are intentionally excluded from the MVP:
@@ -1124,6 +1248,7 @@ No document in this register independently authorizes database migrations, produ
 
 | Version | Date | Description |
 |---|---|---|
+| 1.8 | 2026-12-26 | Added proposed DEC-041 status transition matrix across booking, aggregate payment, payment-proof verification, Self-Drive documents, cancellation/refund, trip, and passenger check-in; unresolved policy questions remain pending Project Owner approval. |
 | 1.7 | 2026-12-26 | Approved DEC-040 service-to-tariff route/vehicle scope matrix, including Regular Bus route fare per seat and no seat-class tariff dimension for MVP; tariff component catalogue and monetary/operational values remain unresolved. |
 | 1.6 | 2026-12-26 | Added proposed DEC-040 tariff route/vehicle scope matrix for owner review; no schema constraint or pricing dimension was approved at that stage. |
 | 1.5 | 2026-12-26 | Added approved DEC-039: independent Vehicle and Driver operational buffer configuration with one shared conflict-check mechanism; numeric durations remain TBD. |
