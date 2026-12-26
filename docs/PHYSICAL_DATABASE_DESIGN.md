@@ -2,8 +2,8 @@
 
 **Project:** Car & Bus Rental Booking and Management System
 **Document Type:** Physical Database Design Baseline
-**Version:** 1.0
-**Status:** Final Design Baseline — Migration Gate Still Applies
+**Version:** 1.1
+**Status:** Revised Design Baseline — Re-audit Required Before Migration
 **Effective Date:** 2026-12-26
 **Database Engine:** PostgreSQL
 **Application Stack:** Laravel / PHP
@@ -1314,3 +1314,199 @@ Setelah migrations selesai, jalankan seluruh test pada §11 dan perbarui `DEVELO
 | 1.0 | 2026-12-26 | Initial final physical PostgreSQL design baseline, based on `DATABASE.md`, `ERD.md` v1.0, and `DECISIONS.md` v1.0. |
 
 **End of Document**
+
+
+---
+
+# Revision Addendum — Version 1.1
+
+**Revision date:** 2026-12-26  
+**Supersedes:** The conflicting or incomplete instructions in v1.0 identified below.  
+**Purpose:** Close the three P0 integrity gaps identified during cross-document review without changing approved service policies.
+
+## A. P0 — Enforce passenger, booking, and schedule-seat consistency
+
+The v1.0 independent foreign keys do not prove that a passenger's booking and the claimed seat belong to the same Regular Bus schedule. Version 1.1 makes the schedule identity explicit in the passenger allocation path.
+
+### A.1 Required physical changes
+
+1. Add `schedule_id BIGINT NOT NULL` to `booking_passengers`.
+2. Add `UNIQUE (booking_id, schedule_id)` to `bus_booking_details`.
+3. Add `UNIQUE (id, schedule_id)` to `schedule_seats`.
+4. Add `UNIQUE (id, schedule_id)` to `booking_passengers`.
+5. Add a composite foreign key:
+   - `booking_passengers (booking_id, schedule_id)`
+   - references `bus_booking_details (booking_id, schedule_id)`.
+6. Replace the independent seat/passenger references on `seat_reservations` with composite foreign keys:
+   - `(booking_passenger_id, schedule_id)` references `booking_passengers (id, schedule_id)`;
+   - `(schedule_seat_id, schedule_id)` references `schedule_seats (id, schedule_id)`.
+7. Add `schedule_id BIGINT NOT NULL` to `seat_reservations` as the shared integrity discriminator. Retain ordinary primary keys and the two partial unique indexes from §5.3.
+
+These composite foreign keys ensure that a passenger can only belong to a Regular Bus booking detail and that the passenger and selected schedule seat refer to the same schedule. A passenger cannot be created for Charter or Car Rental because no matching `bus_booking_details (booking_id, schedule_id)` parent row exists.
+
+### A.2 Required SQL shape
+
+The following is the constraint shape; names may be adapted consistently in migrations:
+
+```sql
+ALTER TABLE bus_booking_details
+    ADD CONSTRAINT bus_booking_details_booking_schedule_unique
+    UNIQUE (booking_id, schedule_id);
+
+ALTER TABLE schedule_seats
+    ADD CONSTRAINT schedule_seats_id_schedule_unique
+    UNIQUE (id, schedule_id);
+
+ALTER TABLE booking_passengers
+    ADD COLUMN schedule_id BIGINT NOT NULL;
+
+ALTER TABLE booking_passengers
+    ADD CONSTRAINT booking_passengers_id_schedule_unique
+    UNIQUE (id, schedule_id),
+    ADD CONSTRAINT booking_passengers_bus_booking_schedule_fk
+    FOREIGN KEY (booking_id, schedule_id)
+    REFERENCES bus_booking_details (booking_id, schedule_id)
+    ON DELETE RESTRICT;
+
+ALTER TABLE seat_reservations
+    ADD COLUMN schedule_id BIGINT NOT NULL;
+
+ALTER TABLE seat_reservations
+    ADD CONSTRAINT seat_reservations_passenger_schedule_fk
+    FOREIGN KEY (booking_passenger_id, schedule_id)
+    REFERENCES booking_passengers (id, schedule_id)
+    ON DELETE RESTRICT,
+    ADD CONSTRAINT seat_reservations_schedule_seat_schedule_fk
+    FOREIGN KEY (schedule_seat_id, schedule_id)
+    REFERENCES schedule_seats (id, schedule_id)
+    ON DELETE RESTRICT;
+```
+
+The old independent foreign keys on `seat_reservations.booking_passenger_id` and `schedule_seat_id` should not be duplicated unnecessarily once the composite foreign keys are installed. Migration order must create the referenced unique keys before the dependent foreign keys.
+
+For a new empty database, `schedule_id` is non-null at table creation. If a migration is ever applied to an existing populated database, use a separately reviewed backfill and validation migration; do not add a non-null column blindly.
+
+### A.3 Required tests
+
+- Passenger insert for a non-Regular-Bus booking is rejected.
+- Passenger with a schedule different from its bus booking detail is rejected.
+- Seat reservation whose passenger and schedule seat belong to different schedules is rejected.
+- A valid passenger and seat on the same schedule succeeds.
+- Existing partial unique indexes still reject duplicate active seat claims and duplicate active passenger claims.
+
+## B. P0 — Persist deadline lifecycle and pause/resume history
+
+The v1.0 statement that pause/resume/expiry must be stored is insufficient without physical structures. DEC-014, DEC-015, Business Rules §§6.3 and 11.2, and the approved With Driver change workflow require deadlines to survive retries, process restarts, and Admin review.
+
+### B.1 New table: `booking_deadlines`
+
+One row represents one independently governed deadline stage. Do not represent the two Self-Drive stages as one mutable countdown.
+
+| Column | Type | Null | Constraint / Notes |
+|---|---|---:|---|
+| `id` | BIGINT identity | No | PK |
+| `booking_id` | BIGINT | No | FK → bookings; ON DELETE RESTRICT |
+| `deadline_type` | VARCHAR(40) | No | `initial_payment`, `self_drive_document_verification`, `self_drive_payment` |
+| `deadline_status` | VARCHAR(20) | No | CHECK: `active`, `paused`, `completed`, `expired`, `cancelled` |
+| `started_at` | TIMESTAMPTZ | No | Authoritative stage start |
+| `due_at` | TIMESTAMPTZ | No | Effective deadline; updated only by valid pause/resume accounting |
+| `paused_at` | TIMESTAMPTZ | Yes | Set on a valid pause |
+| `completed_at` | TIMESTAMPTZ | Yes | Set when the stage is satisfied |
+| `expired_at` | TIMESTAMPTZ | Yes | Set when expiry is committed |
+| `cancelled_at` | TIMESTAMPTZ | Yes | Set when stage is no longer applicable |
+| `created_at` | TIMESTAMPTZ | No | |
+| `updated_at` | TIMESTAMPTZ | No | |
+
+Constraints and indexes:
+
+- `UNIQUE (booking_id, deadline_type)` for these one-time booking stages.
+- CHECK that `due_at > started_at`.
+- CHECK that `paused_at` is populated only while status is `paused`; completed/expired/cancelled timestamps must agree with their terminal status.
+- Index `(deadline_status, due_at)` for the expiry worker.
+- A deadline row must not be reset by a repeated request or page refresh.
+
+For Regular Bus, `due_at` is the earlier of booking creation + two hours and scheduled departure − two hours. A new booking inside the two-hour pre-departure cutoff remains rejected. For the ordinary initial payment stage, the due time is booking creation + two hours. For Self-Drive, create the document-verification stage at booking creation; create the separate payment stage only after document approval, with its own two-hour period.
+
+The existing business rule that a timely proof submission pauses the payment timer remains unchanged. The pause is applied only after the backend verifies that the submission was received before the current effective due time. It does not reset the timer.
+
+### B.2 New table: `booking_deadline_events`
+
+This append-only table preserves the complete deadline lifecycle.
+
+| Column | Type | Null | Constraint / Notes |
+|---|---|---:|---|
+| `id` | BIGINT identity | No | PK |
+| `booking_deadline_id` | BIGINT | No | FK → booking_deadlines; ON DELETE RESTRICT |
+| `event_type` | VARCHAR(20) | No | `started`, `paused`, `resumed`, `completed`, `expired`, `cancelled` |
+| `occurred_at` | TIMESTAMPTZ | No | Server timestamp |
+| `actor_user_id` | BIGINT | Yes | FK → users; NULL for system event |
+| `reason` | TEXT | Yes | Required for manual/admin cancellation or override |
+| `payment_submission_id` | BIGINT | Yes | FK → payment_submissions when pause is caused by proof submission |
+| `previous_due_at` | TIMESTAMPTZ | Yes | Snapshot before transition |
+| `new_due_at` | TIMESTAMPTZ | Yes | Snapshot after transition |
+| `created_at` | TIMESTAMPTZ | No | |
+
+Events are append-only. The current row in `booking_deadlines` is the operational projection; the event table is the audit history. Every transition must update the current row and append its event in the same database transaction.
+
+### B.3 Pause/resume algorithm
+
+1. Lock the relevant `booking_deadlines` row with `SELECT ... FOR UPDATE`.
+2. Verify its stage, current status, effective `due_at`, and server timestamp.
+3. A proof submission pauses only the applicable payment deadline if `submitted_at <= due_at`; store `paused_at`, status `paused`, submission reference, and event.
+4. While paused, the deadline worker must not expire that stage.
+5. When Admin review is resolved, lock the same row and calculate the exact paused duration from server timestamps. Resume by adding that duration to the previous `due_at`; do not create a fresh two-hour window. Clear `paused_at`, set status `active`, and append a resume event with both due-time snapshots.
+6. If payment is verified, mark the payment stage `completed`. If rejected, apply the already-approved retry/rejection workflow and deadline policy; do not invent a new deadline.
+7. Expiry worker locks due rows, rechecks status and current `due_at`, then commits expiry and the required booking/resource release in an idempotent transaction/workflow.
+
+Self-Drive document verification is a separate stage and is not paused by payment proof submission. A Self-Drive payment deadline begins only after document approval.
+
+**Scope note:** DEC-014 also governs the approved higher-price Car Rental With Driver change request. That deadline belongs to a change-request lifecycle, not the initial booking payment. Before implementing that workflow, add a nullable `booking_change_request_id` reference and a distinct `change_request_price_difference` deadline type (or an equivalent separately constrained owner relation) in a follow-up physical revision. Do not attach that timer to the booking's initial-payment row or merge the two deadlines.
+
+## C. P0 — Enforce aggregate refund cap per source payment
+
+The composite FK in v1.0 proves that a refund points to a payment from the same booking, but it does not prevent several approved refunds from cumulatively exceeding the amount received in that payment.
+
+### C.1 Required rule
+
+For each source `payments.id`:
+
+`SUM(refunds.amount WHERE refunds.payment_id = payments.id AND refunds.approved_at IS NOT NULL) <= payments.amount`.
+
+Approved refunds reserve refundable value even before execution. Unapproved requests do not reserve value. Rejected/cancelled requests must not have `approved_at` populated. A refund approval must be rejected if it would cause the aggregate approved amount to exceed the source payment amount.
+
+This cap is per source payment. A booking with multiple payments may have separate refund records against each source payment. The business cancellation calculation still determines the amount owed; this database cap is a final integrity safeguard, not a replacement for the approved refund calculation.
+
+### C.2 Required enforcement
+
+A normal row-level CHECK cannot enforce this aggregate. Use a PostgreSQL trigger (or an equivalent single controlled transactional write path plus database trigger safeguard) on INSERT/UPDATE of `refunds`:
+
+1. Lock the referenced parent `payments` row using `SELECT ... FOR UPDATE`.
+2. Validate that the refund's `payment_id` and `booking_id` match the parent (the composite FK remains mandatory).
+3. Calculate the sum of other approved refund rows for the same payment, excluding the current row on UPDATE.
+4. Add the new amount only when the row is approved (`approved_at IS NOT NULL)).
+5. Reject the write if the aggregate would exceed `payments.amount`.
+6. Execute approval timestamp/state update and the trigger check in the same transaction.
+
+The trigger must handle approval changes and amount/payment reassignment, and must serialize concurrent approvals by locking the same payment row. Approved refund amount and source payment must not be editable through ordinary updates; corrections require a separately audited financial adjustment/compensating workflow. The trigger must not treat a merely requested, unapproved refund as executed.
+
+### C.3 Required tests
+
+- One approved refund not exceeding payment amount succeeds.
+- Two individually valid refunds whose approved sum exceeds payment amount: the second approval fails.
+- Concurrent approvals against the same payment cannot exceed the cap.
+- Unapproved request does not reserve amount; approval later rechecks the aggregate.
+- Refund for another booking remains rejected by the composite FK.
+- A refund cannot be changed to a different source payment to bypass the cap.
+
+## D. Migration prerequisites and status
+
+This revision closes the three identified P0 physical-integrity gaps. It does **not** silently resolve the separate open decisions already listed in §12 of v1.0, including complete lifecycle status matrices, payment evidence file cardinality, allocation rounding/remainder policy, tariff scope matrix, maintenance conflict workflow, PostgreSQL target version, and extension availability.
+
+Before migrations for a table/workflow are authored, its status values and required columns must be mapped to the authoritative Business Rules. The project must not create speculative CHECK values or silently omit unresolved entities.
+
+The reference paths in `DATABASE.md` to `ARCHITECTURE.md` and `BUSINESS-FLOW.md` also require a repository-wide path check and correction if those documents do not exist at the referenced locations.
+
+## E. Version history
+
+- **v1.0:** Initial physical database design baseline.
+- **v1.1:** Added same-schedule composite integrity for Regular Bus passengers/seat claims; explicit persistent deadline state and append-only deadline events; aggregate approved-refund cap per source payment; and explicit migration prerequisites. Re-audit required before migration authorization.
