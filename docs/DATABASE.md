@@ -1,0 +1,650 @@
+# CARMADA --- Database Design Baseline
+
+**Status:** Final Conceptual Database Design Baseline\
+**Version:** 1.0\
+**Date:** 2026-12-26\
+**Database Engine:** PostgreSQL\
+**Business Rules Reference:**
+`CARMADA_BUSINESS_RULES_MASTER_v1.3_FINAL.md`\
+**Architecture Reference:** `ARCHITECTURE.md`\
+**Business Flow Reference:** `BUSINESS-FLOW.md`\
+**Scope:** Carmada Commercial-Ready MVP
+
+> **Document authority**
+>
+> This document establishes the approved conceptual data model and its
+> integrity principles. It is not a physical schema, migration
+> specification, or authorization to implement migrations. Business
+> policy values explicitly marked TBD remain open and must not be
+> guessed during implementation. Where a technical design choice is
+> stated as a baseline, ERD and implementation must preserve that choice
+> unless a documented change is approved.
+
+## 1. Purpose and Design Principles
+
+The database supports Carmada's four MVP services: Regular Bus Booking,
+Private Bus Charter, Car Rental With Driver, and Car Rental Self-Drive.
+It must support guest customer bookings, Admin operations, fleet and
+Driver management, schedule and seat inventory, resource reservations,
+payment verification, refunds, documents, inspections, maintenance,
+operational histories, and auditability.
+
+Principles:
+
+-   PostgreSQL is the approved database engine.
+-   A booking represents exactly one service.
+-   Prices and monetary amounts are calculated on the server and stored
+    as immutable booking-time snapshots where applicable.
+-   Monetary values use integer IDR (`BIGINT`); never use floating-point
+    types for money.
+-   Store timestamps in UTC and display them in WIB (`Asia/Jakarta`).
+-   Use foreign keys, check constraints, unique constraints,
+    transactions, row locks, and suitable indexes to enforce integrity.
+-   A customer does not need an account. Admin users authenticate.
+-   Do not create Driver login or customer-account functionality in the
+    MVP.
+-   Do not treat UI state as proof that a business operation succeeded.
+-   Protect personal documents and customer contact data with private
+    storage and least-privilege access.
+
+## 2. Entity Catalogue and Classification
+
+The following is the conceptual entity inventory. Exact columns,
+nullability, indexes, and physical types belong in the ERD/physical
+design stage.
+
+### Identity and customer
+
+-   `users` --- Admin accounts.
+-   `customers` --- customer contact and identity details required for
+    bookings.
+
+### Fleet and operations
+
+-   `vehicle_categories`
+-   `vehicles`
+-   `vehicle_facilities`
+-   `vehicle_facility_assignments`
+-   `vehicle_seats`
+-   `drivers`
+-   `driver_unavailability_periods`
+-   `vehicle_inspections`
+-   `vehicle_maintenance_records`
+-   `vehicle_unavailability_periods`
+-   `rental_service_records`
+
+### Routes and scheduled bus
+
+-   `routes`
+-   `schedules`
+-   `schedule_seats`
+-   `schedule_seat_replacement_mappings`
+
+### Booking and inventory
+
+-   `bookings`
+-   `car_rental_details`
+-   `bus_booking_details`
+-   `booking_passengers`
+-   `resource_reservations`
+-   `booking_change_requests`
+-   `cancellation_requests`
+
+### Pricing and finance
+
+-   `tariff_configurations`
+-   `booking_price_items`
+-   `payments`
+-   `payment_submissions`
+-   `payment_allocations`
+-   `refunds`
+-   `financial_adjustments`
+-   `charter_additional_charges`
+
+### Documents, verification, and communication
+
+-   `customer_documents`
+-   `document_verification_records`
+-   `booking_documents`
+-   `notification_logs`
+
+### Histories and audit
+
+-   `booking_status_histories`
+-   `trip_status_histories`
+-   `audit_logs`
+
+The entity catalogue is the approved conceptual inventory, not a
+requirement that every entity be implemented in one migration or one
+development phase. An entity may be split or normalized in physical
+design only when its business meaning and integrity guarantees are
+preserved.
+
+## 3. Booking and Service Structure
+
+One `bookings` record represents exactly one service. The service type
+determines which one detail relation is valid:
+
+-   Regular Bus Booking: `bus_booking_details` linked to a `schedule`.
+-   Private Bus Charter: private bus booking detail with the selected
+    vehicle, service interval, and agreed package/operational terms.
+-   Car Rental With Driver: `car_rental_details` with the With Driver
+    service type.
+-   Car Rental Self-Drive: `car_rental_details` with the Self-Drive
+    service type.
+
+The physical model must enforce that a booking has exactly one matching
+service detail and must prevent incompatible detail combinations. The
+chosen enforcement technique (relational constraints, subtype tables, or
+transactionally enforced application rules with database safeguards)
+must be documented in the ERD/physical design.
+
+Customer contact data is associated with the booking/customer record. A
+booking stores the relevant customer and service details as snapshots
+where later master-data changes must not rewrite historical booking
+facts.
+
+## 4. Vehicle, Driver, Facilities, and Seats
+
+### Vehicles
+
+Vehicle operational state is represented in separate dimensions rather
+than one overloaded status:
+
+-   **Availability/operational scheduling:** `available`, `scheduled`,
+    `in_use`, `maintenance`, `unavailable`.
+-   **Fitness:** `pending_inspection`, `fit`, `fit_with_notes`, `unfit`,
+    `under_review`.
+-   **Lifecycle:** `active`, `inactive`, `retired`.
+-   **Publication/catalog visibility:** managed separately from
+    operational availability.
+
+`fit_with_notes` requires Admin review/approval and documented notes
+indicating the vehicle is safe for the relevant service. A vehicle that
+is inactive, retired, unfit, or otherwise incompatible must not be
+offered or allocated.
+
+Important distinction: a vehicle's date/time-specific bookability is
+**computed** from reservations, conflict buffers, fitness, lifecycle,
+maintenance, and unavailability. A stored operational status is not by
+itself proof that a vehicle is free for a requested interval.
+
+Internal fleet codes are unique and must never be reused after
+retirement.
+
+### Drivers
+
+Driver records contain operational profile and eligibility information.
+Driver unavailability periods must be represented so they participate in
+conflict checks. Driver qualifications and other policy-specific
+eligibility values remain subject to the approved Business Rules and
+open policy list.
+
+### Facilities
+
+Vehicle facilities use a many-to-many relationship through
+`vehicle_facility_assignments`. Historical bookings/schedules must
+retain a reliable snapshot of the facilities or vehicle class promised
+to the customer.
+
+### Seats
+
+`vehicle_seats` represents a vehicle's seat configuration.
+`schedule_seats` represents the seat inventory for a particular
+schedule. Configuration changes must not silently rewrite historical
+schedule inventory.
+
+`schedule_seat_replacement_mappings` (entity name without the leading
+space in implementation) records an explicit mapping when a schedule's
+assigned vehicle is replaced and the seat layout differs. Mapping must
+be validated against the replacement vehicle's actual capacity and
+configuration. Incompatible seats must not be auto-mapped.
+
+## 5. Central Resource Reservation Model
+
+`resource_reservations` is the central allocation record for exclusive
+Vehicle and Driver use.
+
+Each reservation row must reference: - exactly one source: `booking_id`
+or `schedule_id`; and - exactly one resource: `vehicle_id` or
+`driver_id`.
+
+A row must not have both source references or neither; it must not have
+both resource references or neither. Use ordinary foreign keys and check
+constraints, not a polymorphic-only reference.
+
+Regular Bus schedules reserve the assigned Vehicle and Driver at
+schedule level. Passenger bookings on that schedule do not create
+duplicate Vehicle/Driver reservations. Private rental/charter bookings
+reserve the applicable resources at booking level. Self-Drive reserves
+the Vehicle; it does not require a Carmada Driver allocation.
+
+Each reservation stores the actual service interval and the conflict
+interval (actual interval expanded by the applicable operational
+buffer). Intervals use half-open semantics `[start, end)` so adjacent
+reservations do not overlap merely because one ends when another begins.
+
+Reservation states: - `held` --- temporary allocation that blocks
+competing requests. - `confirmed` --- committed allocation. - `released`
+--- explicitly released after an effective business event. - `expired`
+--- hold expired and the expiry has been committed.
+
+`held` and `confirmed` block conflicting allocations. `released` and
+`expired` do not. A cancellation request or an Admin's uncommitted
+action must never release a resource. Release occurs only after
+cancellation/expiry is effective and the transaction commits.
+
+For a Regular Bus schedule, there may be at most one active Vehicle
+allocation and at most one active Driver allocation at a time. This must
+be enforced through database constraints where feasible and
+transaction/locking safeguards. Global conflict checks must cover all
+services, not just bookings of the same service type.
+
+PostgreSQL exclusion constraints (potentially using `btree_gist`) are
+the preferred database-level protection for overlapping active resource
+intervals where the selected schema supports it. Exact constraint/index
+design is finalized in physical design. Application checks alone are
+insufficient.
+
+Operational buffer durations are configurable policy values and remain
+TBD; do not hardcode assumed durations.
+
+## 6. Regular Bus Seat Reservation and Passenger Handling
+
+-   `schedules` defines route, departure, arrival, assigned
+    Vehicle/Driver, and schedule state.
+-   `schedule_seats` is the inventory of seats available for that
+    schedule.
+-   `booking_passengers` records each passenger and their allocated
+    seat/booking relationship.
+-   Seat allocation occurs atomically with booking creation.
+-   The system must recheck seat availability inside a database
+    transaction and lock the relevant inventory rows before committing.
+-   A seat may have at most one active reservation per schedule.
+-   A partial unique index or equivalent database-enforced strategy is
+    required for active seat allocations.
+-   A unique `(schedule_id, vehicle_seat_id)` on schedule inventory
+    prevents duplicate inventory rows; it does **not** by itself prevent
+    two bookings from claiming the same seat.
+-   A seat is released only after cancellation/expiry is effective and
+    committed.
+-   A seat must not be resold after the schedule has departed.
+-   Seat swaps/reschedules and replacement mappings must be atomic:
+    either all required seat/resource changes commit, or none do.
+-   Children and babies occupy a full seat and pay the applicable full
+    fare under the current Business Rules.
+-   Passenger full name is required; passenger NIK is not required for
+    Regular Bus MVP.
+-   Check-in must record a unique QR/token, check-in state, timestamp,
+    and Admin actor. QR/token values must be unpredictable and usable
+    only once.
+-   Check-in opens 30 minutes before departure under the Business Rules.
+    No-show handling follows the Business Rules; no automatic refund is
+    created.
+-   Baggage limits remain configurable/TBD.
+
+The exact storage of seat reservation lifecycle may be represented on
+`booking_passengers` or by a dedicated reservation entity. The
+conceptual invariant is final and mandatory: one active claim per
+schedule seat, transactionally enforced. The ERD must choose one
+representation and explain it; do not implement two competing lifecycle
+sources.
+
+## 7. Rental Intervals and Operational Readiness
+
+Vehicle and Driver availability is evaluated over the requested service
+interval plus the applicable conflict buffer. The same Vehicle/Driver
+conflict model applies across all services.
+
+-   Require `end > start`.
+-   Use half-open intervals `[start, end)`.
+-   Check vehicle fitness, lifecycle, maintenance, unavailability, and
+    service compatibility.
+-   Check Driver availability and eligibility where a Driver is
+    required.
+-   Do not mark a returned vehicle available for new service solely
+    because its rental end time has passed.
+-   Post-use inspection and fitness approval are required before the
+    Vehicle becomes eligible for a subsequent allocation.
+-   Early return does not create an automatic refund unless the
+    applicable Business Rules explicitly provide one.
+
+## 8. Inspection, Maintenance, and Unavailability
+
+Inspection records capture inspection type, result, findings, relevant
+timestamps, and responsible Admin. Maintenance records capture
+planned/actual maintenance periods and status. Vehicle and Driver
+unavailability periods must participate in the same allocation checks as
+reservations.
+
+Fitness, maintenance, unavailability, and lifecycle are distinct facts.
+A maintenance record must not be replaced by a generic availability
+flag, and an availability calculation must not erase inspection history.
+
+For a returned/rental vehicle, a post-use inspection or explicit Admin
+fitness decision must be recorded before the vehicle can be allocated
+again.
+
+## 9. Pricing, Payments, and Financial Records
+
+### Tariffs and booking price snapshots
+
+`tariff_configurations` stores configurable tariff rules, including: -
+Regular Bus route/seat fares. - Private Bus Charter 1/2/3-day packages,
+extra-day rate, mileage cap/excess-kilometre rate, and maximum
+duration. - Car Rental With Driver 12/24-hour packages and overtime
+rate. - Car Rental Self-Drive 24-hour tariff and late-return rate.
+
+Values that are not yet approved remain TBD/configurable. Do not invent
+tariff amounts, mileage caps, maximum duration, or other open values.
+
+`booking_price_items` stores immutable price components applied to a
+booking at confirmation/quotation time. Later tariff edits must not
+rewrite a historical booking's agreed price.
+
+### Payments versus payment submissions
+
+These are separate concepts and must remain separate:
+
+-   `payment_submissions` records a customer's submitted proof/evidence,
+    claimed amount, submission timestamp, and verification lifecycle. A
+    submission is not proof that Carmada received funds.
+-   `payments` records actual funds received/recorded by Carmada,
+    including amount, received timestamp, method, reference/transaction
+    identifier where applicable, and recording/verification Admin.
+-   `payment_allocations` maps received payment amounts to the relevant
+    booking and, where needed, passenger/seat portions. Allocation
+    totals must not exceed the underlying payment amount.
+-   `refunds` records refund obligations and actual execution
+    separately. A refund is complete only after the funds have actually
+    been returned.
+-   `financial_adjustments` records immutable, reasoned financial
+    corrections; do not overwrite original payment facts.
+-   `charter_additional_charges` records additional Charter costs and
+    the customer's explicit approval where required.
+
+Aggregate booking payment status is distinct from each proof
+submission's verification status. Booking-level payment states are
+`unpaid`, `pending_verification`, `partial`, and `paid`. A rejected
+proof is represented by
+`payment_submissions.verification_status = rejected`; it must not
+automatically be treated as a separate aggregate booking payment state.
+If no accepted payment exists, aggregate status remains unpaid; if other
+accepted payments exist, it remains partial or paid according to
+recorded amounts.
+
+### Payment policy and deadlines
+
+The Business Rules v1.3 remain authoritative for values and policy:
+
+- Minimum down payment is 50% where the service's payment policy permits a DP.
+- General initial payment deadline: 2 hours from booking.
+- Regular Bus effective deadline is the earlier of booking time + 2 hours and departure time − 2 hours; bookings inside the 2-hour departure cutoff are not accepted.
+- Self-Drive uses two stages: document verification deadline of up to 2 hours, then a separate 2-hour payment deadline after document approval.
+- A proof submitted before the applicable deadline pauses the timer during Admin review. The pause does not reset the timer. Preserve pause/resume timestamps and the reason/history.
+- If rejected before the deadline, the permitted resubmission follows the applicable Business Rule and uses remaining time; rejection after deadline results in expiry. The one-resubmission policy must be enforced.
+- Cash is recorded by Admin as actual received funds before the deadline; a cash intention is not payment.
+- Store server-generated timestamps; do not trust client device time.
+
+### Allocations, partial cancellation, and rounding
+
+Partial seat cancellation uses payment allocations to identify the
+cancelled portion. Where passengers have the same fare, equal allocation
+may be used; otherwise use proportional allocation based on the relevant
+fare/price items. Allocations must not mutate the actual received
+payment record.
+
+Rounding and remainder distribution must be deterministic, documented,
+and tested in physical design. The conceptual model does not prescribe
+an unapproved rounding policy.
+
+### Refunds and additional charges
+
+Customer cancellation tiers and Carmada-fault remedies are governed by
+Business Rules v1.3. Refund SLA is up to 7 business days from Admin
+approval. Store approval and actual refund execution as separate
+events/timestamps.
+
+Charter additional costs must follow the explicit-consent rules in
+Business Rules v1.3. Silence is not consent. Emergency handling and
+documentation follow that policy. Do not apply Charter-specific
+additional-charge rules to other services.
+
+## 10. Customer Documents and Booking Documents
+
+`customer_documents` stores private customer-provided documents.
+`document_verification_records` stores each verification decision and
+its history. `booking_documents` links the relevant document/version to
+a booking where needed.
+
+For Self-Drive, required identity document and SIM A are verified
+separately from payment. No handover is permitted until required
+documents are approved and full payment is recorded.
+
+Document uploads follow Business Rules v1.3: JPG/JPEG/PNG/PDF, maximum 5
+MB, private storage, and randomized storage names. Never expose private
+storage paths publicly. Access must be authorized and logged where
+appropriate.
+
+Document retention periods and legal retention obligations remain open
+policy decisions. Do not invent a retention period.
+
+## 11. Booking Code, Snapshots, and Public Tracking
+
+Booking code format: `CRD-YYYYMMDD-NNNN`. It must be unique and never
+reused.
+
+Store snapshots of agreed price, selected service/package, relevant
+vehicle/service description, customer-provided details, and other facts
+necessary to preserve the historical booking agreement.
+
+Public tracking follows Business Rules v1.3: booking code plus WhatsApp
+verification, maximum 5 failed attempts per 15 minutes, generic error
+responses, and masking of sensitive information. Exact technical
+implementation remains open under D-014. Do not assume an OTP provider,
+WhatsApp API, SMS gateway, or any unapproved external integration.
+
+## 12. Status Dimensions and Lifecycle Boundaries
+
+Do not overload one status column to represent unrelated processes. Keep
+separate lifecycle dimensions for:
+
+-   Booking lifecycle.
+-   Aggregate payment lifecycle.
+-   Individual payment submission verification lifecycle.
+-   Resource reservation lifecycle.
+-   Document verification lifecycle.
+-   Cancellation request/decision/effectiveness lifecycle.
+-   Refund lifecycle.
+-   Trip/service lifecycle.
+-   Passenger check-in lifecycle.
+-   Vehicle availability/operational state.
+-   Vehicle fitness.
+-   Vehicle lifecycle/publication.
+-   Driver eligibility/availability.
+-   Document lifecycle/version.
+
+Cancellation must distinguish: 1. request submitted; 2. Admin
+decision/approval; 3. cancellation becoming effective; 4. resource/seat
+release committed; 5. refund obligation and execution, if applicable.
+
+Approval alone must not be conflated with resource release. The
+effective cancellation transition and resource release must occur
+consistently in a transaction or a recoverable, idempotent workflow.
+
+Use explicit transition rules and record actor, timestamp, reason, and
+relevant before/after values for material Admin actions.
+
+## 13. Audit, History, and Notification Records
+
+-   `audit_logs` records critical Admin actions and sensitive
+    operational changes.
+-   `booking_status_histories` records booking lifecycle changes.
+-   `trip_status_histories` records trip/service lifecycle changes.
+-   `cancellation_requests` records customer cancellation requests,
+    Admin decisions, reasons, and effective processing.
+-   `booking_change_requests` records formal changes/reschedules and
+    their decisions.
+-   `rental_service_records` records handover/return and operational
+    service events.
+-   `notification_logs` records notification attempts and outcomes.
+
+Opening WhatsApp or another messaging application is not proof that a
+message was delivered. Notification logs must distinguish manual
+assistance/attempt from confirmed delivery where such confirmation
+exists.
+
+Audit/history records should be append-oriented. Corrections should add
+a new traceable record rather than silently rewriting historical facts.
+
+## 14. Database Constraints and Indexing Requirements
+
+The physical schema must include, at minimum, safeguards for:
+
+-   Unique booking code.
+-   Unique, never-reused internal fleet code.
+-   Unique payment transaction/reference identifiers where their
+    semantics permit.
+-   Idempotency keys for retryable booking/payment operations.
+-   Foreign keys for all ordinary entity relationships.
+-   Check constraints for mutually exclusive source/resource references
+    and valid amount/interval values.
+-   One active reservation per schedule seat.
+-   At most one active Vehicle and Driver assignment per Regular Bus
+    schedule.
+-   No overlapping active reservations for the same Vehicle or Driver,
+    including buffers.
+-   No allocation total greater than the received payment.
+-   Unique one-time check-in token/QR.
+-   Correct service-detail relationship for each booking.
+
+Prefer PostgreSQL exclusion constraints for overlapping time ranges
+where feasible, using appropriate range types and extensions such as
+`btree_gist` if approved in the deployment environment. Use partial
+unique indexes for active-only uniqueness where appropriate.
+
+Indexes must support operational queries: booking code lookup, customer
+contact lookup where justified, schedule/date search, active seat
+inventory, resource conflict checks, payment verification queues,
+document verification queues, and Admin reporting. Avoid indexing
+sensitive data without a concrete query and privacy justification.
+
+## 15. Transactions, Concurrency, and Idempotency
+
+The following operations require database transactions and explicit
+concurrency protection:
+
+-   Create Regular Bus booking and claim seats.
+-   Allocate/replace Vehicle or Driver for a schedule.
+-   Create or modify private rental/charter resource reservations.
+-   Submit/verify payment evidence and record actual received funds.
+-   Pause/resume/expire payment timers and process permitted
+    resubmissions.
+-   Approve/effect cancellation and release seats/resources.
+-   Process reschedule, seat swap, and vehicle replacement mapping.
+-   Create payment allocations, refunds, and financial adjustments.
+-   Record check-in exactly once.
+
+Lock the relevant rows in a consistent order to reduce deadlocks.
+Recheck availability and policy conditions after acquiring locks. Use
+idempotency keys or equivalent safeguards so retries do not create
+duplicate bookings, payments, refunds, or releases. Reject stale Admin
+edits when the underlying record has changed; require refresh/review
+rather than silently overwriting newer state.
+
+A failed transaction must leave no partial seat/resource/payment state.
+Where an external action cannot share the database transaction, use a
+durable state machine and retry-safe processing.
+
+## 16. Admin Data Integrity and Access
+
+Admin actions that affect money, customer documents, booking status,
+vehicle fitness, resource allocation, cancellation, or refunds must
+record the acting Admin and reason where applicable.
+
+Archive or retire master data rather than deleting records referenced by
+bookings or operational history. Restrict access to customer documents
+and sensitive contact data to authorized Admin workflows. Apply
+authentication/session protections from Business Rules v1.3. Never
+expose secrets, passwords, private document paths, or unnecessary
+personal information in logs.
+
+## 17. Open Policy Values and Physical-Design Decisions
+
+The conceptual baseline is finalized, but the following values or
+implementation choices remain explicitly open. Their open status does
+not invalidate the conceptual model and must not be filled with
+assumptions.
+
+### Business/policy values still TBD
+
+-   Self-Drive minimum age and legal eligibility validation.
+-   Vehicle/Driver operational conflict buffer durations.
+-   Charter package tariff amounts, mileage cap, excess-kilometre
+    tariff, and maximum duration.
+-   Rental tariff amounts and any other unapproved price values.
+-   Baggage limits.
+-   Driver qualifications/eligibility details.
+-   Document/data retention periods and applicable legal validation.
+-   CAPTCHA/provider and hosting/deployment decisions.
+-   Exact technical implementation for public tracking verification
+    (D-014).
+
+### Physical-design choices to resolve in ERD/schema design
+
+-   Exact representation of active seat reservation lifecycle (on
+    `booking_passengers` or a dedicated reservation table); only one
+    source of truth is allowed.
+-   Exact PostgreSQL exclusion/partial unique constraints and lock
+    strategy for resource and seat conflicts.
+-   Exact cardinality enforcement for active schedule Vehicle/Driver
+    allocations.
+-   Exact subtype/detail enforcement for one service detail per booking.
+-   Payment allocation rounding and remainder distribution.
+-   Exact storage structure for payment evidence and resubmission
+    history.
+-   Exact transaction/state-machine boundaries for cancellation
+    effectiveness and release.
+-   Exact representation of schedule seat replacement mappings and
+    customer-impact handling.
+
+These are bounded follow-up design tasks, not permission to invent
+business policy. Any change to approved Business Rules must be raised as
+a decision, reviewed, and recorded in `DECISIONS.md` before
+implementation.
+
+## 18. Approval Gate Before ERD and Migrations
+
+This document is the final conceptual baseline for the MVP. The next
+stage is ERD and physical design, not immediate migration
+implementation.
+
+Before migrations are authorized:
+
+1. Reconcile the ERD with Business Rules v1.3, `ARCHITECTURE.md`, `BUSINESS-FLOW.md`, PRD, and Requirements.
+2. Draw all entity relationships, cardinalities, optionality, and delete/update behavior.
+3. Validate one booking/one service detail and service-specific relationships.
+4. Resolve seat reservation lifecycle representation and prove one active seat claim.
+5. Resolve resource reservation cardinality, interval representation, buffer application, and concurrency safeguards.
+6. Model Vehicle/Driver availability, fitness, lifecycle, maintenance, and unavailability separately.
+7. Model tariffs and immutable booking price snapshots.
+8. Model payment submission, actual receipt, allocation, refund, adjustment, and rounding.
+9. Model cancellation approval versus effective cancellation and resource release.
+10. Model document versions, verification history, private access, and retention policy.
+11. Define all status transitions and audit/history requirements.
+12. Specify PostgreSQL constraints, indexes, idempotency, transaction boundaries, and locking.
+13. Prepare concurrency and failure-recovery test cases for seat/resource booking and financial operations.
+14. Review privacy/security and retention requirements.
+15. Obtain explicit Project Owner approval of ERD and physical schema before creating migrations.
+
+------------------------------------------------------------------------
+
+## Change control
+
+Any substantive change to this baseline must identify:
+
+- The affected section/entity/rule.
+- The reason and impact.
+- Whether it changes approved Business Rules or only technical design.
+- Migration/data-history implications.
+- Tests and documentation that must be updated.
