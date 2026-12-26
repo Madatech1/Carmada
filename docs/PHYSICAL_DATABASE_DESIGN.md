@@ -2,7 +2,7 @@
 
 **Project:** Car & Bus Rental Booking and Management System
 **Document Type:** Physical Database Design Baseline
-**Version:** 1.6
+**Version:** 1.7
 **Status:** Final Physical Design Baseline — Migration Readiness: Staged (see §12–13)
 **Effective Date:** 2026-12-26
 **Database Engine:** PostgreSQL
@@ -664,26 +664,26 @@ Actual handover/return record tidak menggantikan planned allocation di `resource
 | `effective_until` | TIMESTAMPTZ | Yes | CHECK null atau > effective_from |
 | `is_active` | BOOLEAN | No | DEFAULT true |
 
-ERD menetapkan `route_id` dan `vehicle_id` opsional sesuai konteks tarif. Matriks berikut dicatat sebagai **proposal DEC-040 — belum disetujui** dan tidak boleh diperlakukan sebagai constraint final sebelum persetujuan Project Owner.
+ERD menetapkan `route_id` dan `vehicle_id` opsional sesuai konteks tarif. Matriks service-to-scope berikut **disetujui melalui DEC-040** dan menjadi aturan desain untuk validasi scope tarif. Persetujuan ini tidak menetapkan nominal tarif atau katalog final `tariff_type`/`configuration_key`.
 
-| Service type | `route_id` | `vehicle_id` | Proposed tariff scope/components |
+| Service type | `route_id` | `vehicle_id` | Approved tariff scope/components |
 |---|---|---|---|
 | `regular_bus` | Required | NULL | Route fare per seat |
 | `private_bus_charter` | NULL | Required | Vehicle-specific 1/2/3-day packages, extra-day rate, package mileage allowance, excess-kilometre rate |
 | `car_with_driver` | NULL | Required | Vehicle-specific 12-hour and 24-hour packages |
 | `self_drive` | NULL | Required | Vehicle-specific 24-hour tariff |
 
-Proposed interpretation and boundaries:
+Approved interpretation and boundaries:
 
-- Exactly one scope reference is populated; both-null and both-populated combinations are invalid if DEC-040 is approved.
+- Exactly one scope reference must be populated; both-null and both-populated combinations are invalid.
 - Regular Bus pricing is route-based and per seat. The active Business Rules do not define seat-class-based pricing; do not add a seat-class tariff dimension without a separate approved rule.
 - Charter mileage allowance is associated with the selected package/vehicle tariff. Extra-day and excess-kilometre amounts are separate components within the same vehicle scope.
 - Charter maximum duration remains an operational configuration value; this proposal does not prescribe its value or physical storage.
 - With Driver overtime remains calculated at 10% of the selected package tariff per billed hour. Self-Drive late-return charge remains 10% of the 24-hour tariff per billed hour after the one-hour grace period. Do not create independently editable rates that can contradict these approved formulas.
-- Effective tariff periods for the same service, scope, tariff component, and configuration key must not overlap. Exact uniqueness/constraint implementation remains pending approval of the tariff-type and configuration-key catalogue.
+- Effective tariff periods for the same service, scope, tariff component, and configuration key must not overlap. The exact uniqueness key and constraint implementation remain pending definition and validation of the tariff-type and configuration-key catalogue.
 - No tariff amounts, mileage caps, maximum durations, or other pending business values are introduced here.
 
-After owner approval, implement the matrix through appropriate CHECK/constraint-trigger and effective-period uniqueness protection, and test concurrent tariff updates and booking quotation snapshots. Until then, retain the existing staged status and do not generate final database constraints from this proposal.
+Implement the approved route/vehicle scope validation through appropriate database and backend safeguards, then test concurrent tariff updates and booking quotation snapshots. Do not implement component-level uniqueness/effective-period constraints until the allowed tariff-type and configuration-key catalogue has been defined and reviewed.
 
 #### `booking_price_items`
 
@@ -1418,8 +1418,8 @@ Migration belum dianggap selesai hanya karena berhasil dijalankan. Minimum test 
 | Refund menunjuk payment milik booking lain | Ditolak composite FK |
 | Payment proof dibuat | Tidak otomatis menambah actual received payment |
 | Retry request dengan idempotency key dan payload sama | Mengembalikan hasil operasi yang sama, tanpa duplikasi |
-| Tariff configuration has both `route_id` and `vehicle_id` null or both populated (if DEC-040 approved) | Rejected |
-| Tariff configuration uses a scope reference inconsistent with its `service_type` (if DEC-040 approved) | Rejected |
+| Tariff configuration has both `route_id` and `vehicle_id` null or both populated | Rejected |
+| Tariff configuration uses a scope reference inconsistent with its `service_type` | Rejected |
 | Two active tariffs for the same service, scope, component/key, and overlapping effective period (after catalogue approval) | Rejected |
 | Tariff effective period ends exactly when the next period begins | Accepted without overlap, using the approved interval-boundary convention |
 | Existing booking is quoted after a tariff update | Existing immutable booking price snapshot remains unchanged |
@@ -1455,7 +1455,7 @@ Physical schema baseline telah ditetapkan, tetapi feature constraint yang bergan
 | Vehicle/Driver operational buffer | Configuration model resolved by DEC-039; numeric durations remain TBD | Use separate Admin-configurable `vehicle_buffer_minutes` and `driver_buffer_minutes`; apply the relevant value before and after the resource interval through one shared conflict-check mechanism. Do not invent defaults; validate missing/invalid configuration safely before enabling booking. |
 | Payment evidence multi-file structure | Resolved by DEC-038 | `payment_submission_files` menjadi child table; maksimal dua file per submission, masing-masing maksimal 5 MB, dengan private storage, immutable history, scan gating, access audit, dan retention policy. Implementasi workflow/tests tetap required. |
 | Payment allocation rounding/remainder distribution | Resolved by DEC-037 | Implement Largest Remainder with integer-safe arithmetic and stable tie-break; complete implementation and tests before enabling partial cancellation allocation. |
-| Tariff route/vehicle scope matrix | Proposed in DEC-040; pending Project Owner approval | Review the service-to-scope matrix in §5.8. Do not implement CHECK/trigger or uniqueness rules from the proposal until the owner approves the scope and tariff component/key catalogue. Seat-class pricing remains undefined. |
+| Tariff route/vehicle scope matrix | Approved by DEC-040 | Enforce the service-to-scope mapping and exactly-one route/vehicle reference rule in §5.8. The allowed tariff-type/configuration-key catalogue and component-level effective-period uniqueness remain to be defined before their specific constraints are implemented. Regular Bus is route-based and per seat; no seat-class tariff dimension is approved for MVP. |
 | Booking public tracking verification implementation | TBD | Ikuti D-014; jangan menambahkan OTP/API provider tanpa keputusan. |
 | Payment evidence retention | Resolved by DEC-038; three years after booking completion | Apply active dispute/review holds; delete eligible file content only, preserve metadata/audit, log and retry failures. Validate legal/privacy basis before production. |
 | Other data/document retention periods | TBD per data category; legal validation required | Do not infer that DEC-038 applies to customer documents or other data. Do not create expiry/deletion schedules until each category is approved. |
@@ -1467,7 +1467,7 @@ Items pada tabel ini tidak membatalkan desain tipe data atau relasi yang sudah d
 
 ## 13. Finalization and Migration Gate
 
-**Physical Database Design v1.6 ditetapkan sebagai final physical schema baseline PostgreSQL untuk Carmada MVP, dengan tariff scope matrix DEC-040 masih berstatus proposal dan bukan constraint yang disetujui.**
+**Physical Database Design v1.7 ditetapkan sebagai final physical schema baseline PostgreSQL untuk Carmada MVP. Matriks scope tarif route/vehicle DEC-040 telah disetujui dan menjadi aturan desain; katalog komponen/kunci tarif serta constraint uniqueness per effective period masih memerlukan definisi lanjutan.**
 
 Baseline final ini menetapkan:
 
@@ -1502,7 +1502,8 @@ Setelah migrations selesai, jalankan seluruh test pada §11 dan perbarui `DEVELO
 
 | Version | Date | Description |
 |---|---|---|
-| 1.6 | 2026-12-26 | Added proposed DEC-040 tariff route/vehicle scope matrix for owner review; tariff scope constraints remain unapproved and must not be implemented yet. |
+| 1.7 | 2026-12-26 | Recorded Project Owner approval of DEC-040 route/vehicle tariff scope matrix; scope validation is approved, while tariff component/key catalogue and related effective-period uniqueness enforcement remain staged. |
+| 1.6 | 2026-12-26 | Added proposed DEC-040 tariff route/vehicle scope matrix for owner review; tariff scope constraints were unapproved at that stage. |
 | 1.5 | 2026-12-26 | Added DEC-039 resource-specific Vehicle/Driver operational buffer configuration semantics and conflict test coverage; numeric durations remain TBD. |
 | 1.4 | 2026-12-26 | Clarified that DEC-038 resolves payment-evidence retention only; other data/document retention remains separately TBD. |
 | 1.3 | 2026-12-26 | Added DEC-038 multi-file payment evidence, immutable attempt/file history, private access and audit, scan gating, and evidence retention policy. |
