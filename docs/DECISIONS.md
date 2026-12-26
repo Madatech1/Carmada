@@ -910,7 +910,7 @@ The following document responsibilities must remain distinct:
 
 | Document | Primary Responsibility |
 |---|---|
-| `CARMADA_BUSINESS_RULES_MASTER_v1.3_FINAL.md` | Authoritative business rules baseline. |
+| `CARMADA_BUSINESS_RULES_MASTER_v1.3.1_FINAL.md` | Authoritative business rules baseline. |
 | `DECISIONS.md` | Historical and approved project decision register. |
 | `PRD.md` | Product scope, features, and acceptance expectations. |
 | `REQUIREMENTS.md` | Functional and non-functional requirements. |
@@ -934,6 +934,7 @@ No document in this register independently authorizes database migrations, produ
 
 | Version | Date | Description |
 |---|---|---|
-| 1.1 | 2026-12-26 | Added approved DEC-036 clarifying aggregate booking payment status versus payment-proof verification; active Business Rules reference updated to v1.3.1. |\n| 1.0 | 2026-12-26 | Initial consolidated Decision Register based on the Carmada Business Rules v1.3 baseline and established project decisions. |
+| 1.1 | 2026-12-26 | Added approved DEC-036 clarifying aggregate booking payment status versus payment-proof verification; active Business Rules reference updated to v1.3.1. |
+| 1.0 | 2026-12-26 | Initial consolidated Decision Register based on the Carmada Business Rules v1.3 baseline and established project decisions. |
 
 **End of Document**
