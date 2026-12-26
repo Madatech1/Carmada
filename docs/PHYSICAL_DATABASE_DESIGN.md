@@ -2,7 +2,7 @@
 
 **Project:** Car & Bus Rental Booking and Management System
 **Document Type:** Physical Database Design Baseline
-**Version:** 1.1
+**Version:** 1.2
 **Status:** Final Physical Design Baseline — Migration Readiness: Staged (see §12–13)
 **Effective Date:** 2026-12-26
 **Database Engine:** PostgreSQL
@@ -1311,7 +1311,7 @@ Business Rules v1.3.1 also documents the following states or examples. Their pre
 |---|---|
 | Booking | `created`, `awaiting_payment`, `pending_verification`, `confirmed`, `cancelled`, `expired` |
 | Aggregate booking payment | `unpaid`, `pending_verification`, `partial`, `paid` |
-| Payment terminology discrepancy | Business Rules v1.3.1 §14 lists `rejected` under Payment; `DATABASE.md` §9 and §12 distinguish aggregate booking payment from individual proof verification. Confirm the intended interpretation before finalizing the submission-status CHECK; do not add `rejected` to the aggregate booking payment CHECK. |
+
 | Self-Drive document verification | `pending`, `verified`, `failed` |
 | Cancellation | `requested`, `under_review`, `approved/processed`, `rejected` as applicable |
 | Refund | `requested`, `approved`, `processing`, `completed`, `rejected` as applicable |
