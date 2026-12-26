@@ -2,7 +2,7 @@
 
 **Project:** Car & Bus Rental Booking and Management System
 **Document Type:** Physical Database Design Baseline
-**Version:** 1.7
+**Version:** 1.8
 **Status:** Final Physical Design Baseline — Migration Readiness: Staged (see §12–13)
 **Effective Date:** 2026-12-26
 **Database Engine:** PostgreSQL
@@ -1388,6 +1388,79 @@ Do not finalize CHECK constraints for the following until their complete allowed
 
 A CHECK constraint validates membership in an allowed set; it does not enforce the order of transitions. Transition rules must be enforced by backend workflows and tested. Do not add values that are not approved.
 
+### 10.4 Proposed transition matrix — DEC-041 (Pending Project Owner Approval)
+
+The following is a **proposal**, not an approved implementation contract. It distinguishes source/target state, trigger, and side effects. Do not create transition CHECK constraints or application guards from unresolved rows before the Project Owner approves the relevant policy.
+
+#### Booking lifecycle
+
+| From | To | Trigger / condition | Required side effect |
+|---|---|---|---|
+| `created` | `awaiting_payment` | Booking, resource hold, and payment deadline are persisted. | Hold and deadline commit with booking. |
+| `awaiting_payment` | `pending_verification` | A required manual verification is pending; detailed verification dimension remains separate. | Keep resource hold; pause only the applicable timer when rules require it. |
+| `pending_verification` | `awaiting_payment` | Payment proof rejected before deadline and remaining time exists. | Resume remaining timer; do not reset it. Not applicable to failed Self-Drive document verification. |
+| `awaiting_payment` / `pending_verification` | `confirmed` | Service-specific confirmation requirements and required actual payment conditions are met. | Preserve payment and verification history. |
+| `awaiting_payment` / `pending_verification` | `expired` | Applicable deadline expires or final rejection requires expiry. | Commit expiry and resource release atomically. |
+| Non-terminal pre-service state | `cancelled` | Cancellation becomes effective after required choice/approval. | Commit cancellation, resource release, and history atomically. |
+| `confirmed` | `cancelled` | Approved customer cancellation or applicable Carmada service-failure remedy becomes effective. | Preserve cancellation calculation and separate refund workflow. |
+
+`cancelled` and `expired` are terminal. Do not reactivate them; a new transaction requires a new booking. This proposal does not add booking-level `active` or `completed` values.
+
+#### Aggregate booking payment
+
+| From | To | Trigger / condition |
+|---|---|---|
+| `unpaid` | `pending_verification` | Proof awaits review and no accepted amount establishes partial/paid status. |
+| `unpaid` | `partial` | Actual received payment is verified and recorded below amount due. |
+| `unpaid` | `paid` | Actual received payment is verified and recorded at/above amount due. |
+| `pending_verification` | `unpaid` | Pending proofs are closed/rejected and no accepted payment exists. |
+| `pending_verification` | `partial` / `paid` | Accepted/recorded funds determine the resulting aggregate amount. |
+| `partial` | `paid` | Further accepted/recorded payment reaches amount due. |
+
+Recommended precedence: an existing `partial` state remains `partial` while another proof is pending/rejected; proof rejection never erases accepted funds. `paid` does not regress to `unpaid` or `partial`; corrections/refunds are separate financial records. Final approval of precedence is still required.
+
+#### Payment-proof and Self-Drive document verification
+
+| Dimension | Proposed transitions | Guard / side effect |
+|---|---|---|
+| Payment proof | `pending` → `accepted` or `rejected` | Upload is not actual receipt. Accepted/rejected outcomes remain immutable; permitted resubmission creates a new attempt. Exact stored values remain to be confirmed. |
+| Self-Drive document verification | `pending` → `verified` or `failed` | Document and payment stages remain separate. Failed verification/timeout expires or cancels booking and releases resource. Historical result is not overwritten. |
+
+#### Cancellation and refund
+
+| Dimension | Proposed transitions | Guard / side effect |
+|---|---|---|
+| Cancellation | `requested` → `under_review` | Record reason; resource remains held. |
+| Cancellation | `under_review` → `approved/processed` | Required approval/customer choice complete; cancellation and resource release commit atomically. |
+| Cancellation | `under_review` → `rejected` | Record Admin reason; booking and hold remain effective. |
+| Refund | `requested` → `approved` or `rejected` | Verify eligibility, actual funds received, calculation, and evidence. |
+| Refund | `approved` → `processing` | Authorized manual bank-transfer workflow begins. |
+| Refund | `processing` → `completed` | Actual transfer is verified and transaction evidence is recorded. |
+
+Cancellation and refund are independent lifecycles. Exact meaning of `approved/processed`, refund failure/retry behavior, and rejection boundary remain unresolved.
+
+#### Trip and passenger check-in
+
+- Proposed trip path: `scheduled` → `boarding` → `departed` → `completed`.
+- `delayed` is an operational state that may interrupt a pre-departure or in-progress trip and must return to the appropriate state when service resumes.
+- `cancelled` is terminal only after the applicable Carmada/customer choice and service-failure workflow.
+- Passenger check-in: `not_checked_in` → `checked_in` before departure, or `not_checked_in` → `no_show` only after departure when the passenger is absent. QR check-in must be atomic and idempotent.
+
+#### Status dimensions not finalized
+
+Do not define transitions for schedule status, maintenance/unavailability status, vehicle availability/fitness/lifecycle combinations, Driver eligibility/lifecycle, seat-replacement mapping, notification delivery, and document issuance/supersession until their full workflows and allowed values are approved.
+
+### 10.5 Open policy questions before implementation
+
+1. Meaning of booking-level `pending_verification` when payment proof and Self-Drive document verification are separate dimensions.
+2. Exact booking confirmation condition for each of the four services: initial payment threshold versus full payment.
+3. Aggregate payment precedence when accepted partial payment exists alongside another pending/rejected proof.
+4. Exact persisted values and correction/resubmission behavior for payment-proof and Self-Drive document verification.
+5. Whether cancellation `approved` and `processed` are separate states or one effective state.
+6. Refund failure/retry handling and the point after which rejection is no longer valid.
+7. Trip transition rules involving `delayed`, `cancelled`, and post-departure corrections.
+8. Whether service completion is represented only by trip/rental records or also by a booking terminal state.
+
 ## 11. Required Database and Application Tests
 
 Migration belum dianggap selesai hanya karena berhasil dijalankan. Minimum test matrix:
@@ -1451,7 +1524,7 @@ Physical schema baseline telah ditetapkan, tetapi feature constraint yang bergan
 
 | Item | Status | Alasan / Required action |
 |---|---|---|
-| Status lifecycle dan CHECK coverage | Sebagian dimensi sudah dinyatakan dalam Business Rules v1.3.1; kelengkapan daftar dan transisi berbeda per dimensi | Gunakan inventaris §10. Nilai yang sudah eksplisit dapat dipakai sesuai cakupannya; status schedule, maintenance, notification, payment-submission verification, seat replacement, dan detail Driver tetap memerlukan konfirmasi workflow. |
+| Status lifecycle dan CHECK coverage | Inventaris nilai terdokumentasi; transition matrix diusulkan melalui DEC-041 dan menunggu persetujuan | Gunakan §10.1–10.5. Jangan menganggap proposal transisi sebagai kontrak implementasi. Finalisasi nilai, aktor, guards, dan side effects sebelum CHECK/transition service diterapkan. |
 | Vehicle/Driver operational buffer | Configuration model resolved by DEC-039; numeric durations remain TBD | Use separate Admin-configurable `vehicle_buffer_minutes` and `driver_buffer_minutes`; apply the relevant value before and after the resource interval through one shared conflict-check mechanism. Do not invent defaults; validate missing/invalid configuration safely before enabling booking. |
 | Payment evidence multi-file structure | Resolved by DEC-038 | `payment_submission_files` menjadi child table; maksimal dua file per submission, masing-masing maksimal 5 MB, dengan private storage, immutable history, scan gating, access audit, dan retention policy. Implementasi workflow/tests tetap required. |
 | Payment allocation rounding/remainder distribution | Resolved by DEC-037 | Implement Largest Remainder with integer-safe arithmetic and stable tie-break; complete implementation and tests before enabling partial cancellation allocation. |
@@ -1459,7 +1532,7 @@ Physical schema baseline telah ditetapkan, tetapi feature constraint yang bergan
 | Booking public tracking verification implementation | Policy resolved by DEC-008 and Business Rules v1.3.1 §3.2; implementation detail TBD | Require booking code plus WhatsApp verification, with the approved failed-attempt limit and privacy restrictions. Do not add OTP, SMS, or WhatsApp API integration to MVP. Define the backend verification mechanism and tests without changing the approved customer-facing policy. |
 | Payment evidence retention | Resolved by DEC-038; three years after booking completion | Apply active dispute/review holds; delete eligible file content only, preserve metadata/audit, log and retry failures. Validate legal/privacy basis before production. |
 | Other data/document retention periods | TBD per data category; legal validation required | Do not infer that DEC-038 applies to customer documents or other data. Do not create expiry/deletion schedules until each category is approved. |
-| Exact status transition matrix | Harus diturunkan dari lifecycle Business Rules | CHECK menjaga nilai; transition service/trigger menjaga urutan perubahan. |
+| Exact status transition matrix | Proposed in DEC-041; pending Project Owner approval and resolution of eight open policy questions | Review §10.4–10.5. No final transition guard, CHECK expansion, or application workflow may be based on unresolved rows. |
 | Maintenance/unavailability exception terhadap reservation yang sudah ada | Belum ditetapkan secara rinci | Tentukan workflow operasional/replacement dan approval untuk konflik yang baru diketahui. |
 | PostgreSQL version dan extension availability | Deployment decision | Verifikasi di target environment sebelum migration rollout. |
 
@@ -1467,7 +1540,7 @@ Items pada tabel ini tidak membatalkan desain tipe data atau relasi yang sudah d
 
 ## 13. Finalization and Migration Gate
 
-**Physical Database Design v1.7 ditetapkan sebagai final physical schema baseline PostgreSQL untuk Carmada MVP. Matriks scope tarif route/vehicle DEC-040 telah disetujui dan menjadi aturan desain; katalog komponen/kunci tarif serta constraint uniqueness per effective period masih memerlukan definisi lanjutan.**
+**Physical Database Design v1.8 mempertahankan final physical schema baseline PostgreSQL untuk Carmada MVP. DEC-040 tetap menjadi aturan scope tarif yang disetujui. Status transition matrix DEC-041 dicatat sebagai proposal yang belum disetujui; status dan workflow yang belum jelas tidak boleh diterapkan sebagai constraint atau migration.**
 
 Baseline final ini menetapkan:
 
@@ -1502,7 +1575,7 @@ Setelah migrations selesai, jalankan seluruh test pada §11 dan perbarui `DEVELO
 
 | Version | Date | Description |
 |---|---|---|
-| 1.7 | 2026-12-26 | Recorded Project Owner approval of DEC-040 route/vehicle tariff scope matrix; scope validation is approved, while tariff component/key catalogue and related effective-period uniqueness enforcement remain staged. |
+| 1.8 | 2026-12-26 | Added proposed DEC-041 status transition matrix and eight owner-confirmation questions; no unresolved transition is approved for implementation. |\n| 1.7 | 2026-12-26 | Recorded Project Owner approval of DEC-040 route/vehicle tariff scope matrix; scope validation is approved, while tariff component/key catalogue and related effective-period uniqueness enforcement remain staged. |
 | 1.6 | 2026-12-26 | Added proposed DEC-040 tariff route/vehicle scope matrix for owner review; tariff scope constraints were unapproved at that stage. |
 | 1.5 | 2026-12-26 | Added DEC-039 resource-specific Vehicle/Driver operational buffer configuration semantics and conflict test coverage; numeric durations remain TBD. |
 | 1.4 | 2026-12-26 | Clarified that DEC-038 resolves payment-evidence retention only; other data/document retention remains separately TBD. |
