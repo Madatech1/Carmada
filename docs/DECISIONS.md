@@ -3,7 +3,7 @@
 **Project:** Car & Bus Rental Booking and Management System  
 **Project Context:** Javatekno Internship Project 2026  
 **Document Type:** Architecture and Business Decision Register  
-**Version:** 1.2  
+**Version:** 1.3  
 **Status:** Final Baseline  
 **Effective Date:** 2026-12-26  
 **Primary Reference:** `CARMADA_BUSINESS_RULES_MASTER_v1.3.1_FINAL.md`  
@@ -845,6 +845,52 @@ Largest Remainder preserves the exact total while distributing integer rounding 
 
 ---
 
+#### DEC-038 — Multi-File Payment Evidence and Submission History
+
+- **Category:** Financial / Database / Security / Privacy
+- **Status:** Approved
+- **Date:** 2026-12-26
+- **Owner:** Project Owner
+
+**Context:**
+
+The existing payment-submission model represented evidence with one storage reference and left unresolved whether a submission could contain multiple files. A reliable model must preserve each verification attempt and its evidence, enforce upload limits, protect private files, and retain an auditable history.
+
+**Decision:**
+
+1. One `payment_submissions` row represents one verification attempt. A permitted resubmission creates a new row with the next attempt number. The previous attempt and its verification result remain historical; rows are never reused or overwritten. The existing maximum of two attempts remains unchanged.
+2. One payment submission may contain a maximum of **two evidence files**. Each file is limited to **5 MB**. Accepted formats are **JPEG, PNG, and PDF**.
+3. Each file is represented by a `payment_submission_files` child row with its own identity and metadata: original filename, randomized storage name/reference, MIME type, file size, upload timestamp, and scan state. The original filename is metadata only.
+4. Evidence is immutable after submission. No replacing or overwriting a submitted file. A customer may provide new evidence only through a permitted new submission attempt.
+5. The backend validates file size, detected MIME type, and actual file signature/content; extension-only validation is insufficient. Storage is private and uses randomized names. Enforce the two-file limit server-side under a transaction/parent-row lock so concurrent uploads cannot exceed the cap.
+6. Evidence remains private. A customer may access evidence for their own booking through an authorized flow. Authorized Admin users may view/download it for verification. Unauthorized Admin users, public users, and unrelated customers are denied. No public file URLs are exposed.
+7. The design supports malware scanning without requiring a paid external scanning service at the initial stage. Backend validation is always required. Only an explicitly passed scan state is considered safe for Admin access; pending, failed, unknown, or unavailable scan states must not be displayed/downloaded by Admin.
+8. Payment evidence content is retained for **three years after booking completion** as a project policy. Evidence subject to an active dispute or review is placed on hold and is not deleted until the hold is released. Eligible content may be deleted by a scheduled process after retention. Deletion failures are logged and retried. Payment-submission/file metadata and audit history remain after content deletion.
+9. Audit activity records customer upload and resubmission, Admin view and download, scan failure, retention deletion, and unauthorized access attempts. Record only necessary actor/system identity, activity, file/submission identity, timestamp, result, and relevant failure/denial reason. Do not log file contents, passwords, access tokens, or unnecessary sensitive data. Audit history is append-only and cannot be edited by ordinary users.
+
+**Rationale:**
+
+Separate file rows preserve a clear one-to-many relationship and allow each evidence object to be validated, scanned, authorized, retained, and audited independently. Immutable attempts preserve the verification history and prevent a later upload from silently changing what an Admin previously reviewed.
+
+**Consequences:**
+
+- Add `payment_submission_files` to the physical schema; remove the single-file evidence reference from `payment_submissions`.
+- Enforce the per-submission file cap with transactional concurrency protection.
+- Implement private authorized file endpoints and Admin access audit events.
+- A file is not available to Admin until its scan state is explicitly passed. Scanner integration must remain replaceable; a missing/unknown scan result is not a pass.
+- Retention is a project policy for payment evidence only. Its three-year duration and legal basis must be validated against applicable Indonesian privacy, consumer, accounting, and other legal requirements before public production. This decision does not establish retention periods for other data categories.
+- This decision does not authorize application implementation, migrations, or changes to payment amounts, deadlines, verification attempts, or business resubmission policy.
+
+**Affected Documents:**
+
+- `DATABASE.md`
+- `PHYSICAL_DATABASE_DESIGN.md`
+- Payment evidence upload/access/retention implementation and tests.
+
+**Related Decisions:** DEC-032, DEC-035, DEC-036.
+
+---
+
 ## 5. Deferred Decisions and MVP Exclusions
 
 The following capabilities are intentionally excluded from the MVP:
@@ -979,6 +1025,7 @@ No document in this register independently authorizes database migrations, produ
 
 | Version | Date | Description |
 |---|---|---|
+| 1.3 | 2026-12-26 | Added approved DEC-038 defining multi-file payment evidence, immutable submission attempts, secure file access, scan gating, audit, and evidence retention. |
 | 1.2 | 2026-12-26 | Added approved DEC-037 defining deterministic Largest Remainder payment allocation rounding. |
 | 1.1 | 2026-12-26 | Added approved DEC-036 clarifying aggregate booking payment status versus payment-proof verification; active Business Rules reference updated to v1.3.1. |
 | 1.0 | 2026-12-26 | Initial consolidated Decision Register based on the Carmada Business Rules v1.3 baseline and established project decisions. |
