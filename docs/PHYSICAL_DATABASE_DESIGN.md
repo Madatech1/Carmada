@@ -2,8 +2,8 @@
 
 **Project:** Car & Bus Rental Booking and Management System
 **Document Type:** Physical Database Design Baseline
-**Version:** 1.8
-**Status:** Final Physical Design Baseline — Migration Readiness: Staged (see §12–13)
+**Version:** 1.9
+**Status:** Final Physical Design Baseline — DEC-041 Approved; Migration Readiness: Staged (see §12–13)
 **Effective Date:** 2026-12-26
 **Database Engine:** PostgreSQL
 **Application Stack:** Laravel / PHP
@@ -1388,23 +1388,32 @@ Do not finalize CHECK constraints for the following until their complete allowed
 
 A CHECK constraint validates membership in an allowed set; it does not enforce the order of transitions. Transition rules must be enforced by backend workflows and tested. Do not add values that are not approved.
 
-### 10.4 Proposed transition matrix — DEC-041 (Pending Project Owner Approval)
+### 10.4 Approved transition matrix — DEC-041
 
-The following is a **proposal**, not an approved implementation contract. It distinguishes source/target state, trigger, and side effects. Do not create transition CHECK constraints or application guards from unresolved rows before the Project Owner approves the relevant policy.
+DEC-041 is approved by the Project Owner. The following matrix is the approved business/status policy baseline. It defines transitions and business guards; it does **not** by itself authorize application implementation, SQL execution, migrations, or database changes. Deferred status dimensions remain excluded as stated below.
 
 #### Booking lifecycle
 
 | From | To | Trigger / condition | Required side effect |
 |---|---|---|---|
 | `created` | `awaiting_payment` | Booking, resource hold, and payment deadline are persisted. | Hold and deadline commit with booking. |
-| `awaiting_payment` | `pending_verification` | A required manual verification is pending; detailed verification dimension remains separate. | Keep resource hold; pause only the applicable timer when rules require it. |
+| `awaiting_payment` | `pending_verification` | Required manual payment-proof or Self-Drive document verification is pending. | Keep resource hold; detailed verification type/status remains in its own record. |
 | `pending_verification` | `awaiting_payment` | Payment proof rejected before deadline and remaining time exists. | Resume remaining timer; do not reset it. Not applicable to failed Self-Drive document verification. |
-| `awaiting_payment` / `pending_verification` | `confirmed` | Service-specific confirmation requirements and required actual payment conditions are met. | Preserve payment and verification history. |
-| `awaiting_payment` / `pending_verification` | `expired` | Applicable deadline expires or final rejection requires expiry. | Commit expiry and resource release atomically. |
-| Non-terminal pre-service state | `cancelled` | Cancellation becomes effective after required choice/approval. | Commit cancellation, resource release, and history atomically. |
-| `confirmed` | `cancelled` | Approved customer cancellation or applicable Carmada service-failure remedy becomes effective. | Preserve cancellation calculation and separate refund workflow. |
+| `awaiting_payment` / `pending_verification` | `confirmed` | Service-specific confirmation condition is met and actual required payment is recorded. | Preserve payment and verification history. |
+| `awaiting_payment` / `pending_verification` | `expired` | Applicable deadline expires or final rejection requires expiry under the service workflow. | Commit expiry and resource release atomically. |
+| Non-terminal pre-service state | `cancelled` | Cancellation becomes effective after required choice/review/approval. | Commit cancellation and resource release atomically. |
+| `confirmed` | `cancelled` | Approved customer cancellation or applicable service-failure remedy becomes effective. | Preserve cancellation calculation and separate refund workflow. |
 
-`cancelled` and `expired` are terminal. Do not reactivate them; a new transaction requires a new booking. This proposal does not add booking-level `active` or `completed` values.
+Booking confirmation conditions:
+
+| Service | Confirmation condition |
+|---|---|
+| Regular Bus | At least 50% down payment actually received and verified; full settlement remains mandatory before departure. |
+| Private Bus Charter | At least 50% down payment actually received and verified; final settlement follows the post-trip service rules. |
+| Car Rental With Driver | Full payment actually received and verified before service starts. |
+| Car Rental Self-Drive | Documents verified and full payment actually received and verified before vehicle handover. |
+
+A `confirmed` booking does not waive later settlement obligations. `cancelled` and `expired` are terminal; do not reactivate them. This matrix does not add booking-level `active` or `completed` values. Service completion is recorded on the relevant operational trip/rental record.
 
 #### Aggregate booking payment
 
@@ -1414,53 +1423,68 @@ The following is a **proposal**, not an approved implementation contract. It dis
 | `unpaid` | `partial` | Actual received payment is verified and recorded below amount due. |
 | `unpaid` | `paid` | Actual received payment is verified and recorded at/above amount due. |
 | `pending_verification` | `unpaid` | Pending proofs are closed/rejected and no accepted payment exists. |
-| `pending_verification` | `partial` / `paid` | Accepted/recorded funds determine the resulting aggregate amount. |
-| `partial` | `paid` | Further accepted/recorded payment reaches amount due. |
+| `pending_verification` | `partial` / `paid` | Actual accepted/recorded funds determine aggregate amount. |
+| `partial` | `paid` | Further actual accepted/recorded payment reaches amount due. |
 
-Recommended precedence: an existing `partial` state remains `partial` while another proof is pending/rejected; proof rejection never erases accepted funds. `paid` does not regress to `unpaid` or `partial`; corrections/refunds are separate financial records. Final approval of precedence is still required.
+When verified received funds are below the amount due, aggregate status remains `partial` even if another proof is pending or rejected. Rejection never erases accepted funds. `paid` does not regress to `unpaid` or `partial`; corrections/refunds are separate financial records.
 
 #### Payment-proof and Self-Drive document verification
 
-| Dimension | Proposed transitions | Guard / side effect |
+| Dimension | Allowed transitions | Guard / side effect |
 |---|---|---|
-| Payment proof | `pending` → `accepted` or `rejected` | Upload is not actual receipt. Accepted/rejected outcomes remain immutable; permitted resubmission creates a new attempt. Exact stored values remain to be confirmed. |
-| Self-Drive document verification | `pending` → `verified` or `failed` | Document and payment stages remain separate. Failed verification/timeout expires or cancels booking and releases resource. Historical result is not overwritten. |
+| Payment proof | `pending` → `accepted` or `rejected` | Upload is not actual receipt. Terminal result immutable; resubmission creates a new attempt. DEC-038 maximum two attempts total applies. |
+| Self-Drive document verification | `pending` → `verified` or `failed` | Separate from payment verification. Terminal result immutable; correction/re-upload creates a new recorded submission and preserves history. No additional attempt cap is established by DEC-041. |
+
+Failed Self-Drive verification/timeout follows the applicable expiry/cancellation workflow. Handover remains blocked until document verification and full payment are complete.
 
 #### Cancellation and refund
 
-| Dimension | Proposed transitions | Guard / side effect |
-|---|---|---|
-| Cancellation | `requested` → `under_review` | Record reason; resource remains held. |
-| Cancellation | `under_review` → `approved/processed` | Required approval/customer choice complete; cancellation and resource release commit atomically. |
-| Cancellation | `under_review` → `rejected` | Record Admin reason; booking and hold remain effective. |
-| Refund | `requested` → `approved` or `rejected` | Verify eligibility, actual funds received, calculation, and evidence. |
-| Refund | `approved` → `processing` | Authorized manual bank-transfer workflow begins. |
-| Refund | `processing` → `completed` | Actual transfer is verified and transaction evidence is recorded. |
+Cancellation:
 
-Cancellation and refund are independent lifecycles. Exact meaning of `approved/processed`, refund failure/retry behavior, and rejection boundary remain unresolved.
+| From | To | Trigger / condition |
+|---|---|---|
+| `requested` | `under_review` | Record request and reason; resource remains held. |
+| `under_review` | `approved` | Authorized review approves; approval alone does not make cancellation effective or release resources. |
+| `approved` | `processed` | Cancellation becomes effective and booking becomes `cancelled`; resource release commits atomically. |
+| `under_review` | `rejected` | Record Admin reason; booking and resource hold remain effective. |
+
+Refund:
+
+| From | To | Trigger / condition |
+|---|---|---|
+| `requested` | `approved` / `rejected` | Verify eligibility, actual received funds, applicable refund rule, and evidence. |
+| `approved` | `processing` | Authorized manual transfer workflow begins. |
+| Transfer attempt | `failed` | Record failure on that attempt; retain the approved refund request. |
+| Failed attempt | New `processing` attempt | Authorized retry creates a separate attempt with unique reference/idempotency protection. |
+| `processing` | `completed` | Actual transfer verified and evidence recorded. |
+
+Cancellation and refund are independent lifecycles. A rejected refund request is terminal for that request. A completed refund is not reverted; any correction is a separate financial record. Every transfer attempt must be independently traceable to prevent duplicate transfers.
 
 #### Trip and passenger check-in
 
-- Proposed trip path: `scheduled` → `boarding` → `departed` → `completed`.
-- `delayed` is an operational state that may interrupt a pre-departure or in-progress trip and must return to the appropriate state when service resumes.
-- `cancelled` is terminal only after the applicable Carmada/customer choice and service-failure workflow.
-- Passenger check-in: `not_checked_in` → `checked_in` before departure, or `not_checked_in` → `no_show` only after departure when the passenger is absent. QR check-in must be atomic and idempotent.
+- Normal trip path: `scheduled` → `boarding` → `departed` → `completed`.
+- `delayed` is temporary; when service resumes, return to the appropriate operational stage and retain delay history.
+- `cancelled` is terminal for a trip cancelled before departure after the applicable customer-choice/service-failure workflow. A departed trip must not be changed to `cancelled` to erase departure; later events are recorded as operational incidents/corrections.
+- Passenger check-in: `not_checked_in` → `checked_in` before departure; `no_show` only after departure when absent.
+- QR check-in must be atomic and idempotent.
 
 #### Status dimensions not finalized
 
-Do not define transitions for schedule status, maintenance/unavailability status, vehicle availability/fitness/lifecycle combinations, Driver eligibility/lifecycle, seat-replacement mapping, notification delivery, and document issuance/supersession until their full workflows and allowed values are approved.
+Do not define transitions for schedule status, maintenance/unavailability status, vehicle availability/fitness/lifecycle combinations, Driver eligibility/lifecycle, seat-replacement mapping, notification delivery, and document issuance/supersession until their complete workflows and allowed values are approved.
 
-### 10.5 Open policy questions before implementation
+## 10.5 Implementation interpretation and guardrails
 
-1. Meaning of booking-level `pending_verification` when payment proof and Self-Drive document verification are separate dimensions.
-2. Exact booking confirmation condition for each of the four services: initial payment threshold versus full payment.
-3. Aggregate payment precedence when accepted partial payment exists alongside another pending/rejected proof.
-4. Exact persisted values and correction/resubmission behavior for payment-proof and Self-Drive document verification.
-5. Whether cancellation `approved` and `processed` are separate states or one effective state.
-6. Refund failure/retry handling and the point after which rejection is no longer valid.
-7. Trip transition rules involving `delayed`, `cancelled`, and post-departure corrections.
-8. Whether service completion is represented only by trip/rental records or also by a booking terminal state.
+1. A state change and required financial/resource side effects must commit in one transaction.
+2. A cancellation request or approval alone does not release a seat, vehicle, or Driver; release occurs when cancellation becomes effective.
+3. Expiry/cancellation releases resources only after the terminal decision becomes effective and release commits.
+4. Payment-proof rejection never erases accepted payment.
+5. Refund completion requires actual transfer evidence, not a UI action.
+6. Terminal states and historical verification outcomes are not silently reopened or overwritten.
+7. Record actor, timestamp, reason, and relevant before/after values for important status changes.
+8. Backend services enforce transition authorization/order; CHECK constraints enforce allowed values only.
 
+Approved policy is not implementation evidence. Before application/database work, define the physical storage and audit model for each status dimension, then obtain separate implementation/migration authorization.
+ 
 ## 11. Required Database and Application Tests
 
 Migration belum dianggap selesai hanya karena berhasil dijalankan. Minimum test matrix:
@@ -1532,7 +1556,7 @@ Physical schema baseline telah ditetapkan, tetapi feature constraint yang bergan
 | Booking public tracking verification implementation | Policy resolved by DEC-008 and Business Rules v1.3.1 §3.2; implementation detail TBD | Require booking code plus WhatsApp verification, with the approved failed-attempt limit and privacy restrictions. Do not add OTP, SMS, or WhatsApp API integration to MVP. Define the backend verification mechanism and tests without changing the approved customer-facing policy. |
 | Payment evidence retention | Resolved by DEC-038; three years after booking completion | Apply active dispute/review holds; delete eligible file content only, preserve metadata/audit, log and retry failures. Validate legal/privacy basis before production. |
 | Other data/document retention periods | TBD per data category; legal validation required | Do not infer that DEC-038 applies to customer documents or other data. Do not create expiry/deletion schedules until each category is approved. |
-| Exact status transition matrix | Proposed in DEC-041; pending Project Owner approval and resolution of eight open policy questions | Review §10.4–10.5. No final transition guard, CHECK expansion, or application workflow may be based on unresolved rows. |
+| Status transition matrix | Approved by DEC-041 after all eight Project Owner policy points were resolved | Use §10.4–10.5 as the approved business/status baseline. Physical storage, final CHECK value catalogue, application services, audit model, and tests still require detailed design and separate implementation authorization. Deferred dimensions in §10.4 remain unresolved. |
 | Maintenance/unavailability exception terhadap reservation yang sudah ada | Belum ditetapkan secara rinci | Tentukan workflow operasional/replacement dan approval untuk konflik yang baru diketahui. |
 | PostgreSQL version dan extension availability | Deployment decision | Verifikasi di target environment sebelum migration rollout. |
 
@@ -1540,7 +1564,7 @@ Items pada tabel ini tidak membatalkan desain tipe data atau relasi yang sudah d
 
 ## 13. Finalization and Migration Gate
 
-**Physical Database Design v1.8 mempertahankan final physical schema baseline PostgreSQL untuk Carmada MVP. DEC-040 tetap menjadi aturan scope tarif yang disetujui. Status transition matrix DEC-041 dicatat sebagai proposal yang belum disetujui; status dan workflow yang belum jelas tidak boleh diterapkan sebagai constraint atau migration.**
+**Physical Database Design v1.9 mempertahankan final physical schema baseline PostgreSQL untuk Carmada MVP. DEC-040 dan DEC-041 telah disetujui sebagai kebijakan bisnis/scope. Persetujuan DEC-041 menetapkan transition policy, tetapi tidak dengan sendirinya menetapkan seluruh physical status catalogue atau mengotorisasi application implementation, migration, SQL execution, maupun perubahan database. Status dimensions yang secara eksplisit ditangguhkan pada §10.4 tetap memerlukan keputusan lanjutan.**
 
 Baseline final ini menetapkan:
 
@@ -1575,7 +1599,8 @@ Setelah migrations selesai, jalankan seluruh test pada §11 dan perbarui `DEVELO
 
 | Version | Date | Description |
 |---|---|---|
-| 1.8 | 2026-12-26 | Added proposed DEC-041 status transition matrix and eight owner-confirmation questions; no unresolved transition is approved for implementation. |
+| 1.9 | 2026-12-26 | Finalized DEC-041 after Project Owner approval of all eight status-policy points; clarified booking confirmation gates, aggregate payment precedence, immutable verification history, cancellation/refund retries, trip/check-in, and service completion outside booking lifecycle. Implementation and migration authorization remain separate. |
+| 1.8 | 2026-12-26 | Added proposed DEC-041 status transition matrix and owner-confirmation questions. |
 | 1.7 | 2026-12-26 | Recorded Project Owner approval of DEC-040 route/vehicle tariff scope matrix; scope validation is approved, while tariff component/key catalogue and related effective-period uniqueness enforcement remain staged. |
 | 1.6 | 2026-12-26 | Added proposed DEC-040 tariff route/vehicle scope matrix for owner review; tariff scope constraints were unapproved at that stage. |
 | 1.5 | 2026-12-26 | Added DEC-039 resource-specific Vehicle/Driver operational buffer configuration semantics and conflict test coverage; numeric durations remain TBD. |
