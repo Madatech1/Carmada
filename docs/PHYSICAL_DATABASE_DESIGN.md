@@ -2,7 +2,7 @@
 
 **Project:** Car & Bus Rental Booking and Management System
 **Document Type:** Physical Database Design Baseline
-**Version:** 1.10
+**Version:** 1.11
 **Status:** Final Physical Design Baseline — DEC-041 Approved; Migration Readiness: Staged (see §12–13)
 **Effective Date:** 2026-12-26
 **Database Engine:** PostgreSQL
@@ -1355,40 +1355,41 @@ Nilai berikut dinyatakan sebagai daftar yang dapat dibatasi pada physical schema
 | `audit_logs.actor_type` | `admin`, `system` |
 | `financial_adjustments.direction` | `debit`, `credit` |
 
-### 10.2 Lifecycle values documented in Business Rules
+### 10.2 Approved lifecycle values and status dimensions
 
-Business Rules v1.3.1 also documents the following states or examples. Their presence in the table does not automatically mean that every list is exhaustive or ready to become a final CHECK constraint:
+DEC-041 approves the transition policy and lifecycle values below for the dimensions it covers. This approval establishes business semantics; it does not automatically select physical column names, storage tables, CHECK constraints, or implementation code. Those remain subject to the physical mapping and migration gate.
 
-| Dimension | Explicitly documented values / notes |
-|---|---|
-| Booking | `created`, `awaiting_payment`, `pending_verification`, `confirmed`, `cancelled`, `expired` |
-| Aggregate booking payment | `unpaid`, `pending_verification`, `partial`, `paid` |
+| Dimension | Approved values / semantics | Physical-design note |
+|---|---|---|
+| Booking | `created`, `awaiting_payment`, `pending_verification`, `confirmed`, `cancelled`, `expired` | Exhaustive booking lifecycle for the current scope; no booking-level `active` or `completed`. |
+| Aggregate booking payment | `unpaid`, `pending_verification`, `partial`, `paid` | Already listed as CHECK values in §10.1. |
+| Payment-proof verification | `pending`, `accepted`, `rejected` | Terminal result immutable; each permitted resubmission is a new attempt; maximum two attempts total under DEC-038. |
+| Self-Drive document verification | `pending`, `verified`, `failed` | Separate from payment verification; correction/re-upload is a new recorded submission; DEC-041 sets no additional attempt cap. |
+| Cancellation | `requested`, `under_review`, `approved`, `processed`, `rejected` | `approved` is not yet effective; `processed` makes cancellation effective and releases resources atomically. |
+| Refund request | `requested`, `approved`, `rejected`, `processing`, `completed` | Transfer-attempt failure is recorded on a separate attempt record; retry creates a new attempt. `completed` is final. |
+| Trip | `scheduled`, `boarding`, `departed`, `completed`, `delayed`, `cancelled` | `delayed` is temporary; a departed trip is not changed to `cancelled` to erase departure. |
+| Passenger check-in | `not_checked_in`, `checked_in`, `no_show` | `no_show` only after departure; QR check-in is atomic/idempotent. |
+| Document issuance | `issued`, `superseded`, `void` | Transition and supersession workflow remains deferred pending complete document lifecycle definition. |
+| Vehicle availability, fitness, lifecycle | See explicit CHECK values in §10.1 | Values are known; cross-dimension transition combinations remain deferred. |
+| Driver | Active/inactive/eligible and schedule-assignment state | Detailed eligibility/lifecycle values and transitions remain deferred. |
 
-| Self-Drive document verification | `pending`, `verified`, `failed` |
-| Cancellation | `requested`, `under_review`, `approved/processed`, `rejected` as applicable |
-| Refund | `requested`, `approved`, `processing`, `completed`, `rejected` as applicable |
-| Trip | `scheduled`, `boarding`, `departed`, `completed`, `delayed`, `cancelled` |
-| Passenger check-in | `not_checked_in`, `checked_in`, `no_show` |
-| Document | `issued`, `superseded`, `void` |
-| Vehicle availability, fitness, lifecycle | See the explicit CHECK values in §10.1 |
-| Driver | Active/inactive/eligible and schedule-assignment state; detailed eligibility values remain policy/workflow-dependent |
+### 10.3 Status dimensions still requiring workflow confirmation
 
-### 10.3 Statuses requiring workflow confirmation
+DEC-041 resolves the transition policy for booking, aggregate payment, payment-proof verification, Self-Drive document verification, cancellation, refund, trip, and passenger check-in. Do not reopen those business decisions; complete their physical storage mapping, audit representation, CHECK coverage, application enforcement, and tests through the implementation design gate.
 
-Do not finalize CHECK constraints for the following until their complete allowed values and transition rules are confirmed from the relevant approved workflow:
+The following dimensions remain deferred until complete allowed values, actors, guards, and transitions are approved:
 
-- `booking_status`: confirm whether the documented booking lifecycle is exhaustive and define any service-specific transitions.
-- Payment-submission verification status: confirm the complete verification lifecycle; do not use `rejected` as an aggregate booking payment state.
 - `schedule_status`.
-- Cancellation and refund status values where the Business Rules use qualified wording such as “as applicable”.
-- Maintenance and unavailability status.
-- Notification delivery/attempt status.
-- Seat-replacement mapping status.
+- Maintenance and unavailability status, including conflicts discovered after a resource reservation already exists.
+- Vehicle availability/fitness/lifecycle combinations and their operational transition rules.
 - Driver eligibility and lifecycle status.
+- Seat-replacement mapping status, uniqueness, and customer-impact workflow.
+- Notification delivery/attempt status.
+- Document issuance/supersession/void lifecycle and related customer-facing replacement behavior.
 
-A CHECK constraint validates membership in an allowed set; it does not enforce the order of transitions. Transition rules must be enforced by backend workflows and tested. Do not add values that are not approved.
+A CHECK constraint validates membership in an allowed set; it does not enforce transition order or authorization. Do not add values that are not approved.
 
-### 10.4 Approved transition matrix — DEC-041
+## 10.4 Approved transition matrix — DEC-041
 
 DEC-041 is approved by the Project Owner. The following matrix is the approved business/status policy baseline. It defines transitions and business guards; it does **not** by itself authorize application implementation, SQL execution, migrations, or database changes. Deferred status dimensions remain excluded as stated below.
 
@@ -1599,6 +1600,7 @@ Setelah migrations selesai, jalankan seluruh test pada §11 dan perbarui `DEVELO
 
 | Version | Date | Description |
 |---|---|---|
+| 1.11 | 2026-12-26 | Reconciled §10.2–10.3 with DEC-041: promoted approved lifecycle values/semantics and isolated genuinely deferred schedule, maintenance, vehicle/Driver, seat-replacement, notification, and document lifecycle dimensions. Physical mapping and migration gates remain separate. |
 | 1.10 | 2026-12-26 | Reconciled staged-confirmation table with approved DEC-041; corrected stale lifecycle/CHECK wording while retaining deferred status dimensions and separate implementation/migration gates. |
 | 1.9 | 2026-12-26 | Finalized DEC-041 after Project Owner approval of all eight status-policy points; clarified booking confirmation gates, aggregate payment precedence, immutable verification history, cancellation/refund retries, trip/check-in, and service completion outside booking lifecycle. Implementation and migration authorization remain separate. |
 | 1.8 | 2026-12-26 | Added proposed DEC-041 status transition matrix and owner-confirmation questions. |
