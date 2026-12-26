@@ -1286,7 +1286,7 @@ Business Rules v1.3 also documents the following states or examples. Their prese
 |---|---|
 | Booking | `created`, `awaiting_payment`, `pending_verification`, `confirmed`, `cancelled`, `expired` |
 | Aggregate booking payment | `unpaid`, `pending_verification`, `partial`, `paid` |
-| Payment rejection | `rejected` is a payment-submission verification outcome, not an aggregate booking payment state |
+| Payment terminology discrepancy | Business Rules v1.3 §14 lists `rejected` under Payment; `DATABASE.md` §9 and §12 distinguish aggregate booking payment from individual proof verification. Confirm the intended interpretation before finalizing the submission-status CHECK; do not add `rejected` to the aggregate booking payment CHECK. |
 | Self-Drive document verification | `pending`, `verified`, `failed` |
 | Cancellation | `requested`, `under_review`, `approved/processed`, `rejected` as applicable |
 | Refund | `requested`, `approved`, `processing`, `completed`, `rejected` as applicable |
