@@ -2,7 +2,7 @@
 
 **Project:** Car & Bus Rental Booking and Management System
 **Document Type:** Physical Database Design Baseline
-**Version:** 1.1
+**Version:** 1.2
 **Status:** Final Physical Design Baseline — Migration Readiness: Staged (see §12–13)
 **Effective Date:** 2026-12-26
 **Database Engine:** PostgreSQL
@@ -761,6 +761,29 @@ Jumlah seluruh allocation untuk satu payment tidak boleh melebihi `payments.amou
 
 Alokasi yang telah dibukukan tidak boleh dihapus atau diubah tanpa proses koreksi yang tercatat.
 
+
+
+**DEC-037 — deterministic allocation rounding**
+
+For passenger-level proportional allocation, use the Largest Remainder
+Method:
+
+1. Use equal weights for passengers with identical fares; otherwise
+   use each passenger's applicable immutable fare/price item.
+2. Calculate exact weighted shares using integer-safe or exact-decimal
+   arithmetic, then assign the integer floor of each share.
+3. Distribute remaining whole rupiah by descending fractional
+   remainder. Break ties by ascending `booking_passenger_id`.
+4. The resulting allocations must sum exactly to the amount being
+   distributed. Do not create zero/negative allocation rows.
+5. Keep the original received `payments` record immutable.
+6. Apply passenger-level splitting only when required; an unsplit
+   booking-level allocation remains at booking level.
+
+Implementation must test equal/unequal fares, exact divisions, tied
+remainders, small amounts, and total conservation. This algorithm does
+not change cancellation/refund policy. See DEC-037 in `DECISIONS.md`.
+
 #### `refunds`
 
 | Column | Type | Null | Constraint / Notes |
@@ -1288,7 +1311,7 @@ Business Rules v1.3.1 also documents the following states or examples. Their pre
 |---|---|
 | Booking | `created`, `awaiting_payment`, `pending_verification`, `confirmed`, `cancelled`, `expired` |
 | Aggregate booking payment | `unpaid`, `pending_verification`, `partial`, `paid` |
-| Payment terminology discrepancy | Business Rules v1.3.1 §14 lists `rejected` under Payment; `DATABASE.md` §9 and §12 distinguish aggregate booking payment from individual proof verification. Confirm the intended interpretation before finalizing the submission-status CHECK; do not add `rejected` to the aggregate booking payment CHECK. |
+
 | Self-Drive document verification | `pending`, `verified`, `failed` |
 | Cancellation | `requested`, `under_review`, `approved/processed`, `rejected` as applicable |
 | Refund | `requested`, `approved`, `processing`, `completed`, `rejected` as applicable |
@@ -1358,7 +1381,7 @@ Physical schema baseline telah ditetapkan, tetapi feature constraint yang bergan
 | Status lifecycle dan CHECK coverage | Sebagian dimensi sudah dinyatakan dalam Business Rules v1.3.1; kelengkapan daftar dan transisi berbeda per dimensi | Gunakan inventaris §10. Nilai yang sudah eksplisit dapat dipakai sesuai cakupannya; status schedule, maintenance, notification, payment-submission verification, seat replacement, dan detail Driver tetap memerlukan konfirmasi workflow. |
 | Vehicle/Driver conflict buffer duration | TBD business policy | Jangan hardcode angka. Sediakan configuration value setelah owner menyetujui nilainya. |
 | Payment evidence multi-file structure | Belum final | Pastikan apakah satu submission dapat berisi beberapa file; bila iya, tambahkan child table `payment_submission_files` sebelum migrations. |
-| Payment allocation rounding/remainder distribution | Belum final | Tetapkan algoritma deterministik, dokumentasikan, dan uji sebelum fitur partial cancellation/alokasi proporsional. |
+| Payment allocation rounding/remainder distribution | Resolved by DEC-037 | Implement Largest Remainder with integer-safe arithmetic and stable tie-break; complete implementation and tests before enabling partial cancellation allocation. |
 | Tariff route/vehicle scope matrix | Belum final secara rinci | Tetapkan kombinasi valid per tariff type; jangan menciptakan kombinasi sendiri. |
 | Booking public tracking verification implementation | TBD | Ikuti D-014; jangan menambahkan OTP/API provider tanpa keputusan. |
 | Data/document retention period | TBD dan perlu validasi hukum | Jangan membuat expiry/deletion schedule sebelum kebijakan disetujui. |
@@ -1405,6 +1428,7 @@ Setelah migrations selesai, jalankan seluruh test pada §11 dan perbarui `DEVELO
 | Version | Date | Description |
 |---|---|---|
 | 1.0 | 2026-12-26 | Initial physical PostgreSQL design baseline. |
+| 1.2 | 2026-12-26 | Added DEC-037 Largest Remainder payment allocation rounding and implementation test requirements. |
 | 1.1 | 2026-12-26 | Finalized same-schedule passenger/seat integrity, persistent deadline lifecycle, aggregate approved-refund cap, and staged migration readiness. |
 
 **End of Document**
