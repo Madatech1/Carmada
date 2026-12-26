@@ -6,8 +6,8 @@
 **Database Engine:** PostgreSQL\
 **Business Rules Reference:**
 `CARMADA_BUSINESS_RULES_MASTER_v1.3_FINAL.md`\
-**Architecture Reference:** `ARCHITECTURE.md`\
-**Business Flow Reference:** `BUSINESS-FLOW.md`\
+**Project Blueprint Reference:** `PROJECT_BLUEPRINT.md`\
+**Architecture / Business Flow References:** Not present at the referenced paths in the current repository tree; add them only when those documents are created.\
 **Scope:** Carmada Commercial-Ready MVP
 
 > **Document authority**
