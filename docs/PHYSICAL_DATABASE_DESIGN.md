@@ -1382,7 +1382,7 @@ ALTER TABLE seat_reservations
     ON DELETE RESTRICT;
 ```
 
-The old independent foreign keys on `seat_reservations.booking_passenger_id` and `schedule_seat_id` should not be duplicated unnecessarily once the composite foreign keys are installed. Migration order must create the referenced unique keys before the dependent foreign keys.
+Add `UNIQUE (booking_id, schedule_id)` to `bus_booking_details`, `UNIQUE (id, schedule_id)` to `schedule_seats`, and `UNIQUE (id, schedule_id)` to `booking_passengers`. The old independent foreign keys on `seat_reservations.booking_passenger_id` and `schedule_seat_id` should not be duplicated unnecessarily once the composite foreign keys are installed. For fresh schema creation, define `schedule_id` directly in both child tables; the `ALTER TABLE ADD COLUMN` statements above illustrate the relationship only and are not a substitute for the fresh-schema table definitions. Migration order must create the referenced unique keys before the dependent foreign keys.
 
 For a new empty database, `schedule_id` is non-null at table creation. If a migration is ever applied to an existing populated database, use a separately reviewed backfill and validation migration; do not add a non-null column blindly.
 
@@ -1406,7 +1406,7 @@ One row represents one independently governed deadline stage. Do not represent t
 |---|---|---:|---|
 | `id` | BIGINT identity | No | PK |
 | `booking_id` | BIGINT | No | FK → bookings; ON DELETE RESTRICT |
-| `deadline_type` | VARCHAR(40) | No | `initial_payment`, `self_drive_document_verification`, `self_drive_payment` |
+| `booking_change_request_id` | BIGINT | Yes | Composite FK with booking_id → booking_change_requests `(id, booking_id)`; NULL for booking stages |\n| `deadline_type` | VARCHAR(40) | No | `initial_payment`, `self_drive_document_verification`, `self_drive_payment`, `change_request_price_difference` |
 | `deadline_status` | VARCHAR(20) | No | CHECK: `active`, `paused`, `completed`, `expired`, `cancelled` |
 | `started_at` | TIMESTAMPTZ | No | Authoritative stage start |
 | `due_at` | TIMESTAMPTZ | No | Effective deadline; updated only by valid pause/resume accounting |
@@ -1419,7 +1419,7 @@ One row represents one independently governed deadline stage. Do not represent t
 
 Constraints and indexes:
 
-- `UNIQUE (booking_id, deadline_type)` for these one-time booking stages.
+- Partial unique indexes: `(booking_id, deadline_type)` where `booking_change_request_id IS NULL`; `(booking_change_request_id, deadline_type)` where `booking_change_request_id IS NOT NULL`.\n- CHECK owner/type pairing: booking stages require `booking_change_request_id IS NULL`; `change_request_price_difference` requires it to be non-NULL.\n- Composite FK `(booking_change_request_id, booking_id)` → `booking_change_requests (id, booking_id)`; add `UNIQUE (id, booking_id)` to that parent table.
 - CHECK that `due_at > started_at`.
 - CHECK that `paused_at` is populated only while status is `paused`; completed/expired/cancelled timestamps must agree with their terminal status.
 - Index `(deadline_status, due_at)` for the expiry worker.
@@ -1460,7 +1460,7 @@ Events are append-only. The current row in `booking_deadlines` is the operationa
 
 Self-Drive document verification is a separate stage and is not paused by payment proof submission. A Self-Drive payment deadline begins only after document approval.
 
-**Scope note:** DEC-014 also governs the approved higher-price Car Rental With Driver change request. That deadline belongs to a change-request lifecycle, not the initial booking payment. Before implementing that workflow, add a nullable `booking_change_request_id` reference and a distinct `change_request_price_difference` deadline type (or an equivalent separately constrained owner relation) in a follow-up physical revision. Do not attach that timer to the booking's initial-payment row or merge the two deadlines.
+**Change-request deadline:** DEC-014 also governs the approved higher-price Car Rental With Driver change request. Support this in the same `booking_deadlines` table with nullable `booking_change_request_id`, a distinct `change_request_price_difference` type, and a composite FK `(booking_change_request_id, booking_id)` to a unique `(id, booking_id)` key on `booking_change_requests`. Require exactly one owner for each deadline: either a booking stage (`booking_id` present and `booking_change_request_id` null) or a change-request stage (both present). Enforce the owner/type pairing with CHECK constraints and partial unique indexes: one row per `(booking_id, deadline_type)` for booking stages, and one row per `(booking_change_request_id, deadline_type)` for change-request stages. This timer pauses on timely proof submission and, if it expires, cancels only the change request; the original booking remains effective. Do not merge it with the initial-payment deadline.
 
 ## C. P0 — Enforce aggregate refund cap per source payment
 
