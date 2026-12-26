@@ -509,7 +509,7 @@ Keep status dimensions separate; do not overload one status field to represent u
 | Dimension | Example states / notes |
 |---|---|
 | Booking | `created`, `awaiting_payment`, `pending_verification`, `confirmed`, `cancelled`, `expired` |
-| Payment | `unpaid`, `pending_verification`, `partial`, `paid`, `rejected` |
+| Payment (aggregate booking payment) | `unpaid`, `pending_verification`, `partial`, `paid`; `rejected` is an individual payment-submission verification outcome, not an aggregate booking payment state |
 | Document verification | `pending`, `verified`, `failed` (Self-Drive) |
 | Cancellation | `requested`, `under_review`, `approved/processed`, `rejected` as applicable |
 | Refund | `requested`, `approved`, `processing`, `completed`, `rejected` as applicable |
