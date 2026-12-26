@@ -678,7 +678,7 @@ Approved interpretation and boundaries:
 - Exactly one scope reference must be populated; both-null and both-populated combinations are invalid.
 - Regular Bus pricing is route-based and per seat. The active Business Rules do not define seat-class-based pricing; do not add a seat-class tariff dimension without a separate approved rule.
 - Charter mileage allowance is associated with the selected package/vehicle tariff. Extra-day and excess-kilometre amounts are separate components within the same vehicle scope.
-- Charter maximum duration remains an operational configuration value; this proposal does not prescribe its value or physical storage.
+- Charter maximum duration remains an operational configuration value; DEC-040 does not prescribe its value or physical storage.
 - With Driver overtime remains calculated at 10% of the selected package tariff per billed hour. Self-Drive late-return charge remains 10% of the 24-hour tariff per billed hour after the one-hour grace period. Do not create independently editable rates that can contradict these approved formulas.
 - Effective tariff periods for the same service, scope, tariff component, and configuration key must not overlap. The exact uniqueness key and constraint implementation remain pending definition and validation of the tariff-type and configuration-key catalogue.
 - No tariff amounts, mileage caps, maximum durations, or other pending business values are introduced here.
