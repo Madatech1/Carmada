@@ -9,7 +9,7 @@
 **Application Stack:** Laravel / PHP
 **Timezone:** UTC in database; WIB (`Asia/Jakarta`) in application display
 **Primary References:** `DATABASE.md`, `ERD.md`, `DECISIONS.md`
-**Business Rules Authority:** `CARMADA_BUSINESS_RULES_MASTER_v1.3_FINAL.md`
+**Business Rules Authority:** `CARMADA_BUSINESS_RULES_MASTER_v1.3.1_FINAL.md`
 
 ---
 
@@ -35,7 +35,7 @@ Urutan otoritas yang digunakan:
 
 | Dokumen | Otoritas |
 |---|---|
-| `CARMADA_BUSINESS_RULES_MASTER_v1.3_FINAL.md` | Aturan bisnis dan kebijakan layanan. |
+| `CARMADA_BUSINESS_RULES_MASTER_v1.3.1_FINAL.md` | Aturan bisnis dan kebijakan layanan. |
 | `DECISIONS.md` | Keputusan proyek yang telah disetujui. |
 | `DATABASE.md` | Baseline konseptual dan prinsip integritas data. |
 | `ERD.md` | Entity, relationship, cardinality, dan logical modeling final v1.0. |
@@ -1147,6 +1147,8 @@ Buffer adalah nilai konfigurasi kebijakan dan tetap TBD. Jangan menaruh angka de
 
 ### 8.6 Payment submission dan actual payment
 
+Pemisahan status aggregate booking payment dan status verifikasi setiap payment submission mengikuti DEC-036 dan Business Rules v1.3.1. Nilai `rejected` hanya menggambarkan hasil verifikasi submission, bukan status aggregate booking.
+
 - Pembuatan payment submission tidak otomatis membuat actual payment.
 - Verifikasi Admin dan pencatatan dana diterima adalah fakta yang harus dapat ditelusuri.
 - Ketika merekam payment, lock booking dan payment context yang relevan.
@@ -1259,7 +1261,7 @@ Application runtime role tidak boleh memiliki izin untuk menghapus audit dan tra
 
 ## 10. Status and Constraint Coverage
 
-Status harus mengikuti Business Rules v1.3 dan workflow yang disetujui. Perlu dibedakan antara nilai yang sudah dinyatakan secara eksplisit, contoh lifecycle yang belum dinyatakan sebagai daftar tertutup, dan status yang masih memerlukan konfirmasi workflow.
+Status harus mengikuti Business Rules v1.3.1 dan workflow yang disetujui. Perlu dibedakan antara nilai yang sudah dinyatakan secara eksplisit, contoh lifecycle yang belum dinyatakan sebagai daftar tertutup, dan status yang masih memerlukan konfirmasi workflow.
 
 ### 10.1 Values suitable for database CHECK constraints
 
@@ -1280,13 +1282,13 @@ Nilai berikut dinyatakan sebagai daftar yang dapat dibatasi pada physical schema
 
 ### 10.2 Lifecycle values documented in Business Rules
 
-Business Rules v1.3 also documents the following states or examples. Their presence in the table does not automatically mean that every list is exhaustive or ready to become a final CHECK constraint:
+Business Rules v1.3.1 also documents the following states or examples. Their presence in the table does not automatically mean that every list is exhaustive or ready to become a final CHECK constraint:
 
 | Dimension | Explicitly documented values / notes |
 |---|---|
 | Booking | `created`, `awaiting_payment`, `pending_verification`, `confirmed`, `cancelled`, `expired` |
 | Aggregate booking payment | `unpaid`, `pending_verification`, `partial`, `paid` |
-| Payment terminology discrepancy | Business Rules v1.3 §14 lists `rejected` under Payment; `DATABASE.md` §9 and §12 distinguish aggregate booking payment from individual proof verification. Confirm the intended interpretation before finalizing the submission-status CHECK; do not add `rejected` to the aggregate booking payment CHECK. |
+| Payment terminology discrepancy | Business Rules v1.3.1 §14 lists `rejected` under Payment; `DATABASE.md` §9 and §12 distinguish aggregate booking payment from individual proof verification. Confirm the intended interpretation before finalizing the submission-status CHECK; do not add `rejected` to the aggregate booking payment CHECK. |
 | Self-Drive document verification | `pending`, `verified`, `failed` |
 | Cancellation | `requested`, `under_review`, `approved/processed`, `rejected` as applicable |
 | Refund | `requested`, `approved`, `processing`, `completed`, `rejected` as applicable |
@@ -1353,7 +1355,7 @@ Physical schema baseline telah ditetapkan, tetapi feature constraint yang bergan
 
 | Item | Status | Alasan / Required action |
 |---|---|---|
-| Status lifecycle dan CHECK coverage | Sebagian dimensi sudah dinyatakan dalam Business Rules v1.3; kelengkapan daftar dan transisi berbeda per dimensi | Gunakan inventaris §10. Nilai yang sudah eksplisit dapat dipakai sesuai cakupannya; status schedule, maintenance, notification, payment-submission verification, seat replacement, dan detail Driver tetap memerlukan konfirmasi workflow. |
+| Status lifecycle dan CHECK coverage | Sebagian dimensi sudah dinyatakan dalam Business Rules v1.3.1; kelengkapan daftar dan transisi berbeda per dimensi | Gunakan inventaris §10. Nilai yang sudah eksplisit dapat dipakai sesuai cakupannya; status schedule, maintenance, notification, payment-submission verification, seat replacement, dan detail Driver tetap memerlukan konfirmasi workflow. |
 | Vehicle/Driver conflict buffer duration | TBD business policy | Jangan hardcode angka. Sediakan configuration value setelah owner menyetujui nilainya. |
 | Payment evidence multi-file structure | Belum final | Pastikan apakah satu submission dapat berisi beberapa file; bila iya, tambahkan child table `payment_submission_files` sebelum migrations. |
 | Payment allocation rounding/remainder distribution | Belum final | Tetapkan algoritma deterministik, dokumentasikan, dan uji sebelum fitur partial cancellation/alokasi proporsional. |

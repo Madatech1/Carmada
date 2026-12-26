@@ -3,10 +3,10 @@
 **Project:** Car & Bus Rental Booking and Management System  
 **Project Context:** Javatekno Internship Project 2026  
 **Document Type:** Architecture and Business Decision Register  
-**Version:** 1.0  
+**Version:** 1.1  
 **Status:** Final Baseline  
 **Effective Date:** 2026-12-26  
-**Primary Reference:** `CARMADA_BUSINESS_RULES_MASTER_v1.3_FINAL.md`  
+**Primary Reference:** `CARMADA_BUSINESS_RULES_MASTER_v1.3.1_FINAL.md`  
 **Related Documents:** `PRD.md`, `REQUIREMENTS.md`, `ARCHITECTURE.md`, `DATABASE.md`, `BUSINESS-FLOW.md`
 
 ---
@@ -754,6 +754,50 @@ Sensitive data must not be exposed through public tracking or committed to the r
 
 File access, storage, validation, and public endpoints must enforce privacy and security requirements.
 
+
+#### DEC-036 — Separate Aggregate Booking Payment Status from Proof Verification
+
+- **Category:** Financial / Database
+- **Status:** Approved
+- **Date:** 2026-12-26
+- **Owner:** Project Owner
+
+**Context:**
+
+Business Rules v1.3 listed `rejected` in the Payment status examples, while the finalized database design separates aggregate booking payment status from the verification result of each submitted payment proof. These represent different facts and must not share one status dimension.
+
+**Decision:**
+
+The aggregate booking payment status is limited to:
+
+- `unpaid`
+- `pending_verification`
+- `partial`
+- `paid`
+
+The `rejected` value belongs to an individual payment-proof submission's verification result (for example, `payment_submissions.verification_status`), not to the aggregate booking payment status.
+
+Rejecting a proof submission does not erase previously accepted/recorded funds and does not by itself reset the aggregate booking payment status. Aggregate status must reflect accepted payment records and the amount due. Permitted resubmissions remain separate verification attempts under the existing Business Rules.
+
+**Rationale:**
+
+A booking may have one rejected proof and another accepted payment. Combining proof-review outcome with the aggregate financial state can misrepresent money already received and create inconsistent balances. Separate dimensions preserve financial accuracy and a traceable verification history.
+
+**Consequences:**
+
+- Business Rules v1.3.1, DATABASE.md, and PHYSICAL_DATABASE_DESIGN.md must use the same distinction.
+- Backend transitions and database constraints must validate aggregate payment state separately from proof verification state.
+- No payment amount, DP percentage, deadline, resubmission allowance, settlement, cancellation, or refund policy is changed by this decision.
+- Historical v1.3 remains unchanged as an archive; v1.3.1 becomes the active business-rules reference.
+
+**Affected Documents:**
+
+- `CARMADA_BUSINESS_RULES_MASTER_v1.3.1_FINAL.md`
+- `DATABASE.md`
+- `PHYSICAL_DATABASE_DESIGN.md`
+
+**Related Decisions:** DEC-012, DEC-013, DEC-014, DEC-016, DEC-020.
+
 ---
 
 ## 5. Deferred Decisions and MVP Exclusions
@@ -866,7 +910,7 @@ The following document responsibilities must remain distinct:
 
 | Document | Primary Responsibility |
 |---|---|
-| `CARMADA_BUSINESS_RULES_MASTER_v1.3_FINAL.md` | Authoritative business rules baseline. |
+| `CARMADA_BUSINESS_RULES_MASTER_v1.3.1_FINAL.md` | Authoritative business rules baseline. |
 | `DECISIONS.md` | Historical and approved project decision register. |
 | `PRD.md` | Product scope, features, and acceptance expectations. |
 | `REQUIREMENTS.md` | Functional and non-functional requirements. |
@@ -890,6 +934,7 @@ No document in this register independently authorizes database migrations, produ
 
 | Version | Date | Description |
 |---|---|---|
+| 1.1 | 2026-12-26 | Added approved DEC-036 clarifying aggregate booking payment status versus payment-proof verification; active Business Rules reference updated to v1.3.1. |
 | 1.0 | 2026-12-26 | Initial consolidated Decision Register based on the Carmada Business Rules v1.3 baseline and established project decisions. |
 
 **End of Document**
