@@ -775,7 +775,7 @@ Alokasi yang telah dibukukan tidak boleh dihapus atau diubah tanpa proses koreks
 | `approved_at` | TIMESTAMPTZ | Yes | |
 | `executed_at` | TIMESTAMPTZ | Yes | Actual refund execution |
 
-Composite FK `(payment_id, booking_id)` memastikan refund tidak dapat menunjuk payment milik booking lain. Selain itu, jumlah seluruh refund yang disetujui (`approved_at IS NOT NULL`) untuk satu payment tidak boleh melebihi `payments.amount`. Trigger wajib mengunci parent payment dengan `FOR UPDATE`, menghitung aggregate approved refunds lain, dan menolak approval/amount update yang melampaui batas; refund yang belum disetujui tidak mengurangi saldo refundable. Approval dan execution tetap dua peristiwa terpisah. Lihat Revision Addendum §C. Jika satu refund berasal dari beberapa payment, buat refund record terpisah untuk masing-masing payment sumber sebagaimana diperbolehkan ERD.
+Composite FK `(payment_id, booking_id)` memastikan refund tidak dapat menunjuk payment milik booking lain. Selain itu, jumlah seluruh refund yang disetujui (`approved_at IS NOT NULL`) untuk satu payment tidak boleh melebihi `payments.amount`. Trigger wajib mengunci parent payment dengan `FOR UPDATE`, menghitung aggregate approved refunds lain, dan menolak approval/amount update yang melampaui batas; refund yang belum disetujui tidak mengurangi saldo refundable. Approval dan execution tetap dua peristiwa terpisah. Trigger harus memeriksa INSERT maupun UPDATE yang memengaruhi payment sumber, amount, atau approval; mengunci parent payment dengan `SELECT ... FOR UPDATE`; mengecualikan row saat menghitung ulang pada UPDATE; dan menserialisasi approval bersamaan agar aggregate approved refund tidak dapat melampaui `payments.amount`. Jika satu refund berasal dari beberapa payment, buat refund record terpisah untuk masing-masing payment sumber sebagaimana diperbolehkan ERD.
 
 #### `financial_adjustments`
 
@@ -1060,6 +1060,8 @@ PostgreSQL tidak otomatis membuat index pada semua kolom foreign key di sisi chi
 | `document_verification_records` | `(customer_document_id, verified_at DESC)` | Verification history |
 | `booking_documents` | `(booking_id)` | Booking document lookup |
 | `booking_change_requests` | `(booking_id, submitted_at DESC)` | Change request queue |
+| `booking_deadlines` | Partial unique indexes by owner/type; `(deadline_status, due_at)` | One deadline stage per owner/type and expiry worker queue |
+| `booking_deadline_events` | `(booking_deadline_id, occurred_at)` | Deadline lifecycle audit/history |
 | `cancellation_requests` | `(booking_id, requested_at DESC)` | Cancellation queue |
 | `booking_status_histories` | `(booking_id, created_at DESC)` | Booking history |
 | `trip_status_histories` | `(booking_id, created_at DESC)` | Trip history |
