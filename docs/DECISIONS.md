@@ -3,7 +3,7 @@
 **Project:** Car & Bus Rental Booking and Management System  
 **Project Context:** Javatekno Internship Project 2026  
 **Document Type:** Architecture and Business Decision Register  
-**Version:** 1.1  
+**Version:** 1.2  
 **Status:** Final Baseline  
 **Effective Date:** 2026-12-26  
 **Primary Reference:** `CARMADA_BUSINESS_RULES_MASTER_v1.3.1_FINAL.md`  
@@ -797,6 +797,51 @@ A booking may have one rejected proof and another accepted payment. Combining pr
 - `PHYSICAL_DATABASE_DESIGN.md`
 
 **Related Decisions:** DEC-012, DEC-013, DEC-014, DEC-016, DEC-020.
+
+---
+
+#### DEC-037 — Deterministic Payment Allocation Rounding
+
+- **Category:** Financial / Database
+- **Status:** Approved
+- **Date:** 2026-12-26
+- **Owner:** Project Owner
+
+**Context:**
+
+Partial passenger/seat cancellation may require splitting an existing received payment proportionally across passenger-level allocations. Integer IDR amounts can produce fractional results, so an explicit deterministic rule is required to prevent lost or duplicated rupiah and inconsistent refunds.
+
+**Decision:**
+
+Use the Largest Remainder Method for passenger-level proportional payment allocation:
+
+1. Determine each passenger's allocation weight from the applicable immutable booking price items. When all affected passengers have the same fare, use equal weights. Otherwise, use each passenger's applicable fare/price amount as the proportional weight.
+2. Calculate each passenger's exact proportional share using integer-safe arithmetic; do not use binary floating-point money calculations.
+3. Assign the integer floor of each exact share first.
+4. Distribute the remaining whole rupiah one at a time to passengers in descending order of fractional remainder.
+5. When fractional remainders are equal, break ties by ascending `booking_passenger_id`. This makes the result reproducible.
+6. The sum of resulting allocations must equal exactly the amount being distributed. No rupiah may be created or lost through rounding.
+7. Keep the original received `payments` record immutable. Any cancellation, reallocation, correction, or refund must be represented through the applicable allocation/refund records and audited workflow; never rewrite the historical amount received.
+8. Apply this method only when a passenger-level split is required. A booking-level allocation that is not being split remains at booking level.
+
+**Rationale:**
+
+Largest Remainder preserves the exact total while distributing integer rounding differences according to the largest fractional claims. A stable tie-breaker ensures the same inputs always produce the same result.
+
+**Consequences:**
+
+- Backend calculations must use integer-safe or exact-decimal arithmetic.
+- Allocation changes must be transactional and preserve financial history.
+- Tests must cover equal fares, unequal fares, exact divisions, multiple remainders, tied remainders, and small amounts where some shares may be zero. The implementation must not create zero/negative allocation rows; if the business workflow requires a positive allocation for every passenger, the allocation amount and eligible passenger set must be validated before distribution.
+- The algorithm does not change cancellation/refund percentages, payment deadlines, or the amount actually received.
+
+**Affected Documents:**
+
+- `DATABASE.md`
+- `PHYSICAL_DATABASE_DESIGN.md`
+- Backend payment allocation and partial cancellation services/tests.
+
+**Related Decisions:** DEC-036.
 
 ---
 
