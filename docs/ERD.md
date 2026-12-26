@@ -3,12 +3,12 @@
 **Project:** Car & Bus Rental Booking and Management System  
 **Project Context:** Javatekno Internship Project 2026  
 **Document Type:** Logical Entity Relationship Diagram  
-**Version:** 1.0  
+**Version:** 1.1  
 **Status:** Final — Logical ERD Baseline  
 **Effective Date:** 2026-12-26  
 **Database Engine:** PostgreSQL  
 **Primary Database Reference:** `DATABASE.md`  
-**Business Rules Reference:** `CARMADA_BUSINESS_RULES_MASTER_v1.3_FINAL.md`  
+**Business Rules Reference:** `CARMADA_BUSINESS_RULES_MASTER_v1.3.1_FINAL.md`  
 **Decision Register:** `DECISIONS.md`  
 **Next Design Stage:** Physical Database Design
 
@@ -120,7 +120,7 @@ The model contains the following logical entities. The two explicitly identified
 | Resource Operations | `resource_reservations`, `driver_unavailability_periods`, `vehicle_unavailability_periods`, `vehicle_inspections`, `vehicle_maintenance_records`, `rental_service_records` |
 | Routes & Scheduling | `routes`, `schedules`, `schedule_seats`, `schedule_seat_replacement_mappings` |
 | Booking | `bookings`, `bus_booking_details`, `charter_booking_details`, `car_rental_details`, `booking_passengers`, `seat_reservations`, `booking_change_requests`, `cancellation_requests` |
-| Pricing & Finance | `tariff_configurations`, `booking_price_items`, `payment_submissions`, `payments`, `payment_allocations`, `refunds`, `financial_adjustments`, `charter_additional_charges` |
+| Pricing & Finance | `tariff_configurations`, `booking_price_items`, `payment_submissions`, `payment_submission_files`, `payments`, `payment_allocations`, `refunds`, `financial_adjustments`, `charter_additional_charges` |
 | Documents | `customer_documents`, `document_verification_records`, `booking_documents` |
 | History & Communication | `booking_status_histories`, `trip_status_histories`, `audit_logs`, `notification_logs` |
 
@@ -230,7 +230,7 @@ erDiagram
 
 Each Regular Bus passenger has one unique, unpredictable, one-time check-in token. Check-in records the state, timestamp, and Admin actor. A token must not be reusable.
 
-The business rule for check-in opening time and no-show handling remains governed by Business Rules v1.3.
+The business rule for check-in opening time and no-show handling remains governed by Business Rules v1.3.1.
 
 ## 6. ERD — Fleet, Routes, and Scheduled Bus Inventory
 
@@ -657,9 +657,22 @@ erDiagram
         bigint reviewed_by_user_id FK
         bigint claimed_amount
         string verification_status
-        string evidence_storage_reference
+        smallint submission_attempt_no
         timestamp submitted_at
         timestamp reviewed_at
+    }
+
+    PAYMENT_SUBMISSION_FILES {
+        bigint id PK
+        bigint payment_submission_id FK
+        string original_file_name
+        string storage_name UK
+        string storage_reference UK
+        string mime_type
+        bigint file_size_bytes
+        string scan_status
+        timestamp uploaded_at
+        timestamp storage_deleted_at
     }
 
     PAYMENTS {
@@ -716,6 +729,7 @@ erDiagram
     TARIFF_CONFIGURATIONS o|--o{ BOOKING_PRICE_ITEMS : tariff_source
     BOOKINGS ||--o{ PAYMENT_SUBMISSIONS : receives_proof
     USERS o|--o{ PAYMENT_SUBMISSIONS : reviews
+    PAYMENT_SUBMISSIONS ||--o{ PAYMENT_SUBMISSION_FILES : evidence_files
     BOOKINGS ||--o{ PAYMENTS : receives_funds
     USERS o|--o{ PAYMENTS : records
     PAYMENTS ||--o{ PAYMENT_ALLOCATIONS : allocated
@@ -755,7 +769,7 @@ Unapproved tariff values remain configurable/TBD. This ERD does not assign price
 | `financial_adjustments` | Traceable financial corrections without overwriting original transactions. |
 | `charter_additional_charges` | Charter-specific actual/additional costs and explicit customer approval where required. |
 
-A payment proof submission is not a payment receipt. Only an actual received-funds record belongs in `payments`.
+A payment proof submission is not a payment receipt. Only an actual received-funds record belongs in `payments`. Each `payment_submissions` row represents one verification attempt; a permitted resubmission creates a new row and preserves the prior attempt. One submission may have up to two immutable evidence files in `payment_submission_files`, each limited to 5 MB and JPEG, PNG, or PDF. Evidence is privately stored, content-validated server-side, and unavailable to Admin until its scan state is explicitly `passed`. Access is restricted to the customer’s own booking and authorized Admin users; Admin view/download and relevant security/retention events are audited. Payment evidence content is retained for three years after booking completion, subject to active dispute/review holds and legal/privacy validation. These details implement DEC-038.
 
 ### 9.3 Payment allocations
 
@@ -846,7 +860,7 @@ erDiagram
 - `booking_documents` associates the relevant document/version with a booking.
 - Self-Drive identity and active SIM A verification are separate from payment verification.
 - Vehicle handover is blocked until required documents are approved and the booking is fully paid.
-- Upload types and size follow Business Rules v1.3: JPG/JPEG/PNG/PDF, maximum 5 MB per file.
+- Upload types and size follow Business Rules v1.3.1: JPG/JPEG/PNG/PDF, maximum 5 MB per file.
 - Physical paths, filenames, and storage references must not be exposed through public booking tracking.
 - Retention periods remain TBD and subject to legal validation.
 
@@ -1000,6 +1014,7 @@ History and audit records are append-oriented. Correct historical facts by addin
 | `drivers` | `resource_reservations` | 1:N | Historical Driver reservations. |
 | `bookings` | `booking_price_items` | 1:N | Immutable itemized price snapshots. |
 | `bookings` | `payment_submissions` | 1:N | Proof submission attempts. |
+| `payment_submissions` | `payment_submission_files` | 1:0..2 | Immutable private evidence files for one attempt; each file has independent validation, scan, and retention state. |
 | `bookings` | `payments` | 1:N | Actual received-funds transactions. |
 | `payments` | `payment_allocations` | 1:N | Distribution of a received payment. |
 | `payments` | `refunds` | 1:N | Refunds traced to the received payment. |
@@ -1072,7 +1087,12 @@ The physical PostgreSQL schema must implement these logical invariants.
 
 ### 13.6 Document and audit integrity
 
-- Private document storage; validate file type and size server-side.
+- Private document/evidence storage; validate file type, actual content, and size server-side.
+- Payment evidence: maximum two files per submission, maximum 5 MB each, JPEG/PNG/PDF; enforce the cap under a transaction/parent-row lock.
+- Submitted payment evidence and its metadata are immutable; a permitted resubmission creates a new attempt row.
+- Payment evidence content remains private and is available to Admin only after scan status is explicitly `passed`; unknown/pending/failed states are denied.
+- Customer evidence access is limited to the customer’s own booking; Admin view/download requires authorization and is audited.
+- Payment evidence content retention is three years after booking completion, subject to dispute/review hold; retain payment/file metadata and audit after content deletion. Validate legal/privacy basis before production.
 - Never expose private storage paths in public tracking.
 - Verification history must identify the reviewing Admin.
 - Audit/history records should be append-oriented.
@@ -1132,7 +1152,7 @@ The ERD does not decide the following business/policy values:
 - Car rental tariffs.
 - Baggage limits.
 - Driver qualification details.
-- Document/data retention periods and legal validation.
+- Retention periods for customer documents and data categories other than payment evidence remain TBD and subject to legal validation. Payment evidence specifically follows DEC-038’s three-year-after-booking-completion project policy, with dispute/review holds and production legal/privacy validation.
 - CAPTCHA/provider and deployment/hosting decisions.
 - Exact public tracking verification implementation under D-014.
 
@@ -1141,7 +1161,7 @@ The following are physical implementation choices, not missing business rules:
 - Exact PostgreSQL exclusion/partial unique index definitions.
 - Exact transaction lock order and recovery/state-machine implementation.
 - Exact payment allocation rounding/remainder distribution.
-- Exact storage structure for multiple payment evidence files and resubmission history.
+- Payment evidence storage structure, file limits, and immutable resubmission history are resolved by DEC-038 and specified in `PHYSICAL_DATABASE_DESIGN.md`; implementation details and tests remain required.
 - Exact schema enforcement mechanism for booking subtype exclusivity.
 - Exact range type/index strategy in the deployment PostgreSQL environment.
 
@@ -1151,23 +1171,23 @@ No developer or AI agent may invent an unresolved policy value. A change to appr
 
 | ERD area | Primary source |
 |---|---|
-| Four services and one-service-per-booking rule | `DATABASE.md` §1–3; Business Rules v1.3 §2 |
-| Guest customer and Admin identity | `DATABASE.md` §1–3; Business Rules v1.3 §3–4 |
-| Vehicle/Driver/facility/seat model | `DATABASE.md` §4; Business Rules v1.3 §12 |
-| Central resource reservations | `DATABASE.md` §5; Business Rules v1.3 §12 and §15 |
-| Regular Bus seat claims and reschedule | `DATABASE.md` §6; Business Rules v1.3 §8 |
-| Rental intervals, inspection, and readiness | `DATABASE.md` §7–8; Business Rules v1.3 §10–12 |
-| Tariffs, snapshots, payments, allocations, refunds | `DATABASE.md` §9; Business Rules v1.3 §5–7 |
-| Customer documents and verification | `DATABASE.md` §10; Business Rules v1.3 §11 and §16 |
-| Booking code and tracking | `DATABASE.md` §11; Business Rules v1.3 §3 |
-| Status dimensions and lifecycle boundaries | `DATABASE.md` §12; Business Rules v1.3 §14 |
-| Audit, history, notification attempts | `DATABASE.md` §13; Business Rules v1.3 §13–16 |
-| Constraints, transactions, concurrency, idempotency | `DATABASE.md` §14–16; Business Rules v1.3 §15 |
-| Pending business values | `DATABASE.md` §17; Business Rules v1.3 §17 and §24 |
+| Four services and one-service-per-booking rule | `DATABASE.md` §1–3; Business Rules v1.3.1 §2 |
+| Guest customer and Admin identity | `DATABASE.md` §1–3; Business Rules v1.3.1 §3–4 |
+| Vehicle/Driver/facility/seat model | `DATABASE.md` §4; Business Rules v1.3.1 §12 |
+| Central resource reservations | `DATABASE.md` §5; Business Rules v1.3.1 §12 and §15 |
+| Regular Bus seat claims and reschedule | `DATABASE.md` §6; Business Rules v1.3.1 §8 |
+| Rental intervals, inspection, and readiness | `DATABASE.md` §7–8; Business Rules v1.3.1 §10–12 |
+| Tariffs, snapshots, payments, allocations, refunds | `DATABASE.md` §9; Business Rules v1.3.1 §5–7 |
+| Customer documents and verification | `DATABASE.md` §10; Business Rules v1.3.1 §11 and §16 |
+| Booking code and tracking | `DATABASE.md` §11; Business Rules v1.3.1 §3 |
+| Status dimensions and lifecycle boundaries | `DATABASE.md` §12; Business Rules v1.3.1 §14 |
+| Audit, history, notification attempts | `DATABASE.md` §13; Business Rules v1.3.1 §13–16 |
+| Constraints, transactions, concurrency, idempotency | `DATABASE.md` §14–16; Business Rules v1.3.1 §15 |
+| Pending business values | `DATABASE.md` §17; Business Rules v1.3.1 §17 and §24 |
 
 ## 18. Finalization and Change Control
 
-This document is the **Final Logical ERD Baseline v1.0** for Carmada MVP.
+This document is the **Final Logical ERD Baseline v1.1** for Carmada MVP.
 
 It is ready to serve as the input to Physical Database Design. It is not a claim that PostgreSQL migrations, constraints, transactions, or concurrency tests have already been implemented or executed.
 
@@ -1181,6 +1201,13 @@ Any substantive change must identify:
 6. Affected documentation (`DATABASE.md`, `DECISIONS.md`, Business Rules, Architecture, PRD, and Requirements as applicable).
 
 If a change modifies an approved business rule, it must be approved and recorded in the Decision Register before implementation.
+
+## Revision History
+
+| Version | Date | Description |
+|---|---|---|
+| 1.1 | 2026-12-26 | Aligned payment evidence entities, cardinality, integrity rules, retention scope, and source references with approved DEC-038; updated active Business Rules reference. |
+| 1.0 | 2026-12-26 | Initial logical ERD baseline. |
 
 **Next Stage:** PostgreSQL Physical Database Design.
 
