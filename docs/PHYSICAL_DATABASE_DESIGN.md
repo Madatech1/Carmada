@@ -2,7 +2,7 @@
 
 **Project:** Car & Bus Rental Booking and Management System
 **Document Type:** Physical Database Design Baseline
-**Version:** 1.9
+**Version:** 1.10
 **Status:** Final Physical Design Baseline — DEC-041 Approved; Migration Readiness: Staged (see §12–13)
 **Effective Date:** 2026-12-26
 **Database Engine:** PostgreSQL
@@ -1548,7 +1548,7 @@ Physical schema baseline telah ditetapkan, tetapi feature constraint yang bergan
 
 | Item | Status | Alasan / Required action |
 |---|---|---|
-| Status lifecycle dan CHECK coverage | Inventaris nilai terdokumentasi; transition matrix diusulkan melalui DEC-041 dan menunggu persetujuan | Gunakan §10.1–10.5. Jangan menganggap proposal transisi sebagai kontrak implementasi. Finalisasi nilai, aktor, guards, dan side effects sebelum CHECK/transition service diterapkan. |
+| Status lifecycle dan CHECK coverage | DEC-041 approved untuk transition policy dan dimensi yang dicakup; deferred dimensions tetap belum final | Gunakan §10.1–10.5. Physical status catalogue dan CHECK values harus diturunkan dari Business Rules serta DEC-041 yang disetujui. Jangan membuat nilai/constraint untuk dimensi deferred pada §10.4 sebelum workflow dan allowed values disetujui. Transition services, audit model, dan tests tetap memerlukan desain/otorisasi implementasi terpisah. |
 | Vehicle/Driver operational buffer | Configuration model resolved by DEC-039; numeric durations remain TBD | Use separate Admin-configurable `vehicle_buffer_minutes` and `driver_buffer_minutes`; apply the relevant value before and after the resource interval through one shared conflict-check mechanism. Do not invent defaults; validate missing/invalid configuration safely before enabling booking. |
 | Payment evidence multi-file structure | Resolved by DEC-038 | `payment_submission_files` menjadi child table; maksimal dua file per submission, masing-masing maksimal 5 MB, dengan private storage, immutable history, scan gating, access audit, dan retention policy. Implementasi workflow/tests tetap required. |
 | Payment allocation rounding/remainder distribution | Resolved by DEC-037 | Implement Largest Remainder with integer-safe arithmetic and stable tie-break; complete implementation and tests before enabling partial cancellation allocation. |
@@ -1599,6 +1599,7 @@ Setelah migrations selesai, jalankan seluruh test pada §11 dan perbarui `DEVELO
 
 | Version | Date | Description |
 |---|---|---|
+| 1.10 | 2026-12-26 | Reconciled staged-confirmation table with approved DEC-041; corrected stale lifecycle/CHECK wording while retaining deferred status dimensions and separate implementation/migration gates. |
 | 1.9 | 2026-12-26 | Finalized DEC-041 after Project Owner approval of all eight status-policy points; clarified booking confirmation gates, aggregate payment precedence, immutable verification history, cancellation/refund retries, trip/check-in, and service completion outside booking lifecycle. Implementation and migration authorization remain separate. |
 | 1.8 | 2026-12-26 | Added proposed DEC-041 status transition matrix and owner-confirmation questions. |
 | 1.7 | 2026-12-26 | Recorded Project Owner approval of DEC-040 route/vehicle tariff scope matrix; scope validation is approved, while tariff component/key catalogue and related effective-period uniqueness enforcement remain staged. |
