@@ -979,6 +979,7 @@ No document in this register independently authorizes database migrations, produ
 
 | Version | Date | Description |
 |---|---|---|
+| 1.2 | 2026-12-26 | Added approved DEC-037 defining deterministic Largest Remainder payment allocation rounding. |
 | 1.1 | 2026-12-26 | Added approved DEC-036 clarifying aggregate booking payment status versus payment-proof verification; active Business Rules reference updated to v1.3.1. |
 | 1.0 | 2026-12-26 | Initial consolidated Decision Register based on the Carmada Business Rules v1.3 baseline and established project decisions. |
 
