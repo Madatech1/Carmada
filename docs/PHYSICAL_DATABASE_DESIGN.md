@@ -773,7 +773,7 @@ Alokasi yang telah dibukukan tidak boleh dihapus atau diubah tanpa proses koreks
 | `approved_at` | TIMESTAMPTZ | Yes | |
 | `executed_at` | TIMESTAMPTZ | Yes | Actual refund execution |
 
-Composite FK `(payment_id, booking_id)` memastikan refund tidak dapat menunjuk payment milik booking lain. Approval dan execution tetap dua peristiwa terpisah. Jika satu refund berasal dari beberapa payment, buat refund record terpisah untuk masing-masing payment sumber sebagaimana diperbolehkan ERD.
+Composite FK `(payment_id, booking_id)` memastikan refund tidak dapat menunjuk payment milik booking lain. Selain itu, jumlah seluruh refund yang disetujui (`approved_at IS NOT NULL`) untuk satu payment tidak boleh melebihi `payments.amount`. Trigger wajib mengunci parent payment dengan `FOR UPDATE`, menghitung aggregate approved refunds lain, dan menolak approval/amount update yang melampaui batas; refund yang belum disetujui tidak mengurangi saldo refundable. Approval dan execution tetap dua peristiwa terpisah. Lihat Revision Addendum §C. Jika satu refund berasal dari beberapa payment, buat refund record terpisah untuk masing-masing payment sumber sebagaimana diperbolehkan ERD.
 
 #### `financial_adjustments`
 
