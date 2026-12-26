@@ -1,0 +1,895 @@
+# CARMADA — Decision Register
+
+**Project:** Car & Bus Rental Booking and Management System  
+**Project Context:** Javatekno Internship Project 2026  
+**Document Type:** Architecture and Business Decision Register  
+**Version:** 1.0  
+**Status:** Final Baseline  
+**Effective Date:** 2026-12-26  
+**Primary Reference:** `CARMADA_BUSINESS_RULES_MASTER_v1.3_FINAL.md`  
+**Related Documents:** `PRD.md`, `REQUIREMENTS.md`, `ARCHITECTURE.md`, `DATABASE.md`, `BUSINESS-FLOW.md`
+
+---
+
+## 1. Purpose
+
+This document records important business, product, architecture, and technical decisions made during Carmada development.
+
+Its purposes are to:
+
+1. Maintain a traceable history of approved project decisions.
+2. Prevent previously approved decisions from being changed implicitly.
+3. Provide a consistent reference for developers and AI coding agents.
+4. Record unresolved decisions without treating them as approved.
+5. Identify which documents and implementation areas are affected by each decision.
+
+This document is a decision register. It does not replace the detailed business rules, requirements, architecture, or database design documents.
+
+## 2. Decision Status
+
+| Status | Meaning |
+|---|---|
+| Approved | Formally accepted and must be followed. |
+| Pending | Requires further discussion or owner approval. |
+| Proposed | Suggested but not yet approved. |
+| Superseded | Replaced by a newer approved decision. |
+| Deferred | Intentionally excluded from the current MVP. |
+
+An approved decision must not be changed silently.
+
+Any modification requires a new decision record or an explicitly documented revision, including its rationale, impact, approval, and effective date.
+
+## 3. Decision Categories
+
+| Category | Description |
+|---|---|
+| Business | Business model, service policies, and operational rules. |
+| Product | MVP scope and customer/admin capabilities. |
+| Architecture | Application structure and technology choices. |
+| Database | Data integrity and persistence requirements. |
+| Security | Authentication, authorization, privacy, and protection. |
+| Financial | Pricing, payments, cancellations, and refunds. |
+| Operations | Fleet, scheduling, booking, and resource allocation. |
+
+## 4. Approved Project Decisions
+
+### 4.1 Project Foundation
+
+#### DEC-001 — Primary Technology Stack
+
+- **Category:** Architecture
+- **Status:** Approved
+
+**Decision:**
+
+Carmada uses the following primary technology stack:
+
+- Backend: PHP with Laravel.
+- Frontend: Laravel Blade.
+- Styling: Tailwind CSS.
+- Interactivity: JavaScript.
+- Database: PostgreSQL.
+- Version Control: Git and GitHub.
+
+**Rationale:**
+
+Maintain a consistent and manageable technology foundation throughout development.
+
+**Impact:**
+
+New features and technical implementations must follow this stack. Replacing a primary technology requires explicit project-owner approval.
+
+#### DEC-002 — Single-Operator Business Model
+
+- **Category:** Business
+- **Status:** Approved
+
+**Decision:**
+
+Carmada operates as a single rental operator for the MVP. All fleet vehicles are treated as Carmada-owned assets within the system.
+
+Partner or third-party fleet management is outside the MVP.
+
+**Impact:**
+
+Fleet management, booking allocation, and operational responsibility remain under Carmada administration.
+
+#### DEC-003 — Four Core Rental Services
+
+- **Category:** Business / Product
+- **Status:** Approved
+
+**Decision:**
+
+The MVP supports exactly four core services:
+
+1. Regular Bus Booking.
+2. Private Bus Charter.
+3. Car Rental With Driver.
+4. Car Rental Self-Drive.
+
+**Impact:**
+
+Requirements, booking workflows, pricing, database design, and customer interfaces must support these four service types.
+
+#### DEC-004 — Guest-Based Customer Experience
+
+- **Category:** Product
+- **Status:** Approved
+
+**Decision:**
+
+Customers are not required to register or log in.
+
+Customers can search for services, create bookings, submit payment information, and track bookings using the booking code and WhatsApp verification.
+
+Admin access requires authentication.
+
+**Impact:**
+
+Customer account management is excluded from the MVP. Booking ownership and public tracking must rely on appropriate booking references and verification.
+
+#### DEC-005 — Single Admin Role for MVP
+
+- **Category:** Security / Product
+- **Status:** Approved
+
+**Decision:**
+
+The MVP uses one Admin role, while allowing multiple Admin accounts.
+
+Advanced role-based access control and separate operational roles are deferred.
+
+**Impact:**
+
+Admin authentication and authorization must be implemented without assuming that all future role distinctions already exist.
+
+### 4.2 Customer and Booking Decisions
+
+#### DEC-006 — Unique Booking Code
+
+- **Category:** Business / Database
+- **Status:** Approved
+
+**Decision:**
+
+Every booking receives a unique code using this format:
+
+`CRD-YYYYMMDD-NNNN`
+
+Booking codes must never be reused, including after cancellation or expiration.
+
+**Impact:**
+
+Booking creation and tracking must preserve booking-code uniqueness and historical references.
+
+#### DEC-007 — Customer Contact Requirements
+
+- **Category:** Business / Privacy
+- **Status:** Approved
+
+**Decision:**
+
+Customer name and WhatsApp number are mandatory booking contact information.
+
+Email is optional.
+
+Regular Bus passengers must provide their full names. NIK is not mandatory for Regular Bus passengers.
+
+Children and babies occupy and pay for one full seat.
+
+Identity documents are collected when required by the Self-Drive verification process.
+
+**Impact:**
+
+Forms and validation rules must collect only the information required by the selected service.
+
+#### DEC-008 — Restricted Public Booking Tracking
+
+- **Category:** Security / Privacy
+- **Status:** Approved
+
+**Decision:**
+
+Public tracking requires:
+
+- Booking code.
+- WhatsApp verification.
+
+The MVP does not require OTP, SMS, or automated WhatsApp API integration.
+
+Maximum failed verification attempts: five within 15 minutes, followed by temporary blocking.
+
+Public tracking must not expose sensitive personal information, identity documents, payment proofs, or detailed passenger records.
+
+**Impact:**
+
+Tracking endpoints must enforce backend verification, rate limiting, and data-access restrictions.
+
+#### DEC-009 — Customer Booking Data Lock
+
+- **Category:** Business
+- **Status:** Approved
+
+**Decision:**
+
+Customers cannot directly edit booking information after booking creation.
+
+One formal correction request may be submitted for personal or passenger data and must be reviewed by Admin.
+
+This does not automatically authorize changes to seats, vehicles, schedules, or other operational terms.
+
+**Impact:**
+
+Customer-facing booking management must not provide unrestricted editing of confirmed booking data.
+
+### 4.3 Pricing and Financial Decisions
+
+#### DEC-010 — Server-Side Pricing Authority
+
+- **Category:** Financial / Architecture
+- **Status:** Approved
+
+**Decision:**
+
+The backend is the authoritative source for all pricing calculations.
+
+Money is stored as integer IDR values, using an appropriate integer database type such as PostgreSQL BIGINT.
+
+Floating-point values must not be used for financial calculations.
+
+Each booking preserves the applicable tariff and price snapshot.
+
+**Impact:**
+
+Frontend calculations are for display purposes only. Booking totals, invoices, payments, and reports must derive from authoritative backend financial records.
+
+#### DEC-011 — Centralized Tariff Management
+
+- **Category:** Financial
+- **Status:** Approved
+
+**Decision:**
+
+Tariffs are centrally managed by Admin and may vary by vehicle, service, package, or route as applicable.
+
+Changes to tariffs apply to new bookings. Existing bookings retain their applicable price snapshots unless a separately approved change workflow applies.
+
+Tariff changes must be recorded in an audit history.
+
+**Impact:**
+
+Pricing data and booking financial snapshots must remain distinguishable.
+
+#### DEC-012 — Manual Payment Methods
+
+- **Category:** Financial / Product
+- **Status:** Approved
+
+**Decision:**
+
+The MVP supports:
+
+- Bank transfer.
+- Cash.
+
+Payment verification is performed manually by Admin.
+
+Uploading proof of payment does not automatically establish that payment has been received.
+
+Payment gateway integration and automatic bank reconciliation are deferred.
+
+**Impact:**
+
+The system must support payment submission, verification, rejection, cash receipt recording, and payment history.
+
+#### DEC-013 — Minimum Down Payment
+
+- **Category:** Financial
+- **Status:** Approved
+
+**Decision:**
+
+The minimum down payment is 50% of the booking total.
+
+Customers may pay more than the minimum.
+
+The system records the actual amount received rather than normalizing every payment to 50%.
+
+**Impact:**
+
+Payment records must support multiple transactions and outstanding balances.
+
+#### DEC-014 — Initial Payment Deadline
+
+- **Category:** Financial / Operations
+- **Status:** Approved
+
+**Decision:**
+
+The standard initial payment deadline is two hours after booking creation.
+
+For Regular Bus, the effective deadline is the earlier of:
+
+- Booking creation plus two hours.
+- Two hours before scheduled departure.
+
+New Regular Bus bookings are not accepted inside the two-hour pre-departure cutoff.
+
+A timely payment-proof submission pauses the payment timer while Admin reviews it. It does not reset the timer.
+
+**Impact:**
+
+Booking expiration, payment verification, and resource release must follow the effective deadline rather than relying only on a simple countdown.
+
+#### DEC-015 — Self-Drive Two-Stage Verification
+
+- **Category:** Business / Financial / Operations
+- **Status:** Approved
+
+**Decision:**
+
+Self-Drive uses two separate stages:
+
+1. Document verification, with a maximum two-hour verification period.
+2. Payment, with a separate two-hour payment period after document approval.
+
+Document approval does not mean payment is confirmed.
+
+Full payment and document approval are both mandatory before vehicle handover.
+
+**Impact:**
+
+Self-Drive booking status and deadline handling must distinguish document verification from payment verification.
+
+#### DEC-016 — Service-Specific Settlement
+
+- **Category:** Financial
+- **Status:** Approved
+
+**Decision:**
+
+Settlement requirements differ by service:
+
+| Service | Settlement requirement |
+|---|---|
+| Regular Bus | Fully paid before departure. |
+| Private Bus Charter | Initial payment followed by final settlement after the trip. |
+| Car Rental With Driver | Fully paid before service starts. |
+| Car Rental Self-Drive | Fully paid before vehicle handover. |
+
+Private Bus Charter final settlement includes the applicable package, additional days, excess mileage, and approved actual costs, minus payments received.
+
+**Impact:**
+
+The financial workflow must support different settlement stages without treating every service identically.
+
+#### DEC-017 — Uniform Customer Cancellation Tiers
+
+- **Category:** Financial / Business
+- **Status:** Approved
+
+**Decision:**
+
+Customer-initiated cancellation follows the same refund percentages across all four services:
+
+| Time before service starts | Refund percentage |
+|---|---:|
+| More than 72 hours | 75% |
+| 24–72 hours | 50% |
+| Less than 24 hours | 0% |
+
+The refund is calculated against the actual amount received for the cancelled booking or service portion.
+
+The time anchor depends on the service:
+
+- Regular Bus: scheduled departure.
+- Private Bus Charter: agreed charter start.
+- Car Rental With Driver: agreed service start.
+- Car Rental Self-Drive: scheduled handover.
+
+**Impact:**
+
+Cancellation calculations must use the correct service-specific time anchor and actual payment allocation.
+
+#### DEC-018 — Refund Processing SLA
+
+- **Category:** Financial / Operations
+- **Status:** Approved
+
+**Decision:**
+
+The refund processing SLA is a maximum of seven business days from Admin approval.
+
+**Impact:**
+
+Refund status and approval timestamps must be recorded so that the processing period can be monitored.
+
+### 4.4 Regular Bus Decisions
+
+#### DEC-019 — Immediate Seat Reservation
+
+- **Category:** Operations / Database
+- **Status:** Approved
+
+**Decision:**
+
+A selected Regular Bus seat is reserved immediately when the booking is successfully created.
+
+Pending-payment bookings retain their seat reservation until the applicable expiry or cancellation becomes effective.
+
+Seat reservation must prevent double booking.
+
+**Impact:**
+
+Seat allocation requires reliable backend validation and transaction-safe resource management.
+
+#### DEC-020 — Partial Seat Cancellation
+
+- **Category:** Financial / Operations
+- **Status:** Approved
+
+**Decision:**
+
+Customers may request partial seat cancellation under the applicable cancellation policy.
+
+Payment allocation is proportional to the cancelled seats.
+
+When all seats have equal fares, payment allocation is divided evenly per seat.
+
+Refund calculations apply only to the cancelled-seat allocation.
+
+**Impact:**
+
+Passenger, seat, and payment records must support partial cancellation without incorrectly refunding retained seats.
+
+#### DEC-021 — One-Time Regular Bus Reschedule
+
+- **Category:** Operations
+- **Status:** Approved
+
+**Decision:**
+
+Regular Bus rescheduling is allowed once, subject to the applicable minimum 24-hour requirement before departure.
+
+The customer selects a new seat.
+
+The new seat must be successfully secured before the old seat is released.
+
+The replacement must be processed atomically.
+
+**Impact:**
+
+Rescheduling requires transaction-safe seat replacement and protection against partial updates.
+
+#### DEC-022 — Regular Bus Minimum Passenger Handling
+
+- **Category:** Business / Operations
+- **Status:** Approved
+
+**Decision:**
+
+A departure must not be automatically cancelled solely because passenger numbers are below the expected minimum.
+
+If Carmada proposes cancellation due to low passenger numbers, the customer chooses whether to:
+
+- Continue with the service.
+- Cancel and receive a 100% refund.
+
+Carmada must not unilaterally cancel under this policy.
+
+**Impact:**
+
+The Admin workflow must record the customer's choice and its consequences.
+
+#### DEC-023 — Regular Bus Delay Remedies
+
+- **Category:** Business / Operations
+- **Status:** Approved
+
+**Decision:**
+
+For Carmada-caused delays exceeding 120 minutes, the affected customer may choose one of the documented remedies:
+
+- Continue and receive a one-time 10% compensation per affected passenger.
+- Receive a 100% refund.
+- Move to an alternative schedule without additional charge.
+
+**Impact:**
+
+Delay handling must record the applicable delay, customer choice, and remedy.
+
+### 4.5 Rental and Fleet Decisions
+
+#### DEC-024 — Private Bus Charter Package Structure
+
+- **Category:** Business / Financial
+- **Status:** Approved
+
+**Decision:**
+
+Private Bus Charter uses:
+
+- One-day package.
+- Two-day package.
+- Three-day package.
+
+Durations exceeding three days use the three-day package plus configured extra-day charges.
+
+Mileage allowances, excess-kilometer tariffs, and maximum duration are configurable by Admin.
+
+Final settlement takes place after the trip.
+
+**Impact:**
+
+The pricing and settlement workflow must support package pricing, actual odometer readings, additional days, and approved additional costs.
+
+#### DEC-025 — Charter Additional-Cost Consent
+
+- **Category:** Business / Financial
+- **Status:** Approved
+
+**Decision:**
+
+For Private Bus Charter, unexpected additional costs require explicit customer approval regardless of amount.
+
+Customer silence does not constitute consent.
+
+The system must support recording the cost category, reason, amount, available evidence, approval, and payment status.
+
+Safety-related emergencies may be handled first and documented afterward.
+
+This decision applies specifically to Private Bus Charter and must not automatically be generalized to other services.
+
+**Impact:**
+
+Charter settlement must distinguish agreed costs from unexpected costs requiring customer approval.
+
+#### DEC-026 — Car Rental With Driver Packages
+
+- **Category:** Business / Financial
+- **Status:** Approved
+
+**Decision:**
+
+Car Rental With Driver supports 12-hour and 24-hour packages.
+
+Overtime begins immediately after the selected package ends, without a grace period.
+
+Overtime is rounded up to each billed hour and charged at 10% of the selected package tariff per billed hour.
+
+Full payment is required before service begins.
+
+**Impact:**
+
+The system must calculate overtime on the backend and validate the Driver's availability.
+
+#### DEC-027 — Car Rental With Driver Pre-Service Change
+
+- **Category:** Business / Operations
+- **Status:** Approved
+
+**Decision:**
+
+The approved P0-02 change workflow applies specifically to Car Rental With Driver.
+
+The customer and Admin review the old and new booking summaries.
+
+If the change increases the price, the difference must be paid within two hours after approval and notification.
+
+Timely proof submission pauses the timer during Admin verification.
+
+If the payment deadline expires, only the change request is cancelled. The original booking remains effective.
+
+Resource and document changes apply only after successful persistence.
+
+This decision does not automatically authorize identical change workflows for other services.
+
+**Impact:**
+
+The original booking must remain protected until the requested change has been successfully completed.
+
+#### DEC-028 — Self-Drive Eligibility and Handover
+
+- **Category:** Business / Security / Operations
+- **Status:** Approved
+
+**Decision:**
+
+Self-Drive requires:
+
+- Valid identity verification.
+- Valid active SIM A verification.
+- Matching identity and driver information.
+- Manual Admin approval.
+
+The minimum age remains subject to a separate TBD and legal validation.
+
+Full payment and document approval are mandatory before vehicle handover.
+
+The rental period starts at the official handover.
+
+**Impact:**
+
+Vehicle handover must be blocked until all required conditions have been satisfied.
+
+#### DEC-029 — Vehicle and Driver Global Scheduling
+
+- **Category:** Operations / Database
+- **Status:** Approved
+
+**Decision:**
+
+Vehicle and Driver availability must be checked globally across applicable services.
+
+Operational buffer periods apply to both vehicles and Drivers.
+
+The exact buffer durations are configurable and remain TBD.
+
+**Impact:**
+
+Availability checks must account for overlapping schedules and operational buffers, not just the selected service's booking records.
+
+#### DEC-030 — Separate Fleet Availability Dimensions
+
+- **Category:** Operations / Product
+- **Status:** Approved
+
+**Decision:**
+
+The following concepts must remain separate:
+
+1. Public fleet catalog information.
+2. Date/time-specific booking availability.
+3. Internal Admin operational status.
+
+Public catalog information is static published vehicle information.
+
+Dynamic availability belongs to the booking process.
+
+Detailed operational status belongs to the Admin Dashboard.
+
+**Impact:**
+
+The customer interface must not expose internal operational statuses or treat published vehicles as automatically available.
+
+### 4.6 Security and Data Integrity Decisions
+
+#### DEC-031 — Admin High-Risk Re-Authentication
+
+- **Category:** Security
+- **Status:** Approved
+
+**Decision:**
+
+High-risk Admin actions require current-password re-authentication after displaying a clear action summary.
+
+The backend validates the password before applying the action.
+
+Failed re-authentication cancels the action and may be recorded in the audit history without storing the password.
+
+High-risk actions include payment approval/rejection, refunds, financial adjustments, important booking cancellations, active vehicle/Driver replacements, tariff changes, and important operational changes.
+
+**Impact:**
+
+High-risk operations must enforce re-authentication server-side, not only through frontend confirmation dialogs.
+
+#### DEC-032 — Audit History for Critical Operations
+
+- **Category:** Security / Database
+- **Status:** Approved
+
+**Decision:**
+
+Critical administrative and financial actions must preserve an audit history.
+
+Financial corrections must use recorded adjustment transactions rather than permanently deleting confirmed financial records.
+
+Audit information should identify the actor, timestamp, action, affected record, and relevant before/after values.
+
+**Impact:**
+
+The database and Admin workflows must support traceable operational and financial changes.
+
+#### DEC-033 — Transaction-Safe Booking Operations
+
+- **Category:** Database / Architecture
+- **Status:** Approved
+
+**Decision:**
+
+Booking operations that affect resource allocation or financial consistency must use appropriate database transactions and concurrency protection.
+
+The system must prevent:
+
+- Double-booked bus seats.
+- Conflicting vehicle schedules.
+- Conflicting Driver schedules.
+- Duplicate payment or refund processing.
+- Inconsistent resource release during booking expiration or cancellation.
+
+**Impact:**
+
+Frontend checks alone are insufficient. Critical invariants must be enforced by backend logic and database mechanisms.
+
+#### DEC-034 — Date, Time, and Deadline Consistency
+
+- **Category:** Architecture / Database
+- **Status:** Approved
+
+**Decision:**
+
+The database uses UTC for stored timestamps.
+
+Customer-facing and operational displays use WIB (Asia/Jakarta).
+
+Payment deadlines and booking expiration use authoritative server time.
+
+**Impact:**
+
+Time conversion must be handled consistently and must not depend on the customer's device clock.
+
+#### DEC-035 — Data Privacy and Secure Uploads
+
+- **Category:** Security / Privacy
+- **Status:** Approved
+
+**Decision:**
+
+Sensitive customer data and identity documents must be protected.
+
+Allowed upload formats:
+
+- JPG/JPEG.
+- PNG.
+- PDF.
+
+Maximum upload size: 5 MB per file.
+
+Uploads require backend validation, randomized storage names, and private access controls.
+
+Sensitive data must not be exposed through public tracking or committed to the repository.
+
+**Impact:**
+
+File access, storage, validation, and public endpoints must enforce privacy and security requirements.
+
+---
+
+## 5. Deferred Decisions and MVP Exclusions
+
+The following capabilities are intentionally excluded from the MVP:
+
+| ID | Capability | Status |
+|---|---|---|
+| DEF-001 | Customer registration and customer accounts | Deferred |
+| DEF-002 | Partner or third-party fleet management | Deferred |
+| DEF-003 | Advanced role-based access control | Deferred |
+| DEF-004 | Driver login and Driver dashboard | Deferred |
+| DEF-005 | Payment gateway integration | Deferred |
+| DEF-006 | Automatic bank reconciliation | Deferred |
+| DEF-007 | Automated WhatsApp API integration | Deferred |
+| DEF-008 | SMS and push notifications | Deferred |
+| DEF-009 | Chatbot and automated customer support | Deferred |
+| DEF-010 | GPS tracking and map-routing integration | Deferred |
+| DEF-011 | Automatic vehicle dispatch | Deferred |
+| DEF-012 | OCR-based identity verification | Deferred |
+| DEF-013 | Advanced maintenance management | Deferred |
+| DEF-014 | Data warehouse and advanced analytics | Deferred |
+| DEF-015 | Automated backup infrastructure | Deferred |
+
+These exclusions must not be implemented as MVP requirements without explicit project-owner approval.
+
+---
+
+## 6. Pending Values and Validation Requirements
+
+The following items are deliberately unresolved. They are not approved production values.
+
+| ID | Item | Current Status | Required Action |
+|---|---|---|---|
+| TBD-001 | Self-Drive minimum age | TBD / Needs Validation | Confirm applicable legal and operational requirements. |
+| TBD-002 | Charter package prices | Configurable / TBD | Define actual tariffs. |
+| TBD-003 | Charter mileage allowances | Configurable / TBD | Define allowances per applicable package and vehicle. |
+| TBD-004 | Excess-kilometer tariffs | Configurable / TBD | Define actual rates. |
+| TBD-005 | Charter maximum duration | Configurable / TBD | Define operational limits. |
+| TBD-006 | Car rental tariffs | Configurable / TBD | Define vehicle and package tariffs. |
+| TBD-007 | Vehicle operational buffer | Configurable / TBD | Determine required duration. |
+| TBD-008 | Driver operational buffer | Configurable / TBD | Determine required duration. |
+| TBD-009 | Baggage limits | Configurable / TBD | Define limits per bus or applicable vehicle. |
+| TBD-010 | Driver qualifications | Needs Validation | Validate operational and legal requirements. |
+| TBD-011 | Fleet specifications and facilities | Needs Validation | Verify actual fleet information before publication. |
+| TBD-012 | Data retention periods | TBD / Needs Validation | Define periods by data category and legal basis. |
+| TBD-013 | Legal terms and customer agreements | Needs Validation | Review consumer protection, privacy, electronic agreements, refunds, accounting, and tax obligations. |
+
+**Rule:** Developers must not invent these values. Where applicable, the implementation should support configuration or clearly mark the value as pending.
+
+---
+
+## 7. Decision Change Management
+
+Any proposed change to an approved decision must follow this process:
+
+1. Identify the existing decision ID.
+2. Explain the problem or reason for the proposed change.
+3. Describe business, technical, database, security, and operational impacts.
+4. Identify all affected documentation.
+5. Obtain project-owner approval.
+6. Record the new decision or revision.
+7. Update the relevant source documents.
+8. Verify that implementation and tests follow the revised decision.
+
+A previous approved decision must remain traceable after being superseded.
+
+Do not silently rewrite historical decisions or remove their IDs.
+
+## 8. Decision Record Template
+
+Use the following template when recording a new decision:
+
+### DEC-XXX — Decision Title
+
+- **Category:** Business / Product / Architecture / Database / Security / Financial / Operations
+- **Status:** Proposed / Pending / Approved / Superseded / Deferred
+- **Date:** YYYY-MM-DD
+- **Owner:** Project Owner
+
+**Context:**
+
+Explain the problem or situation requiring a decision.
+
+**Decision:**
+
+Describe the selected solution or rule.
+
+**Rationale:**
+
+Explain why this option was selected.
+
+**Consequences:**
+
+Describe the business and technical impacts.
+
+**Affected Documents:**
+
+List the documents that must be reviewed or updated.
+
+**Related Decisions:**
+
+List related decision IDs.
+
+---
+
+## 9. Final Authority and Consistency Rules
+
+The following document responsibilities must remain distinct:
+
+| Document | Primary Responsibility |
+|---|---|
+| `CARMADA_BUSINESS_RULES_MASTER_v1.3_FINAL.md` | Authoritative business rules baseline. |
+| `DECISIONS.md` | Historical and approved project decision register. |
+| `PRD.md` | Product scope, features, and acceptance expectations. |
+| `REQUIREMENTS.md` | Functional and non-functional requirements. |
+| `BUSINESS-FLOW.md` | Business process and workflow definitions. |
+| `ARCHITECTURE.md` | Application and technical architecture. |
+| `DATABASE.md` | Conceptual database design and data integrity requirements. |
+
+If inconsistencies are discovered:
+
+1. Do not silently choose one conflicting statement.
+2. Identify the affected documents and decision IDs.
+3. Check the authoritative business rules and latest approved decisions.
+4. Request clarification from the project owner when the conflict cannot be resolved from existing approved sources.
+5. Record the resolution and update affected documents.
+
+No document in this register independently authorizes database migrations, production deployment, or changes to the approved project scope.
+
+---
+
+## 10. Revision History
+
+| Version | Date | Description |
+|---|---|---|
+| 1.0 | 2026-12-26 | Initial consolidated Decision Register based on the Carmada Business Rules v1.3 baseline and established project decisions. |
+
+**End of Document**
