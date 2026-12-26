@@ -3,7 +3,7 @@
 **Project:** Car & Bus Rental Booking and Management System  
 **Project Context:** Javatekno Internship Project 2026  
 **Document Type:** Architecture and Business Decision Register  
-**Version:** 1.4  
+**Version:** 1.5  
 **Status:** Final Baseline  
 **Effective Date:** 2026-12-26  
 **Primary Reference:** `CARMADA_BUSINESS_RULES_MASTER_v1.3.1_FINAL.md`  
@@ -891,6 +891,50 @@ Separate file rows preserve a clear one-to-many relationship and allow each evid
 
 ---
 
+#### DEC-039 — Separate Vehicle and Driver Operational Buffer Configuration
+
+- **Category:** Operations / Database
+- **Status:** Approved
+- **Date:** 2026-12-26
+- **Owner:** Project Owner
+
+**Context:**
+
+DEC-029 establishes global Vehicle and Driver scheduling and requires operational buffers for both resource types. The exact durations remain unresolved. A single shared duration would unnecessarily couple two operational needs that may differ, while separate conflict-checking implementations would duplicate logic and increase maintenance cost.
+
+**Decision:**
+
+1. Maintain two independently configurable duration values:
+   - `vehicle_buffer_minutes` for Vehicle reservations.
+   - `driver_buffer_minutes` for Driver reservations.
+2. Apply the relevant buffer before and after each resource's service interval when evaluating scheduling conflicts.
+3. Keep one shared resource-conflict checking mechanism. It must select the applicable resource-specific buffer and apply the same conflict semantics consistently across all four services and all applicable booking/change workflows.
+4. Keep the two duration values configurable by Admin. Their initial/default numeric values remain **TBD** and must not be invented or hardcoded before operational validation and explicit owner confirmation.
+5. A zero-minute value may be used only if explicitly configured and approved; missing or invalid configuration must not silently be treated as zero or allow a reservation to bypass conflict checks.
+6. This decision defines configuration separation and application semantics only. It does not prescribe a new table, column, settings provider, or physical storage mechanism; choose the simplest maintainable implementation during the application architecture stage.
+7. This decision does not change booking time anchors, booking deadlines, resource-hold lifecycle, service eligibility, or existing cancellation/reschedule rules.
+
+**Rationale:**
+
+Vehicle turnaround and Driver turnaround are different operational concerns. Separate values preserve the ability to tune each resource type without duplicating conflict logic or introducing unnecessary configuration complexity.
+
+**Consequences:**
+
+- Availability and conflict checks must apply the correct resource-specific buffer globally, not per service.
+- Tests must cover Vehicle and Driver independently, including conflicts caused only by the pre-buffer, only by the post-buffer, overlapping expanded intervals, adjacent intervals, and concurrent booking/change requests.
+- Admin configuration validation and safe behavior for missing/invalid values must be implemented and tested before the feature is enabled.
+- Numeric durations remain pending until validated; documentation and implementation must not supply guessed defaults.
+
+**Affected Documents:**
+
+- `PHYSICAL_DATABASE_DESIGN.md`
+- Fleet/resource scheduling requirements and implementation tests.
+- Admin operational configuration requirements when those are designed.
+
+**Related Decisions:** DEC-029, DEC-033.
+
+---
+
 ## 5. Deferred Decisions and MVP Exclusions
 
 The following capabilities are intentionally excluded from the MVP:
@@ -1025,6 +1069,7 @@ No document in this register independently authorizes database migrations, produ
 
 | Version | Date | Description |
 |---|---|---|
+| 1.5 | 2026-12-26 | Added approved DEC-039: independent Vehicle and Driver operational buffer configuration with one shared conflict-check mechanism; numeric durations remain TBD. |
 | 1.4 | 2026-12-26 | Clarified TBD-012: DEC-038 resolves payment-evidence retention only; retention for customer documents and other data categories remains open. |
 | 1.3 | 2026-12-26 | Added approved DEC-038 defining multi-file payment evidence, immutable submission attempts, secure file access, scan gating, audit, and evidence retention. |
 | 1.2 | 2026-12-26 | Added approved DEC-037 defining deterministic Largest Remainder payment allocation rounding. |
