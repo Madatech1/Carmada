@@ -394,9 +394,25 @@ may be used; otherwise use proportional allocation based on the relevant
 fare/price items. Allocations must not mutate the actual received
 payment record.
 
-Rounding and remainder distribution must be deterministic, documented,
-and tested in physical design. The conceptual model does not prescribe
-an unapproved rounding policy.
+Passenger-level proportional allocation uses the Largest Remainder
+Method approved by DEC-037:
+
+1. Use equal weights when affected passengers have the same fare;
+   otherwise use each passenger's applicable immutable fare/price item
+   as the proportional weight.
+2. Calculate shares with integer-safe or exact-decimal arithmetic,
+   assign each share's integer floor, then distribute remaining whole
+   rupiah by descending fractional remainder.
+3. Break equal-remainder ties by ascending `booking_passenger_id`.
+4. The final allocations must sum exactly to the amount being
+   distributed. Do not create zero/negative allocation rows.
+5. Keep the original received payment record immutable; record
+   subsequent allocation/cancellation/refund events separately.
+
+Apply this method only when a passenger-level split is required. A
+booking-level allocation that is not split remains at booking level.
+See DEC-037 and `PHYSICAL_DATABASE_DESIGN.md` §12 for implementation
+and test requirements.
 
 ### Refunds and additional charges
 
@@ -594,17 +610,13 @@ must not be filled with assumptions.
 
 ### Remaining physical implementation decisions
 
--   Payment allocation rounding and deterministic remainder
-    distribution, especially for proportional partial-seat cancellation.
+-   Payment allocation rounding and deterministic remainder distribution
+    are resolved by DEC-037; implementation and tests remain required.
 -   Exact storage structure for multiple payment evidence files and
     payment-submission resubmission history.
 -   Complete status/transition definitions for dimensions identified
     as requiring workflow confirmation in
     `PHYSICAL_DATABASE_DESIGN.md` §10 and §12.
--   Owner confirmation of the Payment terminology discrepancy between
-    Business Rules v1.3.1 §14 and `DATABASE.md` §9/§12: the aggregate
-    booking payment states exclude `rejected`, while proof verification
-    records rejection separately.
 -   Seat replacement mapping lifecycle, uniqueness of active mappings,
     and customer-impact handling.
 -   Operational handling when new maintenance/unavailability conflicts
