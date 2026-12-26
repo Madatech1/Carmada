@@ -291,7 +291,7 @@ Trigger harus dijalankan ketika parent booking atau salah satu detail dibuat, di
 
 ERD menyebut `check_in_token` unik dan tidak dapat digunakan ulang. Physical security implementation menyimpan hash token berentropi tinggi, bukan token mentah. Token mentah hanya diberikan pada saat penerbitan dan tidak dicatat dalam log.
 
-Tambahkan `UNIQUE (id, booking_id)` agar dapat digunakan sebagai target composite FK pada payment allocations. Passenger baru boleh dibuat untuk booking Regular Bus.
+Constraints: `UNIQUE (id, booking_id)` for payment allocations; `UNIQUE (id, schedule_id)` for seat-claim integrity; composite FK `(booking_id, schedule_id)` → `bus_booking_details (booking_id, schedule_id)`. This composite FK ensures passengers can only belong to a Regular Bus booking and its exact schedule.
 
 #### `seat_reservations`
 
@@ -321,7 +321,7 @@ CREATE UNIQUE INDEX seat_reservations_one_active_claim_per_passenger
 
 Indeks tersebut memberikan dua jaminan sekaligus: satu kursi tidak dapat diklaim dua booking aktif, dan satu penumpang tidak dapat memiliki dua klaim kursi aktif.
 
-Tambahkan CHECK konsistensi timestamp/status agar state tidak menyatakan `confirmed` tanpa `confirmed_at`, `released` tanpa `released_at`, atau `expired` tanpa timestamp expiry yang disepakati. Karena ERD saat ini belum mencantumkan `expired_at` pada `seat_reservations`, kolom tersebut perlu ditambahkan pada physical schema bila expiry event harus disimpan secara eksplisit; jangan menimpa `released_at` untuk mewakili expiry.
+Tambahkan CHECK konsistensi timestamp/status agar state tidak menyatakan `confirmed` tanpa `confirmed_at`, `released` tanpa `released_at`, atau `expired` tanpa timestamp expiry yang disepakati. Composite FK memastikan passenger dan schedule seat berada pada schedule yang sama. Karena ERD saat ini belum mencantumkan `expired_at` pada `seat_reservations`, kolom tersebut perlu ditambahkan pada physical schema bila expiry event harus disimpan secara eksplisit; jangan menimpa `released_at` untuk mewakili expiry.
 
 Seat inventory dan claim harus diverifikasi kembali setelah lock diperoleh. Claim baru dilarang untuk `schedule_seats` yang tidak aktif atau setelah jadwal berangkat. Nilai waktu departure diperiksa di backend memakai server time; trigger tambahan dapat digunakan bila diperlukan untuk memastikan integritas di tingkat database.
 
