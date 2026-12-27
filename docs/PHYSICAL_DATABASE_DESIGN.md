@@ -2,14 +2,14 @@
 
 **Project:** Car & Bus Rental Booking and Management System
 **Document Type:** Physical Database Design Baseline
-**Version:** 1.19
+**Version:** 1.20
 **Status:** Final Physical Design Baseline — DEC-040–DEC-043 Approved; canonical resource-first lock protocol incorporated; Migration Readiness: Staged (see §11–13)
 **Effective Date:** 2026-12-27
 **Database Engine:** PostgreSQL
 **Application Stack:** Laravel / PHP
 **Timezone:** UTC in database; WIB (`Asia/Jakarta`) in application display
 **Primary References:** `DATABASE.md`, `ERD.md`, `DECISIONS.md`
-**Business Rules Authority:** `CARMADA_BUSINESS_RULES_MASTER_v1.3.3_FINAL.md`
+**Business Rules Authority:** `CARMADA_BUSINESS_RULES_MASTER_v1.3.4_FINAL.md`
 
 ---
 
@@ -35,10 +35,10 @@ Urutan otoritas yang digunakan:
 
 | Dokumen | Otoritas |
 |---|---|
-| `CARMADA_BUSINESS_RULES_MASTER_v1.3.3_FINAL.md` | Aturan bisnis dan kebijakan layanan. |
+| `CARMADA_BUSINESS_RULES_MASTER_v1.3.4_FINAL.md` | Aturan bisnis dan kebijakan layanan. |
 | `DECISIONS.md` | Keputusan proyek yang telah disetujui. |
 | `DATABASE.md` | Baseline konseptual dan prinsip integritas data. |
-| `ERD.md` | Entity, relationship, cardinality, dan logical modeling final v1.2. |
+| `ERD.md` | Entity, relationship, cardinality, dan logical modeling final v1.4. |
 | Dokumen ini | Spesifikasi fisik PostgreSQL untuk mendukung baseline di atas. |
 
 Dokumen ini tidak mengubah empat jenis layanan, kebijakan harga, nilai tarif, batas usia, durasi buffer operasional, aturan refund, atau kebijakan lain yang masih TBD.
@@ -1292,7 +1292,7 @@ Maintenance completion alone does not restore Vehicle bookability; recorded comp
 
 Payment-only verification and actual-payment recording are financial workflows, not resource-allocation workflows. They must not acquire Vehicle, Driver, or Schedule locks merely because the Booking references a service.
 
-- Keep aggregate Booking payment status separate from each payment submission's verification status under DEC-036 and Business Rules v1.3.3.
+- Keep aggregate Booking payment status separate from each payment submission's verification status under DEC-036 and Business Rules v1.3.4.
 - Creating a payment submission does not create an actual payment record.
 - Lock the existing Booking parent before the relevant payment context where the operation updates Booking financial state; then lock payment rows in ascending ID order as needed.
 - Use a unique idempotency key so retries cannot create duplicate actual payment records.
@@ -1411,7 +1411,7 @@ Application runtime role tidak boleh memiliki izin untuk menghapus audit dan tra
 
 ## 10. Status and Constraint Coverage
 
-Status harus mengikuti Business Rules v1.3.3 dan workflow yang disetujui. Perlu dibedakan antara nilai yang sudah dinyatakan secara eksplisit, contoh lifecycle yang belum dinyatakan sebagai daftar tertutup, dan status yang masih memerlukan konfirmasi workflow.
+Status harus mengikuti Business Rules v1.3.4 dan workflow yang disetujui. Perlu dibedakan antara nilai yang sudah dinyatakan secara eksplisit, contoh lifecycle yang belum dinyatakan sebagai daftar tertutup, dan status yang masih memerlukan konfirmasi workflow.
 
 ### 10.1 Values suitable for database CHECK constraints
 
@@ -1635,7 +1635,7 @@ Physical schema baseline telah ditetapkan, tetapi feature constraint yang bergan
 | Payment evidence multi-file structure | Resolved by DEC-038 | `payment_submission_files` menjadi child table; maksimal dua file per submission, masing-masing maksimal 5 MB, dengan private storage, immutable history, scan gating, access audit, dan retention policy. Implementasi workflow/tests tetap required. |
 | Payment allocation rounding/remainder distribution | Resolved by DEC-037 | Implement Largest Remainder with integer-safe arithmetic and stable tie-break; complete implementation and tests before enabling partial cancellation allocation. |
 | Tariff route/vehicle scope matrix | Approved by DEC-040 | Enforce the service-to-scope mapping and exactly-one route/vehicle reference rule in §5.8. The allowed tariff-type/configuration-key catalogue and component-level effective-period uniqueness remain to be defined before their specific constraints are implemented. Regular Bus is route-based and per seat; no seat-class tariff dimension is approved for MVP. |
-| Booking public tracking verification implementation | Policy resolved by DEC-008 and Business Rules v1.3.3 §3.2; implementation detail TBD | Require booking code plus WhatsApp verification, with the approved failed-attempt limit and privacy restrictions. Do not add OTP, SMS, or WhatsApp API integration to MVP. Define the backend verification mechanism and tests without changing the approved customer-facing policy. |
+| Booking public tracking verification implementation | Policy resolved by DEC-008 and Business Rules v1.3.4 §3.2; implementation detail TBD | Require booking code plus WhatsApp verification, with the approved failed-attempt limit and privacy restrictions. Do not add OTP, SMS, or WhatsApp API integration to MVP. Define the backend verification mechanism and tests without changing the approved customer-facing policy. |
 | Payment evidence retention | Resolved by DEC-038; three years after booking completion | Apply active dispute/review holds; delete eligible file content only, preserve metadata/audit, log and retry failures. Validate legal/privacy basis before production. |
 | Other data/document retention periods | TBD per data category; legal validation required | Do not infer that DEC-038 applies to customer documents or other data. Do not create expiry/deletion schedules until each category is approved. |
 | Status transition matrix | Approved by DEC-041 after all eight Project Owner policy points were resolved | Use §10.4–10.5 as the approved business/status baseline. Physical storage, final CHECK value catalogue, application services, audit model, and tests still require detailed design and separate implementation authorization. Deferred dimensions in §10.4 remain unresolved. |
@@ -1646,7 +1646,7 @@ Items pada tabel ini tidak membatalkan desain tipe data atau relasi yang sudah d
 
 ## 13. Finalization and Migration Gate
 
-**Physical Database Design v1.17 mempertahankan final physical schema baseline PostgreSQL untuk Carmada MVP. DEC-040, DEC-041, dan DEC-042 telah disetujui sebagai kebijakan bisnis/scope. Persetujuan DEC-041 menetapkan transition policy, tetapi tidak dengan sendirinya menetapkan seluruh physical status catalogue atau mengotorisasi application implementation, migration, SQL execution, maupun perubahan database. Status dimensions yang secara eksplisit ditangguhkan pada §10.4 tetap memerlukan keputusan lanjutan.**
+**Physical Database Design v1.20 mempertahankan final physical schema baseline PostgreSQL untuk Carmada MVP. DEC-040 sampai DEC-043 telah disetujui sebagai kebijakan bisnis/scope. Persetujuan DEC-041 menetapkan transition policy, tetapi tidak dengan sendirinya menetapkan seluruh physical status catalogue atau mengotorisasi application implementation, migration, SQL execution, maupun perubahan database. Status dimensions yang secara eksplisit ditangguhkan pada §10.4 tetap memerlukan keputusan lanjutan.**
 
 Baseline final ini menetapkan:
 
@@ -1681,6 +1681,7 @@ Setelah migrations selesai, jalankan seluruh test pada §11 dan perbarui `DEVELO
 
 | Version | Date | Description |
 |---|---|---|
+| 1.20 | 2026-12-27 | Synchronized the active Business Rules authority to v1.3.4 and logical ERD to v1.4; corrected downstream baseline references while preserving the typed tariff review and migration gates. |
 | 1.19 | 2026-12-27 | Incorporated approved DEC-043 Charter extra-day billing semantics and linked tariff catalogue proposal v1.1; typed tariff schema remains proposed and no implementation/migration authorization added. |
 | 1.18 | 2026-12-27 | Corrected the version header and linked a separately reviewable typed tariff catalogue proposal; no business values or implementation authorization added. |
 | 1.17 | 2026-12-27 | Reconciled the staged gates and finalization statement with the merged canonical resource-first lock protocol; corrected the lock-order gate to implementation verification, synchronized current conceptual/logical references, and preserved all unapproved policy and migration gates. |
