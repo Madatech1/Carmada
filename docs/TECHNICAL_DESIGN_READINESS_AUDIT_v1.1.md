@@ -64,7 +64,7 @@ The following facts were checked against the repository baseline named above:
 The following are candidate logical records only; exact table names, columns, and physical constraints require a separate schema review.
 
 - **Maintenance blocker:** the existing maintenance/unavailability record remains the authoritative time interval and reason/evidence reference.
-- **Conflict case:** one case per affected active resource reservation and maintenance blocker. It identifies the blocker, original reservation, conflict assessment time, and current unresolved/resolved outcome.
+- **Conflict case:** one durable case per affected active resource reservation and maintenance/unavailability blocker. It identifies the blocker, original reservation, and immutable conflict assessment snapshot. It has no separate business status; a case is unresolved until a successful resolution attempt is recorded.
 - **Resolution attempt:** append-only history of each proposed resolution, including retain-original, replacement, or existing-policy customer remedy. Failed attempts remain visible.
 - **Resolution evidence:** references the Admin actor, reason, old/new resource identifiers, compatibility-check result, customer communication/consent outcome where required, and timestamps.
 - **Audit event:** append-only operational audit record; sensitive identity/payment document contents and secrets are excluded.
@@ -73,8 +73,8 @@ Do not create a second competing source of truth for the booking or resource res
 
 ### 4.3 Recommended uniqueness/idempotency semantics
 
-- A conflict case must be idempotently identifiable by the maintenance blocker and affected active reservation, so retrying conflict detection cannot create duplicate open cases.
-- Re-running assessment after an interval/reason edit must preserve the prior assessment history and record a new assessment revision/event.
+- A conflict case must be idempotently identifiable by the blocker and affected active reservation, so retrying detection cannot create duplicate cases.
+- Re-running assessment after an interval/reason edit must preserve the original case snapshot and record a new assessment/reassessment event in audit_logs.
 - Resolution commands require an idempotency key scoped to the conflict case and action attempt.
 - A successful resolution must be terminal for that conflict/reservation pair unless a new blocker or a separately approved re-open workflow creates a new case. Do not invent a reopen status now.
 - A failed replacement must leave the original resource reservation active and the conflict unresolved.
@@ -91,7 +91,7 @@ Within a transaction:
 4. Re-read and validate the Vehicle fitness/lifecycle state.
 5. Query active Vehicle resource reservations using the stored buffered interval and half-open overlap semantics: `[conflict_start_at, conflict_end_at)` overlaps maintenance `[start_at, end_at)`.
 6. Include all active hold/confirmed reservation states, regardless of booking confirmation/payment status.
-7. Create or update idempotent conflict cases for all matches; preserve existing cases/history.
+7. Insert a conflict case only when the blocker/reservation pair does not already exist; never overwrite its original assessment snapshot. Record reassessment separately.
 8. Commit the blocker and conflict cases atomically. If any required write fails, rollback the blocker and assessment writes together.
 9. Prevent future conflicting allocations through the same shared resource-lock + blocker-check path.
 
@@ -118,14 +118,15 @@ This is the recommended minimum model to make DEC-042 traceable. It is a proposa
 
 Candidate columns:
 - id (primary key)
-- vehicle_maintenance_record_id (FK to the committed maintenance/unavailability blocker)
+- vehicle_maintenance_record_id (nullable FK to vehicle_maintenance_records)
+- vehicle_unavailability_period_id (nullable FK to vehicle_unavailability_periods)
 - resource_reservation_id (FK to the original affected Vehicle reservation; preserve after replacement/release)
 - detected_at (server timestamp)
 - service_start_at_snapshot and service_end_at_snapshot
 - conflict_start_at_snapshot and conflict_end_at_snapshot (the original Vehicle-buffered interval)
 - created_at
 
-Candidate integrity: UNIQUE (vehicle_maintenance_record_id, resource_reservation_id). A case is unresolved until it has one successful resolution attempt; do not add an open/resolved business status. Snapshot fields preserve the assessed interval if the reservation later changes. Material reassessment is recorded in audit_logs rather than overwriting detection evidence.
+Candidate integrity: exactly one of vehicle_maintenance_record_id and vehicle_unavailability_period_id is populated (XOR CHECK). Add separate unique indexes for (vehicle_maintenance_record_id, resource_reservation_id) and (vehicle_unavailability_period_id, resource_reservation_id), each filtered to its non-null blocker FK. A case is unresolved until it has one successful resolution attempt; do not add an open/resolved business status. Snapshot fields preserve the assessed interval if the reservation later changes. Material reassessment is recorded in audit_logs rather than overwriting detection evidence.
 
 **B. vehicle_maintenance_conflict_resolution_attempts — append-only attempts**
 
