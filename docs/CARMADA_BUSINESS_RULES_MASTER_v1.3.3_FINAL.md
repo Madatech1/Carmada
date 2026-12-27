@@ -3,13 +3,13 @@
 **Project:** Car & Bus Rental Booking and Management System  
 **Context:** Javatekno Internship Project 2026 — Commercial-Ready MVP  
 **Document type:** Final consolidated business rules baseline  
-**Status:** v1.3.2 FINAL — approved clarification of payment status semantics and operational buffer durations  
+**Status:** v1.3.3 FINAL — approved payment, operational buffer, and Vehicle maintenance-conflict clarifications  
 **Stack:** Laravel (PHP), Blade, Tailwind CSS, JavaScript, PostgreSQL  
 **Business model:** Single Operator; all MVP fleet units are simulated as Carmada-owned assets  
 **Services:** Regular Bus Booking; Private Bus Charter; Car Rental With Driver; Car Rental Self-Drive  
 **Positioning:** Premium fleet, transparent pricing, simple processes, accurate data, and clear policies  
 
-> **Revision rule:** This file preserves the approved v1.3.1 baseline and records two later approved clarifications: payment status semantics under DEC-036 and Vehicle/Driver operational buffer durations under DEC-039 (amended 2026-12-27). The archived v1.3 and v1.3.1 files remain unchanged. No other approved business rule is reopened or silently changed.
+> **Revision rule:** This file preserves the approved v1.3.1 baseline and records three later approved clarifications: payment status semantics under DEC-036, Vehicle/Driver operational buffer durations under DEC-039 (amended 2026-12-27), and Vehicle maintenance-conflict resolution under DEC-042 (approved 2026-12-27). The archived v1.3 and v1.3.1 files remain unchanged. No other approved business rule is reopened or silently changed.
 
 ## Revision history
 
@@ -750,6 +750,6 @@ These items are intentionally not resolved by this final baseline and remain con
 
 ---
 
-**Document status:** v1.3.2 FINAL baseline for downstream project artifacts. This revision preserves v1.3.1 except for the approved DEC-039 buffer-duration clarification. Open values and legal-validation items remain explicitly marked TBD/Needs Validation and are not blockers to drafting the PRD.  
+**Document status:** v1.3.3 FINAL baseline for downstream project artifacts. This revision preserves v1.3.1 except for the approved DEC-036 payment-status, DEC-039 buffer-duration, and DEC-042 Vehicle maintenance-conflict clarifications. Open values and legal-validation items remain explicitly marked TBD/Needs Validation and are not blockers to drafting the PRD.  
 **Next stage:** PRD development, then workflow/use cases, architecture, ERD/database design, and implementation planning.  
 **Archive rule:** Keep `CARMADA_BUSINESS_RULES_MASTER_v1.2.md` unchanged and retain `CARMADA_BUSINESS_RULES_MASTER_v1.2.1.md` as the intermediate corrective revision. Save this final version as `CARMADA_BUSINESS_RULES_MASTER_v1.3.3_FINAL.md`.
