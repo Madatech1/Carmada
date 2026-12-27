@@ -2,7 +2,7 @@
 
 **Project:** Car & Bus Rental Booking and Management System
 **Document Type:** Physical Database Design Baseline
-**Version:** 1.12
+**Version:** 1.13
 **Status:** Final Physical Design Baseline — DEC-041 Approved; Migration Readiness: Staged (see §12–13)
 **Effective Date:** 2026-12-27
 **Database Engine:** PostgreSQL
@@ -1587,7 +1587,7 @@ Physical schema baseline telah ditetapkan, tetapi feature constraint yang bergan
 | Item | Status | Alasan / Required action |
 |---|---|---|
 | Status lifecycle dan CHECK coverage | DEC-041 approved untuk transition policy dan dimensi yang dicakup; deferred dimensions tetap belum final | Gunakan §10.1–10.5. Physical status catalogue dan CHECK values harus diturunkan dari Business Rules serta DEC-041 yang disetujui. Jangan membuat nilai/constraint untuk dimensi deferred pada §10.4 sebelum workflow dan allowed values disetujui. Transition services, audit model, dan tests tetap memerlukan desain/otorisasi implementasi terpisah. |
-| Vehicle/Driver operational buffer | Configuration model resolved by DEC-039; numeric durations remain TBD | Use separate Admin-configurable `vehicle_buffer_minutes` and `driver_buffer_minutes`; apply the relevant value before and after the resource interval through one shared conflict-check mechanism. Do not invent defaults; validate missing/invalid configuration safely before enabling booking. |
+| Vehicle/Driver operational buffer | Configuration model and numeric durations resolved by DEC-039 amendment (2026-12-27) | Use separate Admin-configurable `vehicle_buffer_minutes = 120` and `driver_buffer_minutes = 120`; apply each value before and after its resource interval through one shared conflict-check mechanism. Missing/invalid configuration must still fail safely; do not silently bypass conflict checks. |
 | Payment evidence multi-file structure | Resolved by DEC-038 | `payment_submission_files` menjadi child table; maksimal dua file per submission, masing-masing maksimal 5 MB, dengan private storage, immutable history, scan gating, access audit, dan retention policy. Implementasi workflow/tests tetap required. |
 | Payment allocation rounding/remainder distribution | Resolved by DEC-037 | Implement Largest Remainder with integer-safe arithmetic and stable tie-break; complete implementation and tests before enabling partial cancellation allocation. |
 | Tariff route/vehicle scope matrix | Approved by DEC-040 | Enforce the service-to-scope mapping and exactly-one route/vehicle reference rule in §5.8. The allowed tariff-type/configuration-key catalogue and component-level effective-period uniqueness remain to be defined before their specific constraints are implemented. Regular Bus is route-based and per seat; no seat-class tariff dimension is approved for MVP. |
@@ -1637,7 +1637,7 @@ Setelah migrations selesai, jalankan seluruh test pada §11 dan perbarui `DEVELO
 
 | Version | Date | Description |
 |---|---|---|
-| 1.12 | 2026-12-27 | Closed three physical-design consistency gaps: added the composite unique target for schedule-seat claims, modeled immutable refund transfer attempts/retries required by DEC-041, and aligned the Self-Drive tariff scope token with `car_self_drive`. Updated the logical ERD reference to v1.2; no migration or application implementation authorized. |
+| 1.13 | 2026-12-27 | Amended DEC-039 numeric Vehicle and Driver buffers to 120 minutes each, applied before and after service intervals; configuration remains separate and Admin-adjustable. |\n| 1.12 | 2026-12-27 | Closed three physical-design consistency gaps: added the composite unique target for schedule-seat claims, modeled immutable refund transfer attempts/retries required by DEC-041, and aligned the Self-Drive tariff scope token with `car_self_drive`. Updated the logical ERD reference to v1.2; no migration or application implementation authorized. |
 | 1.11 | 2026-12-26 | Reconciled §10.2–10.3 with DEC-041: promoted approved lifecycle values/semantics and isolated genuinely deferred schedule, maintenance, vehicle/Driver, seat-replacement, notification, and document lifecycle dimensions. Physical mapping and migration gates remain separate. |
 | 1.10 | 2026-12-26 | Reconciled staged-confirmation table with approved DEC-041; corrected stale lifecycle/CHECK wording while retaining deferred status dimensions and separate implementation/migration gates. |
 | 1.9 | 2026-12-26 | Finalized DEC-041 after Project Owner approval of all eight status-policy points; clarified booking confirmation gates, aggregate payment precedence, immutable verification history, cancellation/refund retries, trip/check-in, and service completion outside booking lifecycle. Implementation and migration authorization remain separate. |
