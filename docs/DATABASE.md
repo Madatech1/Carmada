@@ -5,7 +5,7 @@
 **Date:** 2026-12-26\
 **Database Engine:** PostgreSQL\
 **Business Rules Reference:**
-`CARMADA_BUSINESS_RULES_MASTER_v1.3.2_FINAL.md`\
+`CARMADA_BUSINESS_RULES_MASTER_v1.3.3_FINAL.md`\
 **Project Blueprint Reference:** `PROJECT_BLUEPRINT.md`\
 **Architecture / Business Flow References:** Not present at the referenced paths in the current repository tree; add them only when those documents are created.\
 **Scope:** Carmada Commercial-Ready MVP
@@ -407,7 +407,7 @@ recorded amounts.
 
 ### Payment policy and deadlines
 
-The Business Rules v1.3.2 remain authoritative for values and policy:
+The Business Rules v1.3.3 remain authoritative for values and policy:
 
 - Minimum down payment is 50% where the service's payment policy permits a DP.
 - General initial payment deadline: 2 hours from booking.
@@ -449,12 +449,12 @@ and test requirements.
 ### Refunds and additional charges
 
 Customer cancellation tiers and Carmada-fault remedies are governed by
-Business Rules v1.3.2. Refund SLA is up to 7 business days from Admin
+Business Rules v1.3.3. Refund SLA is up to 7 business days from Admin
 approval. Store approval and actual refund execution as separate
 events/timestamps.
 
 Charter additional costs must follow the explicit-consent rules in
-Business Rules v1.3.2. Silence is not consent. Emergency handling and
+Business Rules v1.3.3. Silence is not consent. Emergency handling and
 documentation follow that policy. Do not apply Charter-specific
 additional-charge rules to other services.
 
@@ -469,7 +469,7 @@ For Self-Drive, required identity document and SIM A are verified
 separately from payment. No handover is permitted until required
 documents are approved and full payment is recorded.
 
-Document uploads follow Business Rules v1.3.2: JPG/JPEG/PNG/PDF, maximum 5
+Document uploads follow Business Rules v1.3.3: JPG/JPEG/PNG/PDF, maximum 5
 MB, private storage, and randomized storage names. Never expose private
 storage paths publicly. Access must be authorized and logged where
 appropriate.
@@ -486,7 +486,7 @@ Store snapshots of agreed price, selected service/package, relevant
 vehicle/service description, customer-provided details, and other facts
 necessary to preserve the historical booking agreement.
 
-Public tracking follows Business Rules v1.3.2: booking code plus WhatsApp
+Public tracking follows Business Rules v1.3.3: booking code plus WhatsApp
 verification, maximum 5 failed attempts per 15 minutes, generic error
 responses, and masking of sensitive information. Exact technical
 implementation remains open under D-014. Do not assume an OTP provider,
@@ -613,7 +613,7 @@ record the acting Admin and reason where applicable.
 Archive or retire master data rather than deleting records referenced by
 bookings or operational history. Restrict access to customer documents
 and sensitive contact data to authorized Admin workflows. Apply
-authentication/session protections from Business Rules v1.3.2. Never
+authentication/session protections from Business Rules v1.3.3. Never
 expose secrets, passwords, private document paths, or unnecessary
 personal information in logs.
 
@@ -623,7 +623,7 @@ The conceptual and logical database baselines are finalized. The
 physical representation of core booking, seat claims, resource
 reservations, service-detail enforcement, composite financial
 relationships, and PostgreSQL concurrency safeguards is specified in
-`PHYSICAL_DATABASE_DESIGN.md` v1.11. DEC-041 now resolves the approved transition policy for its covered status dimensions; the deferred dimensions and implementation details below remain open and
+`PHYSICAL_DATABASE_DESIGN.md` v1.17. DEC-041 now resolves the approved transition policy for its covered status dimensions; the deferred dimensions and implementation details below remain open and
 must not be filled with assumptions.
 
 ### Business/policy values still TBD
@@ -671,9 +671,9 @@ decision, review, and Project Owner approval before implementation.
 ## 18. Approval Gate Before Migration Implementation
 
 This document remains the conceptual database baseline. The logical
-ERD is finalized in `ERD.md` v1.1 and the physical PostgreSQL schema
-baseline is finalized in `PHYSICAL_DATABASE_DESIGN.md` v1.10.
-The next stage is controlled Laravel migration implementation, subject
+ERD is finalized in `ERD.md` v1.3 and the physical PostgreSQL schema
+baseline is finalized in `PHYSICAL_DATABASE_DESIGN.md` v1.17.
+The next stage is final implementation-readiness review and then controlled Laravel migration implementation, subject
 to the staged gates below.
 
 Before migrations are authorized:
@@ -726,6 +726,7 @@ Any substantive change to this baseline must identify:
 
 | Version | Date | Description |
 |---|---|---|
+| 1.5 | 2026-12-27 | Synchronized authoritative Business Rules reference to v1.3.3, logical ERD reference to v1.3, and Physical Database Design reference to v1.17; clarified the next-stage gate without authorizing migrations. |
 | 1.4 | 2026-12-26 | Corrected the active ERD version reference to v1.1 after cross-document version audit. |
 | 1.3 | 2026-12-26 | Aligned conceptual database migration gate with Physical Database Design v1.11; reflects DEC-041-approved lifecycle semantics and distinguishes physical status mapping from genuinely deferred dimensions. |
 | 1.2 | 2026-12-26 | Reconciled migration-gate references with Physical Database Design v1.10 and DEC-041 approval; clarified remaining physical status implementation/deferred-dimension work. |
