@@ -22,7 +22,7 @@ No migration, SQL DDL, extension installation, or database modification is part 
 The following facts were checked against the repository baseline named above:
 
 - Physical Database Design is v1.22 and its active header references Business Rules v1.3.5. Public-tracking candidate relations remain separate from that final baseline; see Physical Schema Proposal v1.3.
-- Decision Register is v2.8; DATABASE is v1.6 and ERD is v1.4.
+- Decision Register is v2.9; DATABASE is v1.6 and ERD is v1.4.
 - Booking lifecycle, aggregate payment, payment-proof verification, Self-Drive document verification, cancellation, refund, trip, and passenger check-in transitions are specified under DEC-041.
 - Vehicle and Driver buffers are independently configurable, initially 120 minutes each, applied before and after the relevant service interval.
 - DEC-040 approves the tariff service-to-scope matrix, but not the complete tariff component/configuration-key catalogue.
@@ -196,7 +196,7 @@ This protocol is a proposed refinement and must be reviewed against every existi
 
 The customer enters booking code plus WhatsApp verification. Maximum five failed attempts within a rolling fifteen-minute window, followed by a seven-day (168-hour) block from the time the block is imposed. The block expires automatically, and attempts during an active block do not extend or reset it. Errors are generic and must not disclose whether booking code or WhatsApp value was incorrect. No OTP, SMS, or WhatsApp API is part of MVP.
 
-### 6.2 Owner-approved technical direction (DEC-045/DEC-046) and proposed backend design (no new customer-facing step)
+### 6.2 Owner-approved technical direction and policy (DEC-045–DEC-047) with proposed backend design (no new customer-facing step)
 
 - Normalize the submitted WhatsApp number using one canonical Indonesian/international format before comparison.
 - Resolve the booking code without revealing whether it exists. Do not return distinct responses for unknown code, mismatched number, blocked attempts, or expired/nonexistent records.
@@ -204,7 +204,7 @@ The customer enters booking code plus WhatsApp verification. Maximum five failed
 - Prefer a keyed HMAC digest for the verification comparison, with the secret held outside the database/repository; retain the original contact snapshot only for legitimate booking operations. Key rotation must support versioned digests.
 - Use the DEC-045/DEC-046 approved composite attempt identity: keyed digest of normalized booking-code input plus the full canonical client IP address derived only through trusted proxy configuration (IPv4 /32, IPv6 /128). Use the address only as HMAC input; do not persist raw IP or WhatsApp values. Do not key the seven-day block by booking code alone or network alone. Broader subnet prefixes are not approved for the primary block.
 - PostgreSQL is the preferred persistence direction for an exact rolling-window attempt ledger and atomic enforcement. Exact physical schema remains subject to separate review.
-- A separate network-level abuse throttle is an approved direction to mitigate address rotation, including IPv6 privacy-address changes. Its parameters are proposed, not approved: /24 IPv4 and /64 IPv6 aggregation, 30 failed verifications per rolling 15 minutes, and a 15-minute non-extending cooldown. Shared-network collateral and traffic assumptions require owner review. It must not silently impose or extend the seven-day block.
+- A separate network-level abuse throttle is approved under DEC-047 to mitigate address rotation, including IPv6 privacy-address changes: /24 IPv4 and /64 IPv6 aggregation, 30 failed verifications per rolling 15 minutes, and a 15-minute non-extending cooldown. It uses a separate HMAC namespace and generic response, and must not create, clear, shorten, or extend the seven-day block. Shared-network collateral validation and explicit owner acceptance are mandatory before production activation.
 - Successful verification does not clear failure events or reset a block. Successful tracking access uses an opaque random server-side session, digest-only persistence, one-booking binding, and server-side expiry/revocation; exact lifetime remains TBD.
 - Use a dedicated versioned HMAC secret outside source control/database rows, preserve active blocks during key rotation, and fail closed if authoritative persistence is unavailable.
 - Make increment/check/block atomic so parallel requests cannot exceed the five-failure policy. Expire the rolling failure window after fifteen minutes. When the threshold is reached, persist/enforce a seven-day (168-hour) block from block creation; active-block attempts must not extend it. Expiry must be evaluated consistently across all application workers/instances.
@@ -214,6 +214,14 @@ The customer enters booking code plus WhatsApp verification. Maximum five failed
 - Do not place raw verification credentials or session tokens in logs, analytics, URLs, or referrers.
 
 ### 6.3 Required tests
+- Secondary IPv4 aggregation maps addresses in the same /24 to one secondary bucket and keeps different /24 prefixes separate.
+- Secondary IPv6 aggregation maps addresses in the same /64 to one secondary bucket and keeps different /64 prefixes separate.
+- Twenty-nine failures in a rolling 15-minute prefix window do not activate cooldown; the thirtieth does.
+- Failures outside the rolling 15-minute window do not count toward the threshold.
+- Secondary cooldown expires after 15 minutes; requests during cooldown do not append failures or extend/reset expiry.
+- Secondary cooldown never changes the primary seven-day block state or expiry.
+- Secondary responses remain generic and do not reveal prefix, count, or throttle state.
+- Shared-NAT, carrier-grade-NAT, school/enterprise Wi-Fi, public Wi-Fi, and IPv6 address-rotation scenarios are measured and reviewed before production activation.
 
 - Correct booking code + correct normalized WhatsApp value succeeds.
 - Incorrect code, incorrect WhatsApp, and nonexistent booking produce indistinguishable failure responses.
