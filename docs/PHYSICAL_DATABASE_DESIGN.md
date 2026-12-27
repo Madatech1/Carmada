@@ -1661,7 +1661,8 @@ Baseline final ini menetapkan:
 9. idempotency untuk request yang dapat di-retry;
 10. private document storage dan append-oriented audit/financial history;
 11. query indexes dan required test matrix;
-12. resource-specific Vehicle/Driver buffer configuration semantics defined by DEC-039, with 120-minute initial values for each resource type; both remain independently Admin-configurable.\n13. public-tracking attempt-ledger/session schema is intentionally maintained in a separate proposal pending exact schema approval; do not treat its candidate relations as part of this final baseline yet.
+12. resource-specific Vehicle/Driver buffer configuration semantics defined by DEC-039, with 120-minute initial values for each resource type; both remain independently Admin-configurable.
+13. public-tracking attempt-ledger/session schema is intentionally maintained in a separate proposal pending exact schema approval; do not treat its candidate relations as part of this final baseline yet.
 
 ### Migration authorization boundary
 
@@ -1681,6 +1682,7 @@ Setelah migrations selesai, jalankan seluruh test pada §11 dan perbarui `DEVELO
 
 | Version | Date | Description |
 |---|---|---|
+| 1.21 | 2026-12-27 | Aligned the active Business Rules authority to v1.3.5 and Decision Register v2.6; recorded DEC-045 public-tracking technical direction and linked the separate tracking security/physical-schema proposals without promoting candidate tracking tables into the final physical schema baseline or authorizing implementation. |
 | 1.20 | 2026-12-27 | Synchronized the active Business Rules authority to v1.3.4 and logical ERD to v1.4; corrected downstream baseline references while preserving the typed tariff review and migration gates. |
 | 1.19 | 2026-12-27 | Incorporated approved DEC-043 Charter extra-day billing semantics and linked tariff catalogue proposal v1.1; typed tariff schema remains proposed and no implementation/migration authorization added. |
 | 1.18 | 2026-12-27 | Corrected the version header and linked a separately reviewable typed tariff catalogue proposal; no business values or implementation authorization added. |
