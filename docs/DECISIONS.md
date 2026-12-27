@@ -624,7 +624,7 @@ Vehicle and Driver availability must be checked globally across applicable servi
 
 Operational buffer periods apply to both vehicles and Drivers.
 
-The exact buffer durations are configurable and remain TBD.
+The initial durations were later resolved by the DEC-039 amendment dated 2026-12-27: 120 minutes each for Vehicles and Drivers, with separate Admin-configurable settings.
 
 **Impact:**
 
