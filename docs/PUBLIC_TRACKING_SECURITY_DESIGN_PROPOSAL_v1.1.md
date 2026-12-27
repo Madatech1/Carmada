@@ -297,15 +297,15 @@ Exact retention duration, cleanup cadence, and key rotation overlap are still pe
 
 ## 9. Recommended implementation sequence (after approval)
 
-1. Approve lockout identity scope and secondary network-throttle policy.
-2. Approve the persistence architecture and physical schema proposal.
-3. Approve phone normalization and trusted-proxy deployment rules.
-4. Approve success-clearing and tracking-session lifetime/revocation semantics.
-5. Add reviewed PostgreSQL migrations and indexes only after schema authorization.
-6. Implement a dedicated verification service with one atomic persistence boundary.
-7. Add generic controller responses and scoped tracking-session middleware.
-8. Add deterministic time-boundary, concurrency, multi-worker, privacy, and isolation tests.
-9. Verify behavior against the actual deployment topology before enabling public tracking.
+1. Review and approve the exact physical tables, columns, indexes, FK/delete behavior, retention, and cleanup rules in the companion Physical Schema Proposal.
+2. Resolve network-bucket granularity and validate trusted-proxy configuration against the actual hosting topology.
+3. Define the independent network-throttle threshold, window, response semantics, and operational exceptions; keep it separate from the seven-day block.
+4. Select and validate phone-number normalization and the treatment of ambiguous legacy contact values.
+5. Define HMAC secret provisioning, rotation overlap, and emergency rotation procedures.
+6. Define tracking-session lifetime, idle timeout, renewal, logout/revocation triggers, and concurrent-session policy.
+7. Freeze the rolling-window cutoff convention and finalize deterministic time/concurrency/privacy tests.
+8. Obtain separate explicit authorization for PostgreSQL migrations/SQL and application implementation.
+9. Only after authorization, implement the atomic verification service, scoped session middleware, and generic public response; test against the actual deployment topology before enabling tracking.
 
 No implementation step should be marked complete solely because routes or UI render.
 
