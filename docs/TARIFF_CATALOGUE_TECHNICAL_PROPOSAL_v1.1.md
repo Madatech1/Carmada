@@ -1,10 +1,10 @@
 # CARMADA — Typed Tariff Catalogue Technical Proposal
 
 **Document Type:** Technical design proposal  
-**Version:** 1.1  
+**Version:** 1.2  
 **Status:** Proposed — requires Project Owner review; not an approved schema baseline  
 **Date:** 2026-12-27  
-**Authorities:** Business Rules v1.3.3 §§5.1–5.5 and 9.1–9.4; DEC-040; DEC-043; DATABASE.md §9; PHYSICAL_DATABASE_DESIGN.md v1.19
+**Authorities:** Business Rules v1.3.4 §§5.1–5.5 and 9.1–9.4; DEC-040; DEC-043; DATABASE.md §9; PHYSICAL_DATABASE_DESIGN.md v1.20
 
 ---
 

@@ -2,9 +2,9 @@
 
 **Project:** Carmada — Car & Bus Rental Booking and Management System  
 **Context:** Javatekno Internship Project 2026  
-**Document Version:** 1.0  
+**Document Version:** 1.1  
 **Document Status:** Approved Baseline  
-**Business Rules Reference:** `CARMADA_BUSINESS_RULES_MASTER_v1.3.2_FINAL.md`  
+**Business Rules Reference:** `CARMADA_BUSINESS_RULES_MASTER_v1.3.4_FINAL.md`  
 **Technology Stack:** PHP, Laravel, Laravel Blade, Tailwind CSS, JavaScript, PostgreSQL, Git, GitHub
 
 ---
@@ -350,11 +350,17 @@ Dokumen teknis berikutnya harus konsisten dengan Business Rules dan Project Blue
 ## 15. Document Governance
 
 - Dokumen ini menjadi baseline Project Blueprint Carmada setelah disetujui pemilik proyek.
-- Business Rules Master v1.3 FINAL merupakan acuan utama aturan bisnis.
+- Business Rules Master v1.3.4 FINAL merupakan acuan utama aturan bisnis.
 - Jika terdapat konflik, aturan bisnis aktif harus ditinjau sebelum perubahan Blueprint atau dokumen turunan dilakukan.
 - Perubahan keputusan yang telah disetujui harus dicatat dalam Decision Log beserta alasan, dampak, persetujuan, dan versi efektif.
 - Dokumen turunan harus mencerminkan keputusan dan kondisi proyek yang aktual.
 
 ---
+
+## 16. Revision History
+
+| Version | Date | Description |
+|---|---|---|
+| 1.1 | 2026-12-27 | Updated the active Business Rules reference to v1.3.4 after approved DEC-043; project scope and technology stack unchanged. |
 
 **End of Document**
