@@ -368,5 +368,6 @@ This document does not claim that:
 
 | Version | Date | Description |
 |---|---|---|
-| 1.2 | 2026-12-27 | Added candidate secondary prefix-throttle relations and tests aligned to the unapproved recommendation in Security Design Proposal v1.3; no DDL/schema authorization. |\n| 1.1 | 2026-12-27 | Incorporated DEC-046 full canonical client IP identity (/32 IPv4, /128 IPv6) as HMAC input only; resolved primary prefix granularity while retaining trusted-proxy topology, operational, physical-schema, and implementation gates. |
+| 1.2 | 2026-12-27 | Added candidate secondary prefix-throttle relations and tests aligned to the unapproved recommendation in Security Design Proposal v1.3; no DDL/schema authorization. |
+| 1.1 | 2026-12-27 | Incorporated DEC-046 full canonical client IP identity (/32 IPv4, /128 IPv6) as HMAC input only; resolved primary prefix granularity while retaining trusted-proxy topology, operational, physical-schema, and implementation gates. |
 | 1.0 | 2026-12-27 | Initial PostgreSQL physical schema proposal for attempt buckets, HMAC rotation aliases, failure events, booking-scoped tracking sessions, atomic transaction, cleanup, indexes, and tests. |
