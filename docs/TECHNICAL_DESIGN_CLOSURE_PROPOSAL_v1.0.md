@@ -5,7 +5,7 @@
 **Status:** Historical technical proposal — selected resource-lock recommendation incorporated by PR #22; remaining items are unresolved recommendations, not approvals  
 **Date:** 2026-12-27  
 **Baseline:** `feature/physical-database-design-v1-1` at `ab0edb6dc3e3e15f43b3a5cb3a8d3583d97afdfd`  
-**Authorities:** Business Rules v1.3.3, Decision Register v2.3, Physical Database Design v1.15, DEC-036–DEC-043, Technical Design Readiness Audit v1.0
+**Authorities:** Business Rules v1.3.3, Decision Register v2.3, Physical Database Design v1.19, DEC-036–DEC-043, Technical Design Readiness Audit v1.0
 
 ---
 
@@ -291,12 +291,12 @@ This mapping is a recommendation for explicit review against the approved high-r
 1. Complete technical review of the typed tariff component catalogue and package-discriminated Charter mileage representation; do not invent tariff values.
 2. Obtain the Project Owner policy decision on whether Charter extra days add mileage allowance.
 3. Obtain the Project Owner policy decision for public tracking temporary-block duration and reset semantics.
-3. Review exact maintenance action re-authentication mapping without delaying urgent safety restrictions.
-4. Complete the Vehicle bookability/dispatch guard and allowed-combination matrix without inventing statuses.
-5. Complete the physical conflict-case/history schema review for DEC-042.
-6. Verify target PostgreSQL/provider version and `btree_gist` privileges.
-7. Verify application lock paths and execute PostgreSQL concurrency tests against the canonical protocol.
-8. Prepare a migration implementation plan for separate explicit Project Owner approval.
+4. Review exact maintenance action re-authentication mapping without delaying urgent safety restrictions.
+5. Complete the Vehicle bookability/dispatch guard and allowed-combination matrix without inventing statuses.
+6. Complete the physical conflict-case/history schema review for DEC-042.
+7. Verify target PostgreSQL/provider version and `btree_gist` privileges.
+8. Verify application lock paths and execute PostgreSQL concurrency tests against the canonical protocol.
+9. Prepare a migration implementation plan for separate explicit Project Owner approval.
 
 ## 13. Explicit non-claims
 
