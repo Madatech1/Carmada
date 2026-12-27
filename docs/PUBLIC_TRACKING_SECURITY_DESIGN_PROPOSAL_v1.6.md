@@ -441,7 +441,17 @@ On 2026-12-27 the Project Owner approved all five P0 recommendations. This secti
 
 
 
-## Revision history
 
-| Version | Date | Changes |
+
+## 13. Change history
+
+| Version | Date | Change |
 |---|---|---|
+| 1.6 | 2026-12-27 | Approved DEC-049 contracts: exclusive/inclusive rolling window, post-lock clock capture, cross-throttle ordering/atomicity, 30-minute session, HKDF purpose separation/rotation, and E.164 normalization evaluation. |
+| 1.5 | 2026-12-27 | Added traceable case-level security test specification reference; unresolved schema, proxy, HMAC lifecycle, retention, normalization, and session decisions remain gated. |
+| 1.4 | 2026-12-27 | Recorded DEC-047 approval of secondary throttle parameters (IPv4 /24, IPv6 /64, 30 failures/15m, 15m non-extending cooldown), independent HMAC namespace and primary-block isolation; added mandatory shared-network impact validation before production activation. |
+| 1.3 | 2026-12-27 | Added the secondary network-throttle proposal for owner review; parameters were not yet approved. |
+| 1.2 | 2026-12-27 | Incorporated DEC-046: primary composite identity uses full canonical client IP (/32 IPv4, /128 IPv6), HMAC input only with no raw-IP persistence; updated open items and residual IPv6/network-rotation risks. Physical schema and implementation remain gated. |
+| 1.1 | 2026-12-27 | Recorded owner-approved DEC-045 technical directions: composite attempt identity, PostgreSQL ledger, separate network throttle, no success reset, opaque booking-scoped session, trusted-proxy identity, versioned HMAC, and fail-closed persistence. Added candidate logical relations; physical schema and implementation remain gated. |
+| 1.0 | 2026-12-27 | Initial pre-implementation proposal covering threat model, composite lockout identity, exact rolling-window semantics, PostgreSQL atomic-ledger recommendation, privacy boundaries, tracking session, operational controls, tests, and open owner decisions. |
+
