@@ -4,7 +4,7 @@
 **Version:** 1.3  
 **Status:** Owner-approved technical direction; detailed physical schema and implementation remain subject to separate review/authorization  
 **Date:** 2026-12-27  
-**Baseline:** `feature/physical-database-design-v1-1` after merged PR #31; DEC-046 documentation update on this branch  
+**Baseline:** `feature/physical-database-design-v1-1` after merged PR #34 (secondary-throttle proposal); DEC-044–DEC-046 remain the decision authorities  
 **Authorities:** Business Rules v1.3.5, Decision Register v2.7 (DEC-044–DEC-046), Technical Design Readiness Audit v1.5, Physical Database Design v1.22 §6, Laravel configuration currently in repository
 
 ---
@@ -80,14 +80,14 @@ A composite identity reduces both risks, but it does not eliminate them:
 - A broad network prefix can increase collateral lockout.
 - Trusting arbitrary forwarded-IP headers lets clients forge the network identity.
 
-Therefore, the seven-day lockout must not be interpreted as a global booking-level ban until its scope is explicitly approved.
+The approved seven-day block scope is the composite identity defined by DEC-045/DEC-046: normalized booking-code input plus the full canonical trusted client IP (/32 IPv4, /128 IPv6). It is not a booking-code-only, IP-only, or global booking-level ban.
 
 ### 3.2 Recommended separation of controls
 
-**Primary seven-day verification block (proposed):**
-- Scope the block to a composite, privacy-preserving attempt identity derived from the normalized booking-code input and a trusted client/network bucket.
+**Primary seven-day verification block (approved policy and technical direction; DEC-044–DEC-046):**
+- Scope the block to a composite, privacy-preserving identity derived from normalized booking-code input and the full canonical client IP obtained through explicitly trusted proxy configuration (/32 IPv4, /128 IPv6).
 - Do not key the seven-day block on booking code alone.
-- Do not key the seven-day block on IP/network alone.
+- Do not key the seven-day block on IP/network alone; raw IP is HMAC input only and must never be persisted or logged.
 - Do not expose the identity or lockout reason to the customer.
 
 **Secondary abuse control (proposed, policy/configuration still required):**
