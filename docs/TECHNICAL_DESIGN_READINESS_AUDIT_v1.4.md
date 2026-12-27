@@ -220,7 +220,9 @@ The customer enters booking code plus WhatsApp verification. Maximum five failed
 - Five failures within a rolling fifteen-minute window trigger a seven-day block measured from block creation.
 - The block becomes inactive automatically at the exact expiry boundary; attempts before expiry do not extend its expiry.
 - Parallel failures cannot exceed the limit due to race conditions.
-- Rate-limit state works across multiple application workers/instances.\n- IPv4 canonicalization maps to one `/32` identity and IPv6 canonicalization maps to one `/128` identity; no broader prefix is used for the seven-day block.\n- Spoofed/untrusted forwarding headers cannot change the derived client identity; configured trusted proxy chains are tested.
+- Rate-limit state works across multiple application workers/instances.
+- IPv4 canonicalization maps to one `/32` identity and IPv6 canonicalization maps to one `/128` identity; no broader prefix is used for the seven-day block.
+- Spoofed/untrusted forwarding headers cannot change the derived client identity; configured trusted proxy chains are tested.
 - Expired block/window resets only according to policy.
 - Successful tracking session is booking-scoped and expires.
 - A tracking session for Booking A cannot access Booking B.
