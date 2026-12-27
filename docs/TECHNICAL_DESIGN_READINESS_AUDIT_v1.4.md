@@ -1,11 +1,11 @@
-# CARMADA — Technical Design Readiness Audit v1.3
+# CARMADA — Technical Design Readiness Audit v1.4
 
 **Document Type:** Pre-implementation technical design audit  
-**Version:** 1.3  
-**Status:** Updated technical design proposal — DEC-045 technical directions approved; physical schema and implementation authorization still required  
+**Version:** 1.4  
+**Status:** Updated technical design proposal — DEC-045–DEC-046 technical directions approved; physical schema and implementation authorization still required  
 **Date:** 2026-12-27  
 **Baseline:** `feature/physical-database-design-v1-1` after merged PR #29  
-**Authorities:** Business Rules v1.3.5, Decision Register v2.6, DATABASE v1.6, ERD v1.4, Physical Database Design v1.20, DEC-036–DEC-045, Public Tracking Security Design Proposal v1.1, Public Tracking Physical Schema Proposal v1.0
+**Authorities:** Business Rules v1.3.5, Decision Register v2.7, DATABASE v1.6, ERD v1.4, Physical Database Design v1.22, DEC-036–DEC-046, Public Tracking Security Design Proposal v1.2, Public Tracking Physical Schema Proposal v1.1
 
 ---
 
@@ -196,15 +196,15 @@ This protocol is a proposed refinement and must be reviewed against every existi
 
 The customer enters booking code plus WhatsApp verification. Maximum five failed attempts within a rolling fifteen-minute window, followed by a seven-day (168-hour) block from the time the block is imposed. The block expires automatically, and attempts during an active block do not extend or reset it. Errors are generic and must not disclose whether booking code or WhatsApp value was incorrect. No OTP, SMS, or WhatsApp API is part of MVP.
 
-### 6.2 Owner-approved technical direction (DEC-045) and proposed backend design (no new customer-facing step)
+### 6.2 Owner-approved technical direction (DEC-045–DEC-046) and proposed backend design (no new customer-facing step)
 
 - Normalize the submitted WhatsApp number using one canonical Indonesian/international format before comparison.
 - Resolve the booking code without revealing whether it exists. Do not return distinct responses for unknown code, mismatched number, blocked attempts, or expired/nonexistent records.
 - Compare the submitted number to the booking's immutable contact snapshot using a constant-time comparison where a keyed digest is used.
 - Prefer a keyed HMAC digest for the verification comparison, with the secret held outside the database/repository; retain the original contact snapshot only for legitimate booking operations. Key rotation must support versioned digests.
-- Use the DEC-045 approved composite attempt identity: keyed digest of normalized booking-code input plus a privacy-preserving client/network bucket derived only through trusted proxy configuration. Do not key the seven-day block by booking code alone or network alone. Do not persist raw IP or WhatsApp values.
+- Use the DEC-045–DEC-046 approved composite attempt identity: keyed digest of normalized booking-code input plus the exact canonical client address, represented as IPv4 `/32` or IPv6 `/128`, derived only through explicitly trusted proxy configuration. Use the raw address transiently only to derive the keyed digest; do not persist or log raw IP or WhatsApp values. Do not key the seven-day block by booking code alone or network alone. No broader prefix aggregation, geolocation, or user-agent/device fingerprint is approved.
 - PostgreSQL is the preferred persistence direction for an exact rolling-window attempt ledger and atomic enforcement. Exact physical schema remains subject to separate review.
-- A separate network-level abuse throttle is an approved direction to mitigate bucket rotation, but its thresholds and response behavior remain TBD. It must not silently impose or extend the seven-day block.
+- A separate network-level abuse throttle is an approved direction to mitigate address rotation across multiple exact-address buckets, but its thresholds and response behavior remain TBD. It must not silently impose or extend the seven-day block.
 - Successful verification does not clear failure events or reset a block. Successful tracking access uses an opaque random server-side session, digest-only persistence, one-booking binding, and server-side expiry/revocation; exact lifetime remains TBD.
 - Use a dedicated versioned HMAC secret outside source control/database rows, preserve active blocks during key rotation, and fail closed if authoritative persistence is unavailable.
 - Make increment/check/block atomic so parallel requests cannot exceed the five-failure policy. Expire the rolling failure window after fifteen minutes. When the threshold is reached, persist/enforce a seven-day (168-hour) block from block creation; active-block attempts must not extend it. Expiry must be evaluated consistently across all application workers/instances.
@@ -221,6 +221,8 @@ The customer enters booking code plus WhatsApp verification. Maximum five failed
 - The block becomes inactive automatically at the exact expiry boundary; attempts before expiry do not extend its expiry.
 - Parallel failures cannot exceed the limit due to race conditions.
 - Rate-limit state works across multiple application workers/instances.
+- IPv4 canonicalization maps to one `/32` identity and IPv6 canonicalization maps to one `/128` identity; no broader prefix is used for the seven-day block.
+- Spoofed/untrusted forwarding headers cannot change the derived client identity; configured trusted proxy chains are tested.
 - Expired block/window resets only according to policy.
 - Successful tracking session is booking-scoped and expires.
 - A tracking session for Booking A cannot access Booking B.
@@ -416,6 +418,7 @@ At this revision:
 
 | Version | Date | Description |
 |---|---|---|
+| 1.4 | 2026-12-27 | Updated against Decision Register v2.7 and DEC-045–DEC-046; records exact client-address bucket semantics (IPv4 /32, IPv6 /128), transient-only raw-IP use for HMAC derivation, and separate unresolved network-throttle controls. |
 | 1.3 | 2026-12-27 | Updated against Decision Register v2.6 and DEC-045; records owner-approved composite identity, PostgreSQL-ledger direction, separate network throttle, no success reset, opaque booking-scoped session, trusted-proxy identity, versioned HMAC, and fail-closed direction. Exact physical schema and implementation remain gated. |
 | 1.2 | 2026-12-27 | Updated against Business Rules v1.3.5 and Decision Register v2.5; incorporated approved DEC-044 seven-day public-tracking block duration and exact expiry semantics while retaining technical storage/implementation as open design work. |
 | 1.1 | 2026-12-27 | Rebased on Business Rules v1.3.4, Decision Register v2.4, DATABASE v1.6, ERD v1.4, and Physical Database Design v1.20; added candidate DEC-042 conflict-case/resolution-attempt mapping and operation-specific Vehicle guards without adding business statuses or authorizing implementation. |

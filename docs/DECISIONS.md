@@ -3,7 +3,7 @@
 **Project:** Car & Bus Rental Booking and Management System  
 **Project Context:** Javatekno Internship Project 2026  
 **Document Type:** Architecture and Business Decision Register  
-**Version:** 2.6  
+**Version:** 2.7  
 **Status:** Final Baseline  
 **Effective Date:** 2026-12-27  
 **Primary Reference:** `CARMADA_BUSINESS_RULES_MASTER_v1.3.5_FINAL.md`  
@@ -1235,6 +1235,41 @@ Elapsed 24-hour blocks provide deterministic billing boundaries independent of c
 
 ---
 ---
+#### DEC-046 — Public Tracking Exact Client Network Identity
+
+- **Category:** Security / Privacy / Architecture
+- **Status:** Approved — Project Owner confirmation received 2026-12-27
+- **Date:** 2026-12-27
+- **Owner:** Project Owner
+
+**Context:**
+
+DEC-045 approved a composite public-tracking attempt identity using a normalized booking-code digest and a privacy-preserving client/network bucket, while leaving the network prefix granularity unresolved. A coarse shared prefix could create collateral blocks for unrelated customers. The Project Owner accepted the recommendation to use one canonical client address as the network component and address network rotation through a separate throttle.
+
+**Approved decision (Project Owner confirmed 2026-12-27):**
+
+1. The network component of the DEC-045 composite seven-day attempt identity uses the exact canonical client address: IPv4 as a single-address `/32` bucket and IPv6 as a single-address `/128` bucket.
+2. The address must be derived from the request peer and forwarding chain only through explicitly configured trusted proxies. Untrusted forwarded headers must never override the client address.
+3. The canonical address is used only transiently to derive the dedicated versioned HMAC identity digest. Raw IP addresses must not be persisted in the attempt ledger, application/security logs, analytics, or tracking records.
+4. The exact-address bucket is not a substitute for a network-level abuse control. A separate secondary network throttle remains a distinct design requirement to mitigate address rotation and abuse across multiple addresses. It must not create, silently impose, or extend the DEC-044 seven-day booking-verification block.
+5. No arbitrary IPv4/IPv6 prefix aggregation, geolocation, user-agent fingerprint, or other device fingerprint may be introduced as a substitute without a later explicit decision.
+6. The exact trusted proxy list, proxy-chain parsing configuration, secondary throttle thresholds/window/response, and deployment-specific validation remain unresolved and must be reviewed before implementation.
+
+**Rationale:**
+
+A single-address bucket minimizes collateral blocking among customers sharing a NAT, carrier-grade NAT, office, school, or public Wi-Fi network. Address rotation is handled as a separate abuse-control concern rather than broadening the seven-day customer verification block. This preserves DEC-045's composite identity and keeps raw network identifiers out of persistent records.
+
+**Impact:**
+
+- Update the Public Tracking Security Design Proposal and Physical Schema Proposal to define IPv4 /32 and IPv6 /128 exact-address canonicalization.
+- Update the readiness audit and Physical Database Design references.
+- The secondary network throttle remains unresolved and must not mutate the DEC-044 block state.
+- This decision does not authorize migrations, SQL, extension installation, application code, production deployment, or local database operations.
+
+**Related Decisions:** DEC-044, DEC-045.
+
+---
+
 #### DEC-045 — Public Tracking Verification Technical Direction
 
 - **Category:** Security / Privacy / Database / Architecture
@@ -1282,9 +1317,9 @@ The selected direction balances brute-force resistance, avoidance of booking-cod
 
 **Affected Documents:**
 
-- `PUBLIC_TRACKING_SECURITY_DESIGN_PROPOSAL_v1.1.md` (or its versioned canonical path)
-- `TECHNICAL_DESIGN_READINESS_AUDIT_v1.3.md`
-- `PUBLIC_TRACKING_PHYSICAL_SCHEMA_PROPOSAL_v1.0.md` (proposed physical design; implementation remains gated).
+- `PUBLIC_TRACKING_SECURITY_DESIGN_PROPOSAL_v1.2.md` (or its versioned canonical path)
+- `TECHNICAL_DESIGN_READINESS_AUDIT_v1.4.md`
+- `PUBLIC_TRACKING_PHYSICAL_SCHEMA_PROPOSAL_v1.1.md` (proposed physical design; implementation remains gated).
 - Future implementation documents, after separate authorization.
 
 **Related Decisions:** DEC-008, DEC-031, DEC-032, DEC-033, DEC-044.
@@ -1461,6 +1496,7 @@ No document in this register independently authorizes database migrations, produ
 
 | Version | Date | Description |
 |---|---|---|
+| 2.7 | 2026-12-27 | Approved DEC-046: exact client-address identity bucket using IPv4 /32 and IPv6 /128, trusted-proxy-only derivation, transient raw-IP handling, and separate secondary network throttle; raw IP persistence prohibited. |
 | 2.6 | 2026-12-27 | Approved DEC-045: composite privacy-preserving tracking attempt identity, PostgreSQL ledger direction, separate network throttle direction, no success-based reset, opaque booking-scoped tracking session, trusted-proxy identity, versioned HMAC, and fail-closed persistence direction. Technical schema and implementation remain separately gated. |
 | 2.5 | 2026-12-27 | Approved DEC-044: public tracking is blocked for seven days after five failed attempts within a rolling fifteen-minute window; block expiry is automatic and attempts during the block do not extend it. Updated the active Business Rules authority to v1.3.5. |
 | 2.3 | 2026-12-27 | Approved DEC-043: Charter additional days use elapsed 24-hour blocks; exact boundaries do not add a day and any positive remainder is rounded up. Extra-day mileage allowance and maximum duration remain unresolved. |
