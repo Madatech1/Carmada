@@ -47,7 +47,7 @@ An event exactly 15 minutes old is outside the current window. An event even sli
 - Use PostgreSQL as the authoritative clock for enforcement.
 - Acquire all required bucket locks in the reviewed deterministic order before capturing the decision timestamp.
 - Capture one database timestamp after lock acquisition and use that same timestamp for all checks and writes in that transaction.
-- The implementation review must select a PostgreSQL clock function with semantics appropriate to the transaction/lock sequence; do not rely on an application-server clock.
+- Use PostgreSQL `clock_timestamp()` after all required bucket locks are acquired, capture that value once, and do not rely on an application-server clock. This avoids using a transaction-start timestamp that may predate lock waiting.
 - Persist event timestamps from the authoritative database clock.
 - Use the same convention in primary and secondary SQL predicates, implementation, and tests.
 
@@ -187,9 +187,9 @@ Use an explicit versioned domain label and unambiguous length-prefixed component
 
 ### Planned key rotation
 
-- Each digest alias is keyed by `(key_version, digest)` and points to the same logical bucket/session identity as applicable.
-- During planned rotation, compute lookup candidates for the current and previous active key versions; if an old alias is found, attach the new-version alias to the same bucket within the transaction.
-- Keep the previous key available long enough to preserve every possible active primary 168-hour block and secondary 15-minute cooldown created before cutover. A proposed minimum overlap is 168 hours from cutover, plus an operational safety margin; exact retirement requires evidence that no active state depends on the old version.
+- Each primary/secondary identity digest alias is keyed by `(key_version, digest)` and points to the same logical attempt bucket.
+- Use a staged planned rotation: the new key is write-active; the previous key is read-only during the overlap. For each request, derive the new digest and any still-supported old digest. If the old alias is found, attach the new-version alias to that same bucket in the transaction. New buckets receive only the new-version alias.
+- Keep the old key available for lookup for at least 168 hours after cutover, plus an operational safety margin. This covers any primary block that could have been imposed immediately before cutover; the secondary cooldown is shorter. Retire only after the overlap has elapsed and evidence confirms no active state depends on the old key.
 - Do not delete or recreate active buckets merely because a key version changes.
 - Emergency compromise handling requires a separate incident runbook; never silently disable active protections or claim ordinary overlap is sufficient after compromise.
 
@@ -197,7 +197,7 @@ This is a design recommendation, not secret provisioning authorization. Exact en
 
 ## 7. WhatsApp normalization — dependency candidate
 
-Evaluate `giggsey/libphonenumber-for-php` as the maintained PHP implementation candidate.
+Evaluate `giggsey/libphonenumber-for-php` as a PHP implementation candidate; verify its current maintenance status and compatibility before adoption.
 
 Recommended behavior:
 
