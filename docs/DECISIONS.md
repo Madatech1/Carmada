@@ -3,7 +3,7 @@
 **Project:** Car & Bus Rental Booking and Management System  
 **Project Context:** Javatekno Internship Project 2026  
 **Document Type:** Architecture and Business Decision Register  
-**Version:** 2.5  
+**Version:** 2.6  
 **Status:** Final Baseline  
 **Effective Date:** 2026-12-27  
 **Primary Reference:** `CARMADA_BUSINESS_RULES_MASTER_v1.3.5_FINAL.md`  
@@ -1235,6 +1235,61 @@ Elapsed 24-hour blocks provide deterministic billing boundaries independent of c
 
 ---
 ---
+#### DEC-045 — Public Tracking Verification Technical Direction
+
+- **Category:** Security / Privacy / Database / Architecture
+- **Status:** Approved — Project Owner confirmation received 2026-12-27
+- **Date:** 2026-12-27
+- **Owner:** Project Owner
+
+**Context:**
+
+DEC-044 defines the customer-facing public-tracking lockout policy but intentionally leaves its technical enforcement mechanism open. The project requires exact rolling-window behavior, protection against concurrent requests, shared state across application workers, and privacy-preserving rate-limit identity. A naive booking-code-only lockout creates a denial-of-service risk against a legitimate customer; a network-only lockout creates collateral blocking for unrelated customers sharing a network.
+
+**Approved technical direction (Project Owner confirmed 2026-12-27):**
+
+1. The seven-day verification block uses a composite attempt identity derived from a normalized booking-code digest and a privacy-preserving client/network bucket obtained only through trusted proxy configuration. It must not be keyed by booking code alone or network identity alone.
+2. A separate network-level abuse throttle is an approved design direction to mitigate bucket rotation. It must remain separate from, and must not silently create or extend, the DEC-044 seven-day verification block. Its threshold and customer-facing behavior remain TBD and require a separate review before implementation.
+3. PostgreSQL is the preferred primary persistence direction for an exact rolling-window attempt ledger and atomic enforcement. This is an architecture direction, not approval of exact physical schema, migrations, SQL, or database changes.
+4. Successful verification does not clear prior failure events or reset a block unless a later explicit decision changes this behavior.
+5. Successful verification issues an opaque, cryptographically random, server-side tracking session bound to exactly one booking. Only a token digest is persisted; expiry and revocation are enforced server-side. Session lifetime, idle timeout, renewal, and revocation details remain TBD.
+6. Client/network identity must be derived only from explicitly trusted proxy configuration. Raw IP addresses must not be persisted in the attempt ledger; the canonical network identity is keyed/digested. Prefix granularity remains TBD pending deployment topology and shared-network impact review.
+7. Attempt identity uses a dedicated, versioned HMAC key kept outside source control and database rows. Key rotation must preserve active seven-day blocks during the overlap period.
+8. The implementation must fail closed if the authoritative persistence mechanism is unavailable; it must not bypass verification throttling.
+9. No raw booking codes, WhatsApp values, client IP addresses, verification credentials, or tracking tokens may be written to logs, analytics, or rate-limit records.
+
+**Explicitly unresolved:**
+
+- Exact network bucket granularity and trusted proxy deployment configuration.
+- Secondary network-throttle threshold, window, response semantics, and operational exceptions.
+- Phone-number normalization implementation and handling of ambiguous legacy values.
+- Physical table/column/index/retention design and cleanup cadence.
+- HMAC key rotation overlap procedure and secret provisioning.
+- Tracking-session lifetime, idle timeout, renewal, logout/revocation behavior.
+- Exact rolling-window cutoff convention to be fixed consistently in implementation tests.
+
+**Rationale:**
+
+The selected direction balances brute-force resistance, avoidance of booking-code-only denial of service, and reduced collateral lockout on shared networks. PostgreSQL provides the project's existing shared transactional persistence layer, while a dedicated event ledger can represent an exact rolling window more accurately than a generic TTL counter. Keeping unresolved deployment and lifecycle values explicit avoids inventing production behavior.
+
+**Impact:**
+
+- Public tracking security design must be updated to v1.1 and identify these directions as owner-approved.
+- The physical ledger and session schema remain proposals until separately reviewed and authorized.
+- Implementation requires a serialized transaction boundary, row-level locking, server-authoritative timestamps, and tests for concurrency, exact time boundaries, worker sharing, privacy, and booking isolation.
+- No business policy change is made to DEC-044; its five-failure/15-minute and seven-day block remain authoritative.
+- This decision does not authorize migrations, SQL, extension installation, code changes, production deployment, or local database operations.
+
+**Affected Documents:**
+
+- `PUBLIC_TRACKING_SECURITY_DESIGN_PROPOSAL_v1.1.md` (or its versioned canonical path)
+- `TECHNICAL_DESIGN_READINESS_AUDIT_v1.3.md`
+- Future physical database design and implementation documents, after review.
+
+**Related Decisions:** DEC-008, DEC-031, DEC-032, DEC-033, DEC-044.
+
+---
+
 #### DEC-044 — Public Booking Tracking Temporary Block Duration
 
 - **Category:** Security / Privacy
@@ -1405,6 +1460,7 @@ No document in this register independently authorizes database migrations, produ
 
 | Version | Date | Description |
 |---|---|---|
+| 2.6 | 2026-12-27 | Approved DEC-045: composite privacy-preserving tracking attempt identity, PostgreSQL ledger direction, separate network throttle direction, no success-based reset, opaque booking-scoped tracking session, trusted-proxy identity, versioned HMAC, and fail-closed persistence direction. Technical schema and implementation remain separately gated. |
 | 2.5 | 2026-12-27 | Approved DEC-044: public tracking is blocked for seven days after five failed attempts within a rolling fifteen-minute window; block expiry is automatic and attempts during the block do not extend it. Updated the active Business Rules authority to v1.3.5. |
 | 2.3 | 2026-12-27 | Approved DEC-043: Charter additional days use elapsed 24-hour blocks; exact boundaries do not add a day and any positive remainder is rounded up. Extra-day mileage allowance and maximum duration remain unresolved. |
 | 2.2 | 2026-12-27 | Approved DEC-042 after Project Owner confirmation: safety-first Vehicle maintenance conflict resolution, preservation of existing holds/bookings including pre-confirmation states, explicit Admin resolution, atomic replacement, service-specific customer remedy, and audit requirements. Physical state/audit design and implementation authorization remain separate. |
