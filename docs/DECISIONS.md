@@ -3,10 +3,10 @@
 **Project:** Car & Bus Rental Booking and Management System  
 **Project Context:** Javatekno Internship Project 2026  
 **Document Type:** Architecture and Business Decision Register  
-**Version:** 2.3  
+**Version:** 2.4  
 **Status:** Final Baseline  
 **Effective Date:** 2026-12-27  
-**Primary Reference:** `CARMADA_BUSINESS_RULES_MASTER_v1.3.3_FINAL.md`  
+**Primary Reference:** `CARMADA_BUSINESS_RULES_MASTER_v1.3.4_FINAL.md`  
 **Related Documents:** `PRD.md`, `REQUIREMENTS.md`, `ARCHITECTURE.md`, `DATABASE.md`, `BUSINESS-FLOW.md`
 
 ---
@@ -1369,6 +1369,7 @@ No document in this register independently authorizes database migrations, produ
 
 | Version | Date | Description |
 |---|---|---|
+| 2.4 | 2026-12-27 | Synchronized the active Business Rules authority to v1.3.4, incorporating the already-approved DEC-043 billing rule without changing any decision. |
 | 2.3 | 2026-12-27 | Approved DEC-043: Charter additional days use elapsed 24-hour blocks; exact boundaries do not add a day and any positive remainder is rounded up. Extra-day mileage allowance and maximum duration remain unresolved. |
 | 2.2 | 2026-12-27 | Approved DEC-042 after Project Owner confirmation: safety-first Vehicle maintenance conflict resolution, preservation of existing holds/bookings including pre-confirmation states, explicit Admin resolution, atomic replacement, service-specific customer remedy, and audit requirements. Physical state/audit design and implementation authorization remain separate. |
 | 2.0 | 2026-12-27 | Amended DEC-039 after Project Owner confirmation: Vehicle and Driver buffers are each 120 minutes, applied before and after service intervals; prior configuration and conflict semantics retained. |
