@@ -5,7 +5,7 @@
 **Status:** Updated technical design proposal — DEC-045 technical directions approved; physical schema and implementation authorization still required  
 **Date:** 2026-12-27  
 **Baseline:** `feature/physical-database-design-v1-1` after merged PR #29  
-**Authorities:** Business Rules v1.3.5, Decision Register v2.6, DATABASE v1.6, ERD v1.4, Physical Database Design v1.20, DEC-036–DEC-045, Public Tracking Security Design Proposal v1.1
+**Authorities:** Business Rules v1.3.5, Decision Register v2.6, DATABASE v1.6, ERD v1.4, Physical Database Design v1.20, DEC-036–DEC-045, Public Tracking Security Design Proposal v1.1, Public Tracking Physical Schema Proposal v1.0
 
 ---
 
@@ -420,15 +420,3 @@ At this revision:
 | 1.2 | 2026-12-27 | Updated against Business Rules v1.3.5 and Decision Register v2.5; incorporated approved DEC-044 seven-day public-tracking block duration and exact expiry semantics while retaining technical storage/implementation as open design work. |
 | 1.1 | 2026-12-27 | Rebased on Business Rules v1.3.4, Decision Register v2.4, DATABASE v1.6, ERD v1.4, and Physical Database Design v1.20; added candidate DEC-042 conflict-case/resolution-attempt mapping and operation-specific Vehicle guards without adding business statuses or authorizing implementation. |
 | 1.0 | 2026-12-27 | Original pre-implementation audit against the earlier v1.3.3/v1.15 baseline. |
-
-## 13. Explicit non-claims
-
-At this revision:
-- No Laravel migration has been created or run.
-- No SQL DDL has been executed.
-- No PostgreSQL extension has been installed.
-- No application code or tests have been implemented/run.
-- DEC-044 remains the approved customer-facing lockout policy; DEC-045 approves technical direction only.
-- No exact physical schema, migration, SQL, application code, or test implementation has been authorized or completed.
-- No existing booking, price, payment, or resource policy has been changed.
-- The physical-schema proposal and operational parameters require separate review before implementation.
