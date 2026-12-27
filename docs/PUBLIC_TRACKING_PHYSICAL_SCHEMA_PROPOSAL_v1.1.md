@@ -5,7 +5,7 @@
 **Status:** Proposed — DEC-045 directions approved; exact schema and implementation authorization required  
 **Date:** 2026-12-27  
 **Baseline:** `feature/physical-database-design-v1-1` after merged PR #29  
-**Authorities:** Business Rules v1.3.5, Decision Register v2.7 (DEC-044–DEC-046), Physical Database Design v1.21, Public Tracking Security Design Proposal v1.2
+**Authorities:** Business Rules v1.3.5, Decision Register v2.7 (DEC-044–DEC-046), Physical Database Design v1.22, Public Tracking Security Design Proposal v1.2
 
 ---
 
@@ -274,6 +274,15 @@ Before this proposal can become the canonical physical design, verify:
 - Block expires at `now >= blocked_until`.
 - Requests during block do not append failures or extend expiry.
 - Successful verification does not clear failure events or reset block.
+
+### Canonical network identity (DEC-046)
+- Equivalent textual IPv4 representations canonicalize to the same full-address identity.
+- IPv4 addresses are treated as /32 identities; no broader IPv4 subnet aggregation occurs.
+- IPv6 addresses are canonicalized consistently and treated as /128 identities; no broader IPv6 subnet aggregation occurs.
+- Distinct full IP addresses produce distinct network-identity inputs, subject to the composite booking-code digest.
+- Raw IP addresses are absent from persisted rows, logs, analytics, and exception context.
+- Forwarded headers supplied by an untrusted peer cannot alter the canonical address selected from the trusted proxy chain.
+- IPv6 privacy-address changes may produce a new primary identity; secondary network-throttle behavior remains separately gated.
 
 ### Concurrency and rotation
 - Parallel failures for one bucket cannot bypass the fifth-failure threshold.
