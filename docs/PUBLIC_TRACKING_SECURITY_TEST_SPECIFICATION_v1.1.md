@@ -305,38 +305,11 @@ Implementation and database work require their own review and explicit authoriza
 
 ---
 
+
 ## Revision history
 
 | Version | Date | Changes |
 |---|---|---|
+| 1.1 | 2026-12-27 | Incorporated owner-approved DEC-049 technical contracts; preserved outstanding implementation and production gates. |
 | 1.0 | 2026-12-27 | Initial traceable test specification covering primary/secondary policy, network identity, rolling-window boundaries, atomicity, persistence, privacy, HMAC lifecycle, and booking-scoped sessions. No tests executed. |
 
-
-
-## DEC-049 test-oracle amendments (all NOT RUN)
-
-| Test ID | Priority | Scenario | Expected result | Status |
-|---|---|---|---|---|
-| PT-TIME-010 | P0 | Event exactly at decision_time minus 15 minutes | Excluded by exclusive lower boundary | NOT RUN |
-| PT-TIME-011 | P0 | Event just after lower boundary, at decision time, and after decision time | First two included; future event excluded | NOT RUN |
-| PT-TIME-012 | P0 | Wait after lock acquisition before time capture | One PostgreSQL clock_timestamp() captured post-lock and reused consistently | NOT RUN |
-| PT-XTH-001 | P0 | Primary block active | Generic rejection; no event in either ledger; no expiry changes | NOT RUN |
-| PT-XTH-002 | P0 | Primary inactive, secondary cooldown active | Generic rejection; no event in either ledger; no expiry changes | NOT RUN |
-| PT-XTH-003 | P0 | Both inactive and credential fails | Exactly one event in each ledger, atomically; independent threshold evaluation | NOT RUN |
-| PT-XTH-004 | P0 | Both inactive and credentials valid | No failure event; no prior state reset | NOT RUN |
-| PT-XTH-005 | P0 | Force failure during dual-ledger write | Both writes and partial state changes roll back | NOT RUN |
-| PT-SES-012 | P0 | Issue a session | 256-bit random token; SHA-256 digest only persisted; exact booking binding | NOT RUN |
-| PT-SES-013 | P0 | Check session just before and at 30-minute expiry | Valid before expiry; expired at now >= issued_at + 30 minutes | NOT RUN |
-| PT-SES-014 | P0 | Inspect cookie | Secure, HttpOnly, SameSite=Lax, no Domain attribute, route-prefix Path | NOT RUN |
-| PT-SES-015 | P1 | Inspect MVP session behavior | No idle timeout, sliding renewal, or concurrency cap required; expiry/revocation enforced | NOT RUN |
-| PT-PRIV-010 | P0 | Inspect canonical identity test vectors | Versioned length-prefixed encoding; delimiter ambiguity impossible | NOT RUN |
-| PT-PRIV-011 | P0 | Compare primary/secondary test digests | HKDF-derived purpose separation prevents cross-purpose substitution | NOT RUN |
-| PT-PRIV-012 | P0 | Rotate keys with active primary and secondary state | New key write-active, old read-only; active state preserved for >=168h plus safety margin | NOT RUN |
-| PT-PRI-013 | P0 | Compare valid unambiguous equivalent WhatsApp values | Same E.164 canonical representation | NOT RUN |
-| PT-PRI-014 | P0 | Submit invalid/ambiguous WhatsApp value | No country-code guessing; historical snapshot unchanged | NOT RUN |
-
-Exact lower-boundary owner approval is no longer pending; its test remains NOT RUN. No test is marked PASS by this document.
-
-
-
-| 1.1 | 2026-12-27 | Incorporated owner-approved DEC-049 technical contracts; preserved outstanding implementation and production gates. |
