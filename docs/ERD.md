@@ -8,7 +8,7 @@
 **Effective Date:** 2026-12-27  
 **Database Engine:** PostgreSQL  
 **Primary Database Reference:** `DATABASE.md`  
-**Business Rules Reference:** `CARMADA_BUSINESS_RULES_MASTER_v1.3.1_FINAL.md`  
+**Business Rules Reference:** `CARMADA_BUSINESS_RULES_MASTER_v1.3.2_FINAL.md`  
 **Decision Register:** `DECISIONS.md`  
 **Next Design Stage:** Physical Database Design
 
@@ -31,7 +31,7 @@ The ERD translates the conceptual database baseline into an entity-and-relations
 - Operational history and audit records.
 - Database integrity rules that must be preserved in physical design.
 
-`DATABASE.md` remains the conceptual database baseline and `CARMADA_BUSINESS_RULES_MASTER_v1.3_FINAL.md` remains the authoritative business-rule reference. This ERD does not change approved business policies or fill in any business values marked TBD.
+`DATABASE.md` remains the conceptual database baseline and `CARMADA_BUSINESS_RULES_MASTER_v1.3.2_FINAL.md` remains the authoritative business-rule reference. This ERD does not change approved business policies or fill in any business values marked TBD.
 
 **Finalization boundary:** the logical entity model and the representation choices identified in this document are finalized. Exact PostgreSQL data types, column nullability, indexes, exclusion constraints, generated/range expressions, migrations, transaction code, and test implementation belong to the Physical Database Design and implementation stages.
 
@@ -230,7 +230,7 @@ erDiagram
 
 Each Regular Bus passenger has one unique, unpredictable, one-time check-in token. Check-in records the state, timestamp, and Admin actor. A token must not be reusable.
 
-The business rule for check-in opening time and no-show handling remains governed by Business Rules v1.3.1.
+The business rule for check-in opening time and no-show handling remains governed by Business Rules v1.3.2.
 
 ## 6. ERD — Fleet, Routes, and Scheduled Bus Inventory
 
@@ -875,7 +875,7 @@ erDiagram
 - `booking_documents` associates the relevant document/version with a booking.
 - Self-Drive identity and active SIM A verification are separate from payment verification.
 - Vehicle handover is blocked until required documents are approved and the booking is fully paid.
-- Upload types and size follow Business Rules v1.3.1: JPG/JPEG/PNG/PDF, maximum 5 MB per file.
+- Upload types and size follow Business Rules v1.3.2: JPG/JPEG/PNG/PDF, maximum 5 MB per file.
 - Physical paths, filenames, and storage references must not be exposed through public booking tracking.
 - Retention periods remain TBD and subject to legal validation.
 
@@ -1186,19 +1186,19 @@ No developer or AI agent may invent an unresolved policy value. A change to appr
 
 | ERD area | Primary source |
 |---|---|
-| Four services and one-service-per-booking rule | `DATABASE.md` §1–3; Business Rules v1.3.1 §2 |
-| Guest customer and Admin identity | `DATABASE.md` §1–3; Business Rules v1.3.1 §3–4 |
-| Vehicle/Driver/facility/seat model | `DATABASE.md` §4; Business Rules v1.3.1 §12 |
-| Central resource reservations | `DATABASE.md` §5; Business Rules v1.3.1 §12 and §15 |
-| Regular Bus seat claims and reschedule | `DATABASE.md` §6; Business Rules v1.3.1 §8 |
-| Rental intervals, inspection, and readiness | `DATABASE.md` §7–8; Business Rules v1.3.1 §10–12 |
-| Tariffs, snapshots, payments, allocations, refunds | `DATABASE.md` §9; Business Rules v1.3.1 §5–7 |
-| Customer documents and verification | `DATABASE.md` §10; Business Rules v1.3.1 §11 and §16 |
-| Booking code and tracking | `DATABASE.md` §11; Business Rules v1.3.1 §3 |
-| Status dimensions and lifecycle boundaries | `DATABASE.md` §12; Business Rules v1.3.1 §14 |
-| Audit, history, notification attempts | `DATABASE.md` §13; Business Rules v1.3.1 §13–16 |
-| Constraints, transactions, concurrency, idempotency | `DATABASE.md` §14–16; Business Rules v1.3.1 §15 |
-| Pending business values | `DATABASE.md` §17; Business Rules v1.3.1 §17 and §24 |
+| Four services and one-service-per-booking rule | `DATABASE.md` §1–3; Business Rules v1.3.2 §2 |
+| Guest customer and Admin identity | `DATABASE.md` §1–3; Business Rules v1.3.2 §3–4 |
+| Vehicle/Driver/facility/seat model | `DATABASE.md` §4; Business Rules v1.3.2 §12 |
+| Central resource reservations | `DATABASE.md` §5; Business Rules v1.3.2 §12 and §15 |
+| Regular Bus seat claims and reschedule | `DATABASE.md` §6; Business Rules v1.3.2 §8 |
+| Rental intervals, inspection, and readiness | `DATABASE.md` §7–8; Business Rules v1.3.2 §10–12 |
+| Tariffs, snapshots, payments, allocations, refunds | `DATABASE.md` §9; Business Rules v1.3.2 §5–7 |
+| Customer documents and verification | `DATABASE.md` §10; Business Rules v1.3.2 §11 and §16 |
+| Booking code and tracking | `DATABASE.md` §11; Business Rules v1.3.2 §3 |
+| Status dimensions and lifecycle boundaries | `DATABASE.md` §12; Business Rules v1.3.2 §14 |
+| Audit, history, notification attempts | `DATABASE.md` §13; Business Rules v1.3.2 §13–16 |
+| Constraints, transactions, concurrency, idempotency | `DATABASE.md` §14–16; Business Rules v1.3.2 §15 |
+| Pending business values | `DATABASE.md` §17; Business Rules v1.3.2 §17 and §24 |
 
 ## 18. Finalization and Change Control
 

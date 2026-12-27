@@ -5,7 +5,7 @@
 **Date:** 2026-12-26\
 **Database Engine:** PostgreSQL\
 **Business Rules Reference:**
-`CARMADA_BUSINESS_RULES_MASTER_v1.3.1_FINAL.md`\
+`CARMADA_BUSINESS_RULES_MASTER_v1.3.2_FINAL.md`\
 **Project Blueprint Reference:** `PROJECT_BLUEPRINT.md`\
 **Architecture / Business Flow References:** Not present at the referenced paths in the current repository tree; add them only when those documents are created.\
 **Scope:** Carmada Commercial-Ready MVP
@@ -407,7 +407,7 @@ recorded amounts.
 
 ### Payment policy and deadlines
 
-The Business Rules v1.3.1 remain authoritative for values and policy:
+The Business Rules v1.3.2 remain authoritative for values and policy:
 
 - Minimum down payment is 50% where the service's payment policy permits a DP.
 - General initial payment deadline: 2 hours from booking.
@@ -449,12 +449,12 @@ and test requirements.
 ### Refunds and additional charges
 
 Customer cancellation tiers and Carmada-fault remedies are governed by
-Business Rules v1.3.1. Refund SLA is up to 7 business days from Admin
+Business Rules v1.3.2. Refund SLA is up to 7 business days from Admin
 approval. Store approval and actual refund execution as separate
 events/timestamps.
 
 Charter additional costs must follow the explicit-consent rules in
-Business Rules v1.3.1. Silence is not consent. Emergency handling and
+Business Rules v1.3.2. Silence is not consent. Emergency handling and
 documentation follow that policy. Do not apply Charter-specific
 additional-charge rules to other services.
 
@@ -469,7 +469,7 @@ For Self-Drive, required identity document and SIM A are verified
 separately from payment. No handover is permitted until required
 documents are approved and full payment is recorded.
 
-Document uploads follow Business Rules v1.3.1: JPG/JPEG/PNG/PDF, maximum 5
+Document uploads follow Business Rules v1.3.2: JPG/JPEG/PNG/PDF, maximum 5
 MB, private storage, and randomized storage names. Never expose private
 storage paths publicly. Access must be authorized and logged where
 appropriate.
@@ -486,7 +486,7 @@ Store snapshots of agreed price, selected service/package, relevant
 vehicle/service description, customer-provided details, and other facts
 necessary to preserve the historical booking agreement.
 
-Public tracking follows Business Rules v1.3.1: booking code plus WhatsApp
+Public tracking follows Business Rules v1.3.2: booking code plus WhatsApp
 verification, maximum 5 failed attempts per 15 minutes, generic error
 responses, and masking of sensitive information. Exact technical
 implementation remains open under D-014. Do not assume an OTP provider,
@@ -613,7 +613,7 @@ record the acting Admin and reason where applicable.
 Archive or retire master data rather than deleting records referenced by
 bookings or operational history. Restrict access to customer documents
 and sensitive contact data to authorized Admin workflows. Apply
-authentication/session protections from Business Rules v1.3.1. Never
+authentication/session protections from Business Rules v1.3.2. Never
 expose secrets, passwords, private document paths, or unnecessary
 personal information in logs.
 

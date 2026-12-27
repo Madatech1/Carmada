@@ -2,14 +2,14 @@
 
 **Project:** Car & Bus Rental Booking and Management System
 **Document Type:** Physical Database Design Baseline
-**Version:** 1.13
+**Version:** 1.14
 **Status:** Final Physical Design Baseline — DEC-041 Approved; Migration Readiness: Staged (see §12–13)
 **Effective Date:** 2026-12-27
 **Database Engine:** PostgreSQL
 **Application Stack:** Laravel / PHP
 **Timezone:** UTC in database; WIB (`Asia/Jakarta`) in application display
 **Primary References:** `DATABASE.md`, `ERD.md`, `DECISIONS.md`
-**Business Rules Authority:** `CARMADA_BUSINESS_RULES_MASTER_v1.3.1_FINAL.md`
+**Business Rules Authority:** `CARMADA_BUSINESS_RULES_MASTER_v1.3.2_FINAL.md`
 
 ---
 
@@ -35,7 +35,7 @@ Urutan otoritas yang digunakan:
 
 | Dokumen | Otoritas |
 |---|---|
-| `CARMADA_BUSINESS_RULES_MASTER_v1.3.1_FINAL.md` | Aturan bisnis dan kebijakan layanan. |
+| `CARMADA_BUSINESS_RULES_MASTER_v1.3.2_FINAL.md` | Aturan bisnis dan kebijakan layanan. |
 | `DECISIONS.md` | Keputusan proyek yang telah disetujui. |
 | `DATABASE.md` | Baseline konseptual dan prinsip integritas data. |
 | `ERD.md` | Entity, relationship, cardinality, dan logical modeling final v1.2. |
@@ -559,7 +559,7 @@ Makna status:
 
 Interval menggunakan `[start, end)`. Dua layanan yang berbatasan tepat pada waktu akhir/awal tidak dianggap overlap, kecuali conflict buffer membuat intervalnya bersinggungan.
 
-**Catatan batas constraint:** exclusion constraint di atas mencegah bentrok antar-row `resource_reservations`. Constraint lintas tabel tidak dapat langsung memastikan bahwa `vehicle_unavailability_periods`, `driver_unavailability_periods`, dan maintenance tidak bertabrakan dengan reservation. Karena itu, semua operasi membuat/mengubah reservation, maintenance, dan unavailability wajib mengambil row lock pada resource induk yang sama (`vehicles` atau `drivers`), memeriksa seluruh sumber blokir dalam transaksi, lalu menulis perubahan. Dengan lock bersama ini, dua operasi tidak dapat saling melewati pemeriksaan secara bersamaan. Prosedur penanganan maintenance yang dibuat setelah reservation aktif harus mengikuti workflow replacement/operational decision yang tercatat; jangan menghapus reservation secara diam-diam.
+**Catatan batas constraint:** exclusion constraint di atas mencegah bentrok antar-row `resource_reservations`. Constraint lintas tabel tidak dapat langsung memastikan bahwa `vehicle_unavailability_periods`, `driver_unavailability_periods`, dan maintenance tidak bertabrakan dengan reservation. Karena itu, semua operasi membuat/mengubah reservation, maintenance, dan unavailability wajib mengambil row lock pada resource induk yang sama (`vehicles` atau `drivers`), memeriksa seluruh sumber blokir dalam transaksi, lalu menulis perubahan. Dengan lock bersama ini, dua operasi tidak dapat saling melewati pemeriksaan secara bersamaan. Prosedur penanganan maintenance yang dibuat setelah reservation aktif belum final. Ikuti DEC-042 (Proposed) hanya sebagai rekomendasi untuk review; jangan menghapus reservation secara diam-diam atau menganggap proposal sebagai kebijakan yang telah disetujui.
 
 Cardinality service:
 
@@ -1249,11 +1249,11 @@ Dalam satu transaksi:
 7. update status/history terkait;
 8. commit.
 
-Buffer adalah nilai konfigurasi kebijakan dan tetap TBD. Jangan menaruh angka default yang tidak disetujui di migration atau source code.
+Gunakan konfigurasi terpisah vehicle_buffer_minutes = 120 dan driver_buffer_minutes = 120. Masing-masing buffer diterapkan sebelum dan sesudah interval layanan resource terkait. Keduanya tetap Admin-configurable secara independen. Missing/invalid configuration wajib gagal dengan aman dan tidak boleh dianggap nol atau melewati conflict check.
 
 ### 8.6 Payment submission dan actual payment
 
-Pemisahan status aggregate booking payment dan status verifikasi setiap payment submission mengikuti DEC-036 dan Business Rules v1.3.1. Nilai `rejected` hanya menggambarkan hasil verifikasi submission, bukan status aggregate booking.
+Pemisahan status aggregate booking payment dan status verifikasi setiap payment submission mengikuti DEC-036 dan Business Rules v1.3.2. Nilai `rejected` hanya menggambarkan hasil verifikasi submission, bukan status aggregate booking.
 
 - Pembuatan payment submission tidak otomatis membuat actual payment.
 - Verifikasi Admin dan pencatatan dana diterima adalah fakta yang harus dapat ditelusuri.
@@ -1367,7 +1367,7 @@ Application runtime role tidak boleh memiliki izin untuk menghapus audit dan tra
 
 ## 10. Status and Constraint Coverage
 
-Status harus mengikuti Business Rules v1.3.1 dan workflow yang disetujui. Perlu dibedakan antara nilai yang sudah dinyatakan secara eksplisit, contoh lifecycle yang belum dinyatakan sebagai daftar tertutup, dan status yang masih memerlukan konfirmasi workflow.
+Status harus mengikuti Business Rules v1.3.2 dan workflow yang disetujui. Perlu dibedakan antara nilai yang sudah dinyatakan secara eksplisit, contoh lifecycle yang belum dinyatakan sebagai daftar tertutup, dan status yang masih memerlukan konfirmasi workflow.
 
 ### 10.1 Values suitable for database CHECK constraints
 
@@ -1591,18 +1591,18 @@ Physical schema baseline telah ditetapkan, tetapi feature constraint yang bergan
 | Payment evidence multi-file structure | Resolved by DEC-038 | `payment_submission_files` menjadi child table; maksimal dua file per submission, masing-masing maksimal 5 MB, dengan private storage, immutable history, scan gating, access audit, dan retention policy. Implementasi workflow/tests tetap required. |
 | Payment allocation rounding/remainder distribution | Resolved by DEC-037 | Implement Largest Remainder with integer-safe arithmetic and stable tie-break; complete implementation and tests before enabling partial cancellation allocation. |
 | Tariff route/vehicle scope matrix | Approved by DEC-040 | Enforce the service-to-scope mapping and exactly-one route/vehicle reference rule in §5.8. The allowed tariff-type/configuration-key catalogue and component-level effective-period uniqueness remain to be defined before their specific constraints are implemented. Regular Bus is route-based and per seat; no seat-class tariff dimension is approved for MVP. |
-| Booking public tracking verification implementation | Policy resolved by DEC-008 and Business Rules v1.3.1 §3.2; implementation detail TBD | Require booking code plus WhatsApp verification, with the approved failed-attempt limit and privacy restrictions. Do not add OTP, SMS, or WhatsApp API integration to MVP. Define the backend verification mechanism and tests without changing the approved customer-facing policy. |
+| Booking public tracking verification implementation | Policy resolved by DEC-008 and Business Rules v1.3.2 §3.2; implementation detail TBD | Require booking code plus WhatsApp verification, with the approved failed-attempt limit and privacy restrictions. Do not add OTP, SMS, or WhatsApp API integration to MVP. Define the backend verification mechanism and tests without changing the approved customer-facing policy. |
 | Payment evidence retention | Resolved by DEC-038; three years after booking completion | Apply active dispute/review holds; delete eligible file content only, preserve metadata/audit, log and retry failures. Validate legal/privacy basis before production. |
 | Other data/document retention periods | TBD per data category; legal validation required | Do not infer that DEC-038 applies to customer documents or other data. Do not create expiry/deletion schedules until each category is approved. |
 | Status transition matrix | Approved by DEC-041 after all eight Project Owner policy points were resolved | Use §10.4–10.5 as the approved business/status baseline. Physical storage, final CHECK value catalogue, application services, audit model, and tests still require detailed design and separate implementation authorization. Deferred dimensions in §10.4 remain unresolved. |
-| Maintenance/unavailability exception terhadap reservation yang sudah ada | Belum ditetapkan secara rinci | Tentukan workflow operasional/replacement dan approval untuk konflik yang baru diketahui. |
+| Maintenance/unavailability exception terhadap reservation yang sudah ada | DEC-042 Proposed; menunggu keputusan Project Owner | Workflow final, pilihan customer, replacement/seat mapping, emergency handling, dan state/audit model belum disetujui. Jangan membuat status/constraint/migration berdasarkan proposal sebelum approval. |
 | PostgreSQL version dan extension availability | Deployment decision | Verifikasi di target environment sebelum migration rollout. |
 
 Items pada tabel ini tidak membatalkan desain tipe data atau relasi yang sudah ditetapkan. Namun migrations yang membutuhkan nilai tersebut tidak boleh mengarang jawabannya.
 
 ## 13. Finalization and Migration Gate
 
-**Physical Database Design v1.12 mempertahankan final physical schema baseline PostgreSQL untuk Carmada MVP. DEC-040 dan DEC-041 telah disetujui sebagai kebijakan bisnis/scope. Persetujuan DEC-041 menetapkan transition policy, tetapi tidak dengan sendirinya menetapkan seluruh physical status catalogue atau mengotorisasi application implementation, migration, SQL execution, maupun perubahan database. Status dimensions yang secara eksplisit ditangguhkan pada §10.4 tetap memerlukan keputusan lanjutan.**
+**Physical Database Design v1.14 mempertahankan final physical schema baseline PostgreSQL untuk Carmada MVP. DEC-040 dan DEC-041 telah disetujui sebagai kebijakan bisnis/scope. Persetujuan DEC-041 menetapkan transition policy, tetapi tidak dengan sendirinya menetapkan seluruh physical status catalogue atau mengotorisasi application implementation, migration, SQL execution, maupun perubahan database. Status dimensions yang secara eksplisit ditangguhkan pada §10.4 tetap memerlukan keputusan lanjutan.**
 
 Baseline final ini menetapkan:
 
@@ -1617,7 +1617,7 @@ Baseline final ini menetapkan:
 9. idempotency untuk request yang dapat di-retry;
 10. private document storage dan append-oriented audit/financial history;
 11. query indexes dan required test matrix;
-12. resource-specific Vehicle/Driver buffer configuration semantics defined by DEC-039, with numeric durations intentionally unresolved.
+12. resource-specific Vehicle/Driver buffer configuration semantics defined by DEC-039, with 120-minute initial values for each resource type; both remain independently Admin-configurable.
 
 ### Migration authorization boundary
 
@@ -1625,7 +1625,7 @@ Dokumen ini **tidak mengklaim migration telah diimplementasikan atau database su
 
 Sebelum migration dibuat:
 
-- cocokkan item yang masih memerlukan konfirmasi pada §12, termasuk nilai numeric buffer Vehicle/Driver yang tetap TBD, serta pastikan implementasi payment evidence mengikuti DEC-038;
+- cocokkan item yang masih memerlukan konfirmasi pada §12; nilai buffer Vehicle/Driver telah diselesaikan melalui DEC-039 amendment (120 menit masing-masing), sedangkan workflow maintenance exception tetap menunggu keputusan dan implementasi payment evidence harus mengikuti DEC-038;
 - pastikan semua status mengikuti Business Rules;
 - review raw SQL untuk extension, exclusion constraints, dan deferred triggers;
 - pastikan PostgreSQL target mendukung extension yang diperlukan;
@@ -1637,7 +1637,9 @@ Setelah migrations selesai, jalankan seluruh test pada §11 dan perbarui `DEVELO
 
 | Version | Date | Description |
 |---|---|---|
-| 1.13 | 2026-12-27 | Amended DEC-039 numeric Vehicle and Driver buffers to 120 minutes each, applied before and after service intervals; configuration remains separate and Admin-adjustable. |\n| 1.12 | 2026-12-27 | Closed three physical-design consistency gaps: added the composite unique target for schedule-seat claims, modeled immutable refund transfer attempts/retries required by DEC-041, and aligned the Self-Drive tariff scope token with `car_self_drive`. Updated the logical ERD reference to v1.2; no migration or application implementation authorized. |
+| 1.14 | 2026-12-27 | Reconciled Physical Database Design with DEC-039 approved 120-minute buffers, corrected the migration gate, and linked proposed maintenance workflow DEC-042 without treating it as approved policy. |
+| 1.13 | 2026-12-27 | Amended DEC-039 numeric Vehicle and Driver buffers to 120 minutes each, applied before and after service intervals; configuration remains separate and Admin-adjustable. |
+| 1.12 | 2026-12-27 | Closed three physical-design consistency gaps: added the composite unique target for schedule-seat claims, modeled immutable refund transfer attempts/retries required by DEC-041, and aligned the Self-Drive tariff scope token with `car_self_drive`. Updated the logical ERD reference to v1.2; no migration or application implementation authorized. |
 | 1.11 | 2026-12-26 | Reconciled §10.2–10.3 with DEC-041: promoted approved lifecycle values/semantics and isolated genuinely deferred schedule, maintenance, vehicle/Driver, seat-replacement, notification, and document lifecycle dimensions. Physical mapping and migration gates remain separate. |
 | 1.10 | 2026-12-26 | Reconciled staged-confirmation table with approved DEC-041; corrected stale lifecycle/CHECK wording while retaining deferred status dimensions and separate implementation/migration gates. |
 | 1.9 | 2026-12-26 | Finalized DEC-041 after Project Owner approval of all eight status-policy points; clarified booking confirmation gates, aggregate payment precedence, immutable verification history, cancellation/refund retries, trip/check-in, and service completion outside booking lifecycle. Implementation and migration authorization remain separate. |
