@@ -2,9 +2,9 @@
 
 **Project:** Car & Bus Rental Booking and Management System
 **Document Type:** Physical Database Design Baseline
-**Version:** 1.11
+**Version:** 1.12
 **Status:** Final Physical Design Baseline — DEC-041 Approved; Migration Readiness: Staged (see §12–13)
-**Effective Date:** 2026-12-26
+**Effective Date:** 2026-12-27
 **Database Engine:** PostgreSQL
 **Application Stack:** Laravel / PHP
 **Timezone:** UTC in database; WIB (`Asia/Jakarta`) in application display
@@ -15,7 +15,7 @@
 
 ## 1. Purpose
 
-Dokumen ini menerjemahkan model konseptual pada `DATABASE.md` dan logical ERD v1.0 menjadi spesifikasi fisik PostgreSQL yang dapat digunakan sebagai dasar pembuatan Laravel migrations.
+Dokumen ini menerjemahkan model konseptual pada `DATABASE.md` dan logical ERD v1.2 menjadi spesifikasi fisik PostgreSQL yang dapat digunakan sebagai dasar pembuatan Laravel migrations.
 
 Dokumen ini menetapkan:
 
@@ -38,7 +38,7 @@ Urutan otoritas yang digunakan:
 | `CARMADA_BUSINESS_RULES_MASTER_v1.3.1_FINAL.md` | Aturan bisnis dan kebijakan layanan. |
 | `DECISIONS.md` | Keputusan proyek yang telah disetujui. |
 | `DATABASE.md` | Baseline konseptual dan prinsip integritas data. |
-| `ERD.md` | Entity, relationship, cardinality, dan logical modeling final v1.0. |
+| `ERD.md` | Entity, relationship, cardinality, dan logical modeling final v1.2. |
 | Dokumen ini | Spesifikasi fisik PostgreSQL untuk mendukung baseline di atas. |
 
 Dokumen ini tidak mengubah empat jenis layanan, kebijakan harga, nilai tarif, batas usia, durasi buffer operasional, aturan refund, atau kebijakan lain yang masih TBD.
@@ -443,7 +443,9 @@ Index pencarian utama: `(route_id, departure_at)`.
 | `seat_class_snapshot` | VARCHAR(30) | Yes | |
 | `is_active` | BOOLEAN | No | DEFAULT true |
 
-Constraint: `UNIQUE (schedule_id, vehicle_seat_id)`.
+Constraints:
+- `UNIQUE (schedule_id, vehicle_seat_id)` untuk mencegah duplikasi inventory.
+- `UNIQUE (id, schedule_id)` sebagai target composite FK dari `seat_reservations (schedule_seat_id, schedule_id)`.
 
 Saat inventory dibuat atau vehicle schedule diganti, validasi bahwa `vehicle_seat_id` berasal dari Vehicle yang dialokasikan untuk schedule tersebut. Seat number/class snapshot harus diambil dari konfigurasi pada saat inventory dibuat. Row inventory yang sudah pernah dipakai harus dipertahankan untuk referensi historis. Jangan cascading-delete schedule seats atau vehicle seats yang telah memiliki reservation/history.
 
@@ -671,7 +673,7 @@ ERD menetapkan `route_id` dan `vehicle_id` opsional sesuai konteks tarif. Matrik
 | `regular_bus` | Required | NULL | Route fare per seat |
 | `private_bus_charter` | NULL | Required | Vehicle-specific 1/2/3-day packages, extra-day rate, package mileage allowance, excess-kilometre rate |
 | `car_with_driver` | NULL | Required | Vehicle-specific 12-hour and 24-hour packages |
-| `self_drive` | NULL | Required | Vehicle-specific 24-hour tariff |
+| `car_self_drive` | NULL | Required | Vehicle-specific 24-hour tariff |
 
 Approved interpretation and boundaries:
 
@@ -850,6 +852,34 @@ not change cancellation/refund policy. See DEC-037 in `DECISIONS.md`.
 | `executed_at` | TIMESTAMPTZ | Yes | Actual refund execution |
 
 Composite FK `(payment_id, booking_id)` memastikan refund tidak dapat menunjuk payment milik booking lain. Selain itu, jumlah seluruh refund yang disetujui (`approved_at IS NOT NULL`) untuk satu payment tidak boleh melebihi `payments.amount`. Trigger wajib mengunci parent payment dengan `FOR UPDATE`, menghitung aggregate approved refunds lain, dan menolak approval/amount update yang melampaui batas; refund yang belum disetujui tidak mengurangi saldo refundable. Approval dan execution tetap dua peristiwa terpisah. Trigger harus memeriksa INSERT maupun UPDATE yang memengaruhi payment sumber, amount, atau approval; mengunci parent payment dengan `SELECT ... FOR UPDATE`; mengecualikan row saat menghitung ulang pada UPDATE; dan menserialisasi approval bersamaan agar aggregate approved refund tidak dapat melampaui `payments.amount`. Jika satu refund berasal dari beberapa payment, buat refund record terpisah untuk masing-masing payment sumber sebagaimana diperbolehkan ERD.
+
+#### `refund_transfer_attempts`
+
+Setiap percobaan transfer merupakan row tersendiri. Retry tidak boleh menimpa attempt sebelumnya dan tidak boleh mengulang transfer secara tidak sengaja.
+
+| Column | Type | Null | Constraint / Notes |
+|---|---|---:|---|
+| `id` | BIGINT identity | No | PK |
+| `refund_id` | BIGINT | No | FK → refunds; ON DELETE RESTRICT |
+| `attempt_no` | INTEGER | No | CHECK `> 0`; UNIQUE bersama `refund_id`; no project-defined retry cap |
+| `attempt_status` | VARCHAR(20) | No | CHECK `processing`, `failed`, `completed` |
+| `transaction_reference` | VARCHAR(150) | Yes | Unique bila terisi dan bermakna |
+| `idempotency_key` | UUID | No | UNIQUE; satu key per attempt |
+| `failure_reason` | TEXT | Yes | Wajib untuk attempt `failed` |
+| `evidence_storage_reference` | TEXT | Yes | Referensi bukti transfer aktual pada private storage |
+| `started_at` | TIMESTAMPTZ | No | Waktu attempt dimulai |
+| `completed_at` | TIMESTAMPTZ | Yes | Waktu transfer aktual diverifikasi |
+| `created_at` | TIMESTAMPTZ | No | |
+
+Constraints dan workflow:
+- `UNIQUE (refund_id, attempt_no)` dan `UNIQUE (idempotency_key)`.
+- Partial unique index pada `transaction_reference` ketika nilainya terisi dan bermakna.
+- `attempt_status = 'failed'` memerlukan `failure_reason`; `attempt_status = 'completed'` memerlukan `completed_at` dan `evidence_storage_reference`.
+- Attempt `completed` bersifat terminal dan immutable. Attempt `failed` tetap disimpan; retry membuat row baru dengan `attempt_no` berikutnya dan idempotency key baru.
+- Hanya satu attempt `processing` dan maksimal satu attempt `completed` per refund; tegakkan dengan partial unique index terpisah pada `refund_id` untuk masing-masing status tersebut. Ini mencegah dua transfer berhasil untuk satu refund.
+- `refunds.executed_at` hanya diisi ketika satu attempt berstatus `completed`; status refund `completed` dan penyelesaian attempt harus commit dalam transaksi yang sama.
+- Perubahan attempt dan status refund harus berada dalam transaksi yang sama. Refund menjadi `completed` hanya setelah transfer aktual diverifikasi dan bukti transfer tersimpan secara privat.
+- Tidak ada batas maksimum retry yang ditetapkan DEC-041; jangan menambahkan batas percobaan tanpa keputusan baru.
 
 #### `financial_adjustments`
 
@@ -1116,7 +1146,7 @@ PostgreSQL tidak otomatis membuat index pada semua kolom foreign key di sisi chi
 | `vehicle_seats` | UNIQUE `(vehicle_id, seat_number)` | Seat configuration |
 | `vehicle_facility_assignments` | UNIQUE `(vehicle_id, vehicle_facility_id)` | Duplicate assignment prevention |
 | `schedules` | `(route_id, departure_at)` | Schedule search |
-| `schedule_seats` | UNIQUE `(schedule_id, vehicle_seat_id)` | Seat inventory |
+| `schedule_seats` | UNIQUE `(schedule_id, vehicle_seat_id)`; UNIQUE `(id, schedule_id)` | Seat inventory and composite seat-claim FK target |
 | `resource_reservations` | Exclusion GiST indexes dari §5.6 | Global resource overlap |
 | `resource_reservations` | `(booking_id)` dan `(schedule_id)` | Source history lookup |
 | `vehicle_unavailability_periods` | `(vehicle_id, start_at, end_at)` | Vehicle blocker lookup |
@@ -1130,6 +1160,7 @@ PostgreSQL tidak otomatis membuat index pada semua kolom foreign key di sisi chi
 | `payments` | `(booking_id, received_at DESC)`; partial unique reference | Received funds lookup |
 | `payment_allocations` | `(payment_id)`; `(booking_id)` | Allocation reconciliation |
 | `refunds` | `(booking_id, refund_status)`; `(payment_id)` | Refund queue/source tracing |
+| `refund_transfer_attempts` | `(refund_id, attempt_no)`; partial unique `(refund_id)` for `processing` and `completed`; partial unique transfer reference | Independent refund transfer attempt/retry history |
 | `financial_adjustments` | `(booking_id, created_at DESC)` | Financial history |
 | `customer_documents` | `(customer_id, document_status)` | Document queue |
 | `document_verification_records` | `(customer_document_id, verified_at DESC)` | Verification history |
@@ -1300,7 +1331,7 @@ Urutan migration yang direkomendasikan:
 5. booking passengers dan seat reservations;
 6. unavailability, maintenance, inspections, resource reservations;
 7. tariffs dan booking price items;
-8. payment submissions, payments, allocations, refunds, adjustments;
+8. payment submissions, payments, allocations, refunds, refund transfer attempts, adjustments;
 9. customer documents, verification, booking documents;
 10. rental service records;
 11. change/cancellation requests;
@@ -1514,6 +1545,12 @@ Migration belum dianggap selesai hanya karena berhasil dijalankan. Minimum test 
 | Allocation total melebihi actual payment | Ditolak oleh transactional/trigger enforcement |
 | Passenger allocation menunjuk booking berbeda dari payment | Ditolak composite FK |
 | Refund menunjuk payment milik booking lain | Ditolak composite FK |
+| Refund transfer attempt gagal | Attempt `failed` tetap tersimpan; refund obligation tetap dapat diproses ulang |
+| Retry transfer refund | Membuat attempt baru dengan nomor/idempotency key baru; attempt lama tidak ditimpa |
+| Dua refund transfer attempt `processing` untuk refund yang sama | Ditolak partial unique index |
+| Dua refund transfer attempt `completed` untuk refund yang sama | Ditolak partial unique index agar satu refund tidak dibayar dua kali |
+| Refund attempt ditandai `completed` tanpa waktu dan bukti transfer aktual | Ditolak constraint/backend validation |
+| Refund menjadi `completed` sebelum transfer aktual diverifikasi | Ditolak workflow/backend service |
 | Payment proof dibuat | Tidak otomatis menambah actual received payment |
 | Retry request dengan idempotency key dan payload sama | Mengembalikan hasil operasi yang sama, tanpa duplikasi |
 | Tariff configuration has both `route_id` and `vehicle_id` null or both populated | Rejected |
@@ -1565,7 +1602,7 @@ Items pada tabel ini tidak membatalkan desain tipe data atau relasi yang sudah d
 
 ## 13. Finalization and Migration Gate
 
-**Physical Database Design v1.9 mempertahankan final physical schema baseline PostgreSQL untuk Carmada MVP. DEC-040 dan DEC-041 telah disetujui sebagai kebijakan bisnis/scope. Persetujuan DEC-041 menetapkan transition policy, tetapi tidak dengan sendirinya menetapkan seluruh physical status catalogue atau mengotorisasi application implementation, migration, SQL execution, maupun perubahan database. Status dimensions yang secara eksplisit ditangguhkan pada §10.4 tetap memerlukan keputusan lanjutan.**
+**Physical Database Design v1.12 mempertahankan final physical schema baseline PostgreSQL untuk Carmada MVP. DEC-040 dan DEC-041 telah disetujui sebagai kebijakan bisnis/scope. Persetujuan DEC-041 menetapkan transition policy, tetapi tidak dengan sendirinya menetapkan seluruh physical status catalogue atau mengotorisasi application implementation, migration, SQL execution, maupun perubahan database. Status dimensions yang secara eksplisit ditangguhkan pada §10.4 tetap memerlukan keputusan lanjutan.**
 
 Baseline final ini menetapkan:
 
@@ -1576,7 +1613,7 @@ Baseline final ini menetapkan:
 5. `seat_reservations` sebagai single source of truth dengan partial unique indexes;
 6. `resource_reservations` dengan source/resource XOR, schedule/booking cardinality, serta exclusion constraints untuk overlap;
 7. transactional handling bagi maintenance/unavailability melalui shared resource locks;
-8. composite integrity pada payment allocation dan refund;
+8. composite integrity pada payment allocation dan refund, termasuk independently traceable refund transfer attempts;
 9. idempotency untuk request yang dapat di-retry;
 10. private document storage dan append-oriented audit/financial history;
 11. query indexes dan required test matrix;
@@ -1600,6 +1637,7 @@ Setelah migrations selesai, jalankan seluruh test pada §11 dan perbarui `DEVELO
 
 | Version | Date | Description |
 |---|---|---|
+| 1.12 | 2026-12-27 | Closed three physical-design consistency gaps: added the composite unique target for schedule-seat claims, modeled immutable refund transfer attempts/retries required by DEC-041, and aligned the Self-Drive tariff scope token with `car_self_drive`. Updated the logical ERD reference to v1.2; no migration or application implementation authorized. |
 | 1.11 | 2026-12-26 | Reconciled §10.2–10.3 with DEC-041: promoted approved lifecycle values/semantics and isolated genuinely deferred schedule, maintenance, vehicle/Driver, seat-replacement, notification, and document lifecycle dimensions. Physical mapping and migration gates remain separate. |
 | 1.10 | 2026-12-26 | Reconciled staged-confirmation table with approved DEC-041; corrected stale lifecycle/CHECK wording while retaining deferred status dimensions and separate implementation/migration gates. |
 | 1.9 | 2026-12-26 | Finalized DEC-041 after Project Owner approval of all eight status-policy points; clarified booking confirmation gates, aggregate payment precedence, immutable verification history, cancellation/refund retries, trip/check-in, and service completion outside booking lifecycle. Implementation and migration authorization remain separate. |
