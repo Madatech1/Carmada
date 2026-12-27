@@ -788,7 +788,7 @@ A booking may have one rejected proof and another accepted payment. Combining pr
 - Business Rules v1.3.2, DATABASE.md, and PHYSICAL_DATABASE_DESIGN.md must use the same distinction.
 - Backend transitions and database constraints must validate aggregate payment state separately from proof verification state.
 - No payment amount, DP percentage, deadline, resubmission allowance, settlement, cancellation, or refund policy is changed by this decision.
-- Historical v1.3 remains unchanged as an archive; v1.3.1 becomes the active business-rules reference.
+- Historical v1.3 and v1.3.1 remain unchanged; v1.3.2 is the active business-rules reference.
 
 **Affected Documents:**
 
@@ -1155,7 +1155,7 @@ Adopt the following safety-first conflict-resolution workflow for Vehicle mainte
 
 2. **Planned maintenance with existing reservations**
    - Record the maintenance plan and affected reservation list for Admin review.
-   - Resolve each affected reservation before the Vehicle is returned to normal scheduling: either assign a compatible replacement resource through the approved replacement checks, or follow the existing customer-choice/cancellation and Carmada-caused service-failure rules.
+   - Resolve each affected reservation before its affected service starts: either assign a compatible replacement resource through the approved replacement checks, or follow the existing customer-choice/cancellation and Carmada-caused service-failure rules. The Vehicle remains blocked for the maintenance interval.
    - A replacement must pass global availability/buffer, fitness, lifecycle, service compatibility, capacity, and facility checks. For Regular Bus schedule replacement, validate seat inventory and every affected passenger's seat mapping; never auto-map incompatible seats.
    - Apply replacement and related reservation/schedule/seat mapping/history changes atomically. Preserve the original resource assignment in history.
    - Do not treat an Admin maintenance entry, approval, or customer notification as an effective booking cancellation or resource release.
