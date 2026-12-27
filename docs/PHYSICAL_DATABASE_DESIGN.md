@@ -15,7 +15,7 @@
 
 ## 1. Purpose
 
-Dokumen ini menerjemahkan model konseptual pada `DATABASE.md` dan logical ERD v1.1 menjadi spesifikasi fisik PostgreSQL yang dapat digunakan sebagai dasar pembuatan Laravel migrations.
+Dokumen ini menerjemahkan model konseptual pada `DATABASE.md` dan logical ERD v1.2 menjadi spesifikasi fisik PostgreSQL yang dapat digunakan sebagai dasar pembuatan Laravel migrations.
 
 Dokumen ini menetapkan:
 
@@ -38,7 +38,7 @@ Urutan otoritas yang digunakan:
 | `CARMADA_BUSINESS_RULES_MASTER_v1.3.1_FINAL.md` | Aturan bisnis dan kebijakan layanan. |
 | `DECISIONS.md` | Keputusan proyek yang telah disetujui. |
 | `DATABASE.md` | Baseline konseptual dan prinsip integritas data. |
-| `ERD.md` | Entity, relationship, cardinality, dan logical modeling final v1.1. |
+| `ERD.md` | Entity, relationship, cardinality, dan logical modeling final v1.2. |
 | Dokumen ini | Spesifikasi fisik PostgreSQL untuk mendukung baseline di atas. |
 
 Dokumen ini tidak mengubah empat jenis layanan, kebijakan harga, nilai tarif, batas usia, durasi buffer operasional, aturan refund, atau kebijakan lain yang masih TBD.
@@ -876,7 +876,8 @@ Constraints dan workflow:
 - Partial unique index pada `transaction_reference` ketika nilainya terisi dan bermakna.
 - `attempt_status = 'failed'` memerlukan `failure_reason`; `attempt_status = 'completed'` memerlukan `completed_at` dan `evidence_storage_reference`.
 - Attempt `completed` bersifat terminal dan immutable. Attempt `failed` tetap disimpan; retry membuat row baru dengan `attempt_no` berikutnya dan idempotency key baru.
-- Hanya satu attempt `processing` per refund pada satu waktu; tegakkan dengan partial unique index pada `refund_id` untuk status `processing`.
+- Hanya satu attempt `processing` dan maksimal satu attempt `completed` per refund; tegakkan dengan partial unique index terpisah pada `refund_id` untuk masing-masing status tersebut. Ini mencegah dua transfer berhasil untuk satu refund.
+- `refunds.executed_at` hanya diisi ketika satu attempt berstatus `completed`; status refund `completed` dan penyelesaian attempt harus commit dalam transaksi yang sama.
 - Perubahan attempt dan status refund harus berada dalam transaksi yang sama. Refund menjadi `completed` hanya setelah transfer aktual diverifikasi dan bukti transfer tersimpan secara privat.
 - Tidak ada batas maksimum retry yang ditetapkan DEC-041; jangan menambahkan batas percobaan tanpa keputusan baru.
 
@@ -1159,7 +1160,7 @@ PostgreSQL tidak otomatis membuat index pada semua kolom foreign key di sisi chi
 | `payments` | `(booking_id, received_at DESC)`; partial unique reference | Received funds lookup |
 | `payment_allocations` | `(payment_id)`; `(booking_id)` | Allocation reconciliation |
 | `refunds` | `(booking_id, refund_status)`; `(payment_id)` | Refund queue/source tracing |
-| `refund_transfer_attempts` | `(refund_id, attempt_no)`; partial unique `(refund_id)` for `processing`; partial unique transfer reference | Independent refund transfer attempt/retry history |
+| `refund_transfer_attempts` | `(refund_id, attempt_no)`; partial unique `(refund_id)` for `processing` and `completed`; partial unique transfer reference | Independent refund transfer attempt/retry history |
 | `financial_adjustments` | `(booking_id, created_at DESC)` | Financial history |
 | `customer_documents` | `(customer_id, document_status)` | Document queue |
 | `document_verification_records` | `(customer_document_id, verified_at DESC)` | Verification history |
@@ -1547,6 +1548,7 @@ Migration belum dianggap selesai hanya karena berhasil dijalankan. Minimum test 
 | Refund transfer attempt gagal | Attempt `failed` tetap tersimpan; refund obligation tetap dapat diproses ulang |
 | Retry transfer refund | Membuat attempt baru dengan nomor/idempotency key baru; attempt lama tidak ditimpa |
 | Dua refund transfer attempt `processing` untuk refund yang sama | Ditolak partial unique index |
+| Dua refund transfer attempt `completed` untuk refund yang sama | Ditolak partial unique index agar satu refund tidak dibayar dua kali |
 | Refund attempt ditandai `completed` tanpa waktu dan bukti transfer aktual | Ditolak constraint/backend validation |
 | Refund menjadi `completed` sebelum transfer aktual diverifikasi | Ditolak workflow/backend service |
 | Payment proof dibuat | Tidak otomatis menambah actual received payment |
@@ -1635,7 +1637,7 @@ Setelah migrations selesai, jalankan seluruh test pada §11 dan perbarui `DEVELO
 
 | Version | Date | Description |
 |---|---|---|
-| 1.12 | 2026-12-27 | Closed three physical-design consistency gaps: added the composite unique target for schedule-seat claims, modeled immutable refund transfer attempts/retries required by DEC-041, and aligned the Self-Drive tariff scope token with `car_self_drive`. Updated the logical ERD reference to v1.1; no migration or application implementation authorized. |
+| 1.12 | 2026-12-27 | Closed three physical-design consistency gaps: added the composite unique target for schedule-seat claims, modeled immutable refund transfer attempts/retries required by DEC-041, and aligned the Self-Drive tariff scope token with `car_self_drive`. Updated the logical ERD reference to v1.2; no migration or application implementation authorized. |
 | 1.11 | 2026-12-26 | Reconciled §10.2–10.3 with DEC-041: promoted approved lifecycle values/semantics and isolated genuinely deferred schedule, maintenance, vehicle/Driver, seat-replacement, notification, and document lifecycle dimensions. Physical mapping and migration gates remain separate. |
 | 1.10 | 2026-12-26 | Reconciled staged-confirmation table with approved DEC-041; corrected stale lifecycle/CHECK wording while retaining deferred status dimensions and separate implementation/migration gates. |
 | 1.9 | 2026-12-26 | Finalized DEC-041 after Project Owner approval of all eight status-policy points; clarified booking confirmation gates, aggregate payment precedence, immutable verification history, cancellation/refund retries, trip/check-in, and service completion outside booking lifecycle. Implementation and migration authorization remain separate. |
