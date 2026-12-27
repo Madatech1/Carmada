@@ -3,7 +3,7 @@
 **Project:** Car & Bus Rental Booking and Management System  
 **Project Context:** Javatekno Internship Project 2026  
 **Document Type:** Architecture and Business Decision Register  
-**Version:** 2.8  
+**Version:** 2.9  
 **Status:** Final Baseline  
 **Effective Date:** 2026-12-27  
 **Primary Reference:** `CARMADA_BUSINESS_RULES_MASTER_v1.3.5_FINAL.md`  
@@ -1278,6 +1278,50 @@ Using a single canonical address rather than a broad subnet reduces collateral l
 
 ---
 
+#### DEC-047 — Secondary Public Tracking Network Abuse Throttle
+
+- **Category:** Security / Privacy / Operations
+- **Status:** Approved — Project Owner confirmation received 2026-12-27
+- **Date:** 2026-12-27
+- **Owner:** Project Owner
+
+**Context:**
+
+DEC-045 approved a separate network-level abuse throttle to mitigate primary-identity rotation without changing the DEC-044 seven-day block. DEC-046 selected full canonical client IP (/32 IPv4, /128 IPv6) for the primary composite identity. The secondary throttle needs explicit aggregation and cooldown parameters, while shared NAT, carrier-grade NAT, enterprise, school, and public Wi-Fi networks create collateral-blocking risks.
+
+**Approved decision (Project Owner confirmed 2026-12-27):**
+
+1. The secondary network throttle aggregates IPv4 addresses by canonical /24 prefix and IPv6 addresses by canonical /64 prefix. This aggregation applies only to the secondary throttle; the primary DEC-044 identity remains full canonical IP (/32 IPv4, /128 IPv6) combined with the normalized booking-code identity under DEC-045/DEC-046.
+2. The secondary throttle activates a cooldown when 30 failed public-tracking verifications occur within a rolling 15-minute window for the same canonical network prefix.
+3. The cooldown lasts 15 minutes from imposition. Requests during an active cooldown do not append failure events for that bucket and do not extend or reset the cooldown.
+4. The customer-facing response remains generic and must not disclose the prefix, counter, threshold, or whether the secondary throttle caused the response.
+5. The secondary throttle uses a separate privacy-preserving HMAC purpose/key namespace. Raw IP addresses and raw network prefixes must not be persisted, logged, or exposed in analytics or exception context.
+6. The secondary throttle must remain independent of the primary seven-day block. It must not create, clear, shorten, or extend a DEC-044 block, and a secondary cooldown must never be interpreted as a seven-day booking-level ban.
+7. Before production activation, validate shared-network collateral impact using representative shared-NAT, carrier-grade-NAT, enterprise, school, public Wi-Fi, and IPv6 address-rotation scenarios. Record the results and obtain explicit owner acceptance of the residual risk. If validation is not satisfactory, do not silently change these approved values; return with evidence and a proposed DEC revision.
+
+**Rationale:**
+
+A bounded prefix-level throttle adds friction against repeated attempts distributed across changing full-IP identities, while the separate namespace and independent cooldown preserve the primary composite block's scope. The validation gate is necessary because many legitimate customers may share one public prefix.
+
+**Consequences:**
+
+- IPv4 /24 and IPv6 /64 are used only for secondary aggregation; primary identity remains /32 and /128.
+- The secondary threshold is 30 failures in a rolling 15-minute window, followed by a 15-minute non-extending cooldown.
+- Exact physical schema, atomic transaction implementation, retention/cleanup, trusted-proxy topology, HMAC provisioning/rotation, phone normalization, and session lifecycle remain subject to technical review.
+- Shared-network impact validation is a mandatory pre-production gate.
+- This decision does not authorize migrations, SQL, application code, production deployment, or database changes.
+
+**Affected Documents:**
+
+- `PUBLIC_TRACKING_SECURITY_DESIGN_PROPOSAL_v1.4.md`
+- `PUBLIC_TRACKING_PHYSICAL_SCHEMA_PROPOSAL_v1.3.md`
+- `TECHNICAL_DESIGN_READINESS_AUDIT_v1.6.md`
+- `PHYSICAL_DATABASE_DESIGN.md` (reference alignment only; candidate relations remain outside the final baseline).
+
+**Related Decisions:** DEC-044, DEC-045, DEC-046.
+
+---
+
 #### DEC-045 — Public Tracking Verification Technical Direction
 
 - **Category:** Security / Privacy / Database / Architecture
@@ -1504,6 +1548,7 @@ No document in this register independently authorizes database migrations, produ
 
 | Version | Date | Description |
 |---|---|---|
+| 2.9 | 2026-12-27 | Approved DEC-047: secondary network throttle aggregates IPv4 /24 and IPv6 /64, triggers at 30 failures/rolling 15m, and imposes a 15m non-extending cooldown; generic response, separate HMAC namespace, independent from DEC-044, with shared-network impact validation required before production activation. Exact schema and implementation remain gated. |
 | 2.8 | 2026-12-27 | Corrected DEC-045/DEC-046 affected-document pointers to the current tracking proposal revisions v1.3/v1.2 and readiness audit v1.5; no decision or implementation scope changed. |
 | 2.7 | 2026-12-27 | Approved DEC-046 full canonical client IP identity for the primary composite tracking block (IPv4 /32, IPv6 /128), raw-IP-free HMAC persistence, and separate unresolved network throttle; preserved DEC-045 and all implementation gates. |
 | 2.6 | 2026-12-27 | Approved DEC-045: composite privacy-preserving tracking attempt identity, PostgreSQL ledger direction, separate network throttle direction, no success-based reset, opaque booking-scoped tracking session, trusted-proxy identity, versioned HMAC, and fail-closed persistence direction. Technical schema and implementation remain separately gated. |
