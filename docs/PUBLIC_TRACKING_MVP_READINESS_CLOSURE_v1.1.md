@@ -1,11 +1,11 @@
-# CARMADA — Public Tracking MVP Readiness Closure v1.0
+# CARMADA — Public Tracking MVP Readiness Closure v1.1
 
 **Document Type:** Prioritized implementation-readiness register  
-**Version:** 1.0  
+**Version:** 1.1
 **Status:** Updated under DEC-049; exact schema, implementation, and production gates remain open
 **Date:** 2026-12-27  
 **Baseline:** `feature/physical-database-design-v1-1`, after PR #38  
-**Authorities:** DEC-044–DEC-047; Public Tracking Security Design Proposal v1.5; Public Tracking Physical Schema Proposal v1.4; Public Tracking Security Test Specification v1.0; Technical Design Readiness Audit v1.7
+**Authorities:** DEC-044–DEC-049; Public Tracking Security Design Proposal v1.6; Public Tracking Physical Schema Proposal v1.5; Public Tracking Security Test Specification v1.1
 
 ---
 
@@ -120,6 +120,7 @@ The test specification v1.0 remains the source of test-case status. All tests ar
 | 1.0 | 2026-12-27 | Consolidated remaining public-tracking readiness into a minimal MVP critical path, production-only gates, and explicitly deferred enhancements. Preserves DEC-044–DEC-047 and all implementation authorization boundaries. |
 
 
+
 ## DEC-049 readiness update
 
 | MVP item | Status after owner approval |
@@ -145,8 +146,9 @@ The test specification v1.0 remains the source of test-case status. All tests ar
 
 DEC-049 is a policy/design approval only. It does not authorize app code, migrations, SQL, package installation, secrets, proxy changes, production telemetry, or activation.
 
+
 ## Revision history
 
 | Version | Date | Changes |
 |---|---|---|
-| 1.1 | 2026-12-27 | Incorporated all owner-approved DEC-049 P0 contracts; retained explicit implementation and production gates. |
+| 1.1 | 2026-12-27 | Incorporated DEC-049. |
