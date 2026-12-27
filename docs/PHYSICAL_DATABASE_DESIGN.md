@@ -2,14 +2,14 @@
 
 **Project:** Car & Bus Rental Booking and Management System
 **Document Type:** Physical Database Design Baseline
-**Version:** 1.14
-**Status:** Final Physical Design Baseline — DEC-041 Approved; Migration Readiness: Staged (see §12–13)
+**Version:** 1.15
+**Status:** Final Physical Design Baseline — DEC-040, DEC-041, and DEC-042 Approved; Migration Readiness: Staged (see §12–13)
 **Effective Date:** 2026-12-27
 **Database Engine:** PostgreSQL
 **Application Stack:** Laravel / PHP
 **Timezone:** UTC in database; WIB (`Asia/Jakarta`) in application display
 **Primary References:** `DATABASE.md`, `ERD.md`, `DECISIONS.md`
-**Business Rules Authority:** `CARMADA_BUSINESS_RULES_MASTER_v1.3.2_FINAL.md`
+**Business Rules Authority:** `CARMADA_BUSINESS_RULES_MASTER_v1.3.3_FINAL.md`
 
 ---
 
@@ -35,7 +35,7 @@ Urutan otoritas yang digunakan:
 
 | Dokumen | Otoritas |
 |---|---|
-| `CARMADA_BUSINESS_RULES_MASTER_v1.3.2_FINAL.md` | Aturan bisnis dan kebijakan layanan. |
+| `CARMADA_BUSINESS_RULES_MASTER_v1.3.3_FINAL.md` | Aturan bisnis dan kebijakan layanan. |
 | `DECISIONS.md` | Keputusan proyek yang telah disetujui. |
 | `DATABASE.md` | Baseline konseptual dan prinsip integritas data. |
 | `ERD.md` | Entity, relationship, cardinality, dan logical modeling final v1.2. |
@@ -559,7 +559,7 @@ Makna status:
 
 Interval menggunakan `[start, end)`. Dua layanan yang berbatasan tepat pada waktu akhir/awal tidak dianggap overlap, kecuali conflict buffer membuat intervalnya bersinggungan.
 
-**Catatan batas constraint:** exclusion constraint di atas mencegah bentrok antar-row `resource_reservations`. Constraint lintas tabel tidak dapat langsung memastikan bahwa `vehicle_unavailability_periods`, `driver_unavailability_periods`, dan maintenance tidak bertabrakan dengan reservation. Karena itu, semua operasi membuat/mengubah reservation, maintenance, dan unavailability wajib mengambil row lock pada resource induk yang sama (`vehicles` atau `drivers`), memeriksa seluruh sumber blokir dalam transaksi, lalu menulis perubahan. Dengan lock bersama ini, dua operasi tidak dapat saling melewati pemeriksaan secara bersamaan. Prosedur penanganan maintenance yang dibuat setelah reservation aktif belum final. Ikuti DEC-042 (Proposed) hanya sebagai rekomendasi untuk review; jangan menghapus reservation secara diam-diam atau menganggap proposal sebagai kebijakan yang telah disetujui.
+**Catatan batas constraint:** exclusion constraint di atas mencegah bentrok antar-row `resource_reservations`. Constraint lintas tabel tidak dapat langsung memastikan bahwa `vehicle_unavailability_periods`, `driver_unavailability_periods`, dan maintenance tidak bertabrakan dengan reservation. Karena itu, semua operasi membuat/mengubah reservation, maintenance, dan unavailability wajib mengambil row lock pada resource induk yang sama (`vehicles` atau `drivers`), memeriksa seluruh sumber blokir dalam transaksi, lalu menulis perubahan. Dengan lock bersama ini, dua operasi tidak dapat saling melewati pemeriksaan secara bersamaan. Penanganan maintenance yang dibuat setelah reservation aktif mengikuti DEC-042 (Approved): identifikasi semua reservation aktif yang interval konfliknya (termasuk buffer Vehicle) overlap, pertahankan reservation yang terdampak, tandai konflik untuk resolusi eksplisit Admin, dan jangan melakukan pembatalan, expiry, pelepasan hold, perubahan harga, atau refund secara diam-diam. Replacement wajib lolos pemeriksaan kompatibilitas dan disimpan atomik; keselamatan tetap menjadi prioritas. Detail status fisik, audit/event, permission, dan test tetap merupakan pekerjaan desain/implementasi terpisah.
 
 Cardinality service:
 
