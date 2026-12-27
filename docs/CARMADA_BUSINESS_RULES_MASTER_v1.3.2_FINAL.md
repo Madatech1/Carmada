@@ -15,6 +15,7 @@
 
 | Version | Date | Description |
 |---|---|---|
+| 1.3.2 | 2026-12-27 | Applied approved DEC-039 amendment confirming independent 120-minute Vehicle and Driver buffers before/after service intervals; all other v1.3.1 business rules preserved. |
 | 1.3.1 | 2026-12-26 | Clarified that `rejected` is a payment-proof verification result, not an aggregate booking payment status; approved as DEC-036. All other v1.3 business policies remain unchanged. |
 | 1.3 | 2026-12-26 | Archived consolidated business-rules baseline. |
 
@@ -474,7 +475,8 @@ The older visibility list (`available` visible/bookable; `scheduled`/`in_use` un
 
 - Check vehicle schedule conflicts across all four services, not separately per service.
 - A resource reservation/hold blocks another overlapping booking from the moment the booking is successfully created and the resource hold is persisted; this includes `created`, `awaiting_payment`, and `pending_verification` bookings, not only `confirmed`/`active` bookings. Payment confirmation is a separate state and is not the start of the resource hold. Apply operational buffer before and after bookings as configured.
-- Operational buffer is independently Admin-configurable for Vehicles and Drivers: initial `vehicle_buffer_minutes = 120` and `driver_buffer_minutes = 120` (2 hours each), as approved by the Project Owner under the DEC-039 amendment dated 2026-12-27.\n- Apply each resource's configured buffer both before and after its service interval. The two settings remain independent; changing one does not change the other. Missing/invalid configuration must fail safely and must never silently bypass conflict checks or be treated as zero.
+- Operational buffer is independently Admin-configurable for Vehicles and Drivers: initial `vehicle_buffer_minutes = 120` and `driver_buffer_minutes = 120` (2 hours each), as approved by the Project Owner under the DEC-039 amendment dated 2026-12-27.
+- Apply each resource's configured buffer both before and after its service interval. The two settings remain independent; changing one does not change the other. Missing/invalid configuration must fail safely and must never silently bypass conflict checks or be treated as zero.
 - Apply checks during booking creation, reschedule, pre-service change, extension, vehicle replacement, and Driver replacement.
 - Do not bypass unresolved conflicts. Use backend transaction/locking to prevent concurrent double booking.
 - A pending booking continues to block its held resource while payment or required verification is pending. Expired/cancelled/rejected bookings stop blocking only after the applicable expiry/cancellation is effective and resource release is committed. A customer cancellation request alone does not release a resource.
@@ -701,7 +703,6 @@ These items are intentionally not resolved by this final baseline and remain con
 - Exact Self-Drive minimum age and legal eligibility details.
 - Final charter package tariffs, mileage caps, excess-km tariffs, and maximum duration.
 - Final car rental tariffs and any operational package configuration.
-- Operational buffer durations are resolved by the DEC-039 amendment: 120 minutes for Vehicles and 120 minutes for Drivers; both remain independently Admin-configurable.
 - Exact baggage limits per vehicle.
 - Data retention periods by category and the applicable legal basis/deadlines.
 - Final legal review of customer terms, cancellation/refund, electronic consent/contracts, consumer protection, privacy, and accounting/tax obligations.
