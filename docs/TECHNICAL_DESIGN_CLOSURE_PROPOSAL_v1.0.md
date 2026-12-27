@@ -1,11 +1,11 @@
 # CARMADA — Technical Design Closure Proposal
 
 **Document Type:** Pre-implementation technical design proposal  
-**Version:** 1.0  
+**Version:** 1.1  
 **Status:** Historical technical proposal — selected resource-lock recommendation incorporated by PR #22; remaining items are unresolved recommendations, not approvals  
 **Date:** 2026-12-27  
 **Baseline:** `feature/physical-database-design-v1-1` at `ab0edb6dc3e3e15f43b3a5cb3a8d3583d97afdfd`  
-**Authorities:** Business Rules v1.3.3, Decision Register v2.2, Physical Database Design v1.15, DEC-036–DEC-042, Technical Design Readiness Audit v1.0
+**Authorities:** Business Rules v1.3.3, Decision Register v2.3, Physical Database Design v1.19, DEC-036–DEC-043, Technical Design Readiness Audit v1.0
 
 ---
 
@@ -275,9 +275,11 @@ This mapping is a recommendation for explicit review against the approved high-r
 | Item | Current state | Required next action |
 |---|---|---|
 | Temporary tracking block duration/reset behavior | Not specified by Business Rules v1.3.3 | Project Owner policy decision |
-| Final tariff key/value-kind catalogue | Candidate only | Technical review; owner confirmation if semantics change |
-| Charter mileage allowance package discriminator | Recommended, not approved | Confirm data representation in technical review |
-| Canonical resource-first lock order | Incorporated in Physical Database Design v1.16 by merged PR #22 | Verify implementation paths and concurrency tests against Physical Database Design v1.17 §§8.2–8.9 |
+| Typed tariff component catalogue | Proposed in tariff proposal v1.1; not yet approved as physical schema | Complete technical review and confirm component/discriminator model |
+| Charter mileage allowance package discriminator | Proposed in tariff proposal v1.1 | Confirm package-row representation and immutable booking snapshot |
+| Charter extra-day billing | Approved by DEC-043 | Implement only after separate implementation authorization; test exact boundaries and partial-day rounding |
+| Charter extra-day mileage allowance | Not specified | Project Owner policy decision; do not assume a daily increment or repeated package allowance |
+| Canonical resource-first lock order | Incorporated in Physical Database Design v1.16 by merged PR #22 | Verify implementation paths and concurrency tests against Physical Database Design v1.19 §§8.2–8.9 |
 | Physical conflict-case/history schema | Logical responsibilities proposed | Complete physical schema review |
 | Maintenance re-auth mapping | Existing broad high-risk rule; exact mapping proposed | Confirm action classification |
 | Vehicle bookability/dispatch combinations | Deferred | Approve complete workflow/guard matrix before CHECK constraints |
@@ -286,14 +288,15 @@ This mapping is a recommendation for explicit review against the approved high-r
 
 ## 12. Recommended next sequence
 
-1. Complete the package-discriminated Charter mileage representation and typed tariff value catalogue through technical review; do not invent tariff values.
-2. Obtain the Project Owner policy decision for public tracking temporary-block duration and reset semantics.
-3. Review exact maintenance action re-authentication mapping without delaying urgent safety restrictions.
-4. Complete the Vehicle bookability/dispatch guard and allowed-combination matrix without inventing statuses.
-5. Complete the physical conflict-case/history schema review for DEC-042.
-6. Verify target PostgreSQL/provider version and `btree_gist` privileges.
-7. Verify application lock paths and execute PostgreSQL concurrency tests against the canonical protocol.
-8. Prepare a migration implementation plan for separate explicit Project Owner approval.
+1. Complete technical review of the typed tariff component catalogue and package-discriminated Charter mileage representation; do not invent tariff values.
+2. Obtain the Project Owner policy decision on whether Charter extra days add mileage allowance.
+3. Obtain the Project Owner policy decision for public tracking temporary-block duration and reset semantics.
+4. Review exact maintenance action re-authentication mapping without delaying urgent safety restrictions.
+5. Complete the Vehicle bookability/dispatch guard and allowed-combination matrix without inventing statuses.
+6. Complete the physical conflict-case/history schema review for DEC-042.
+7. Verify target PostgreSQL/provider version and `btree_gist` privileges.
+8. Verify application lock paths and execute PostgreSQL concurrency tests against the canonical protocol.
+9. Prepare a migration implementation plan for separate explicit Project Owner approval.
 
 ## 13. Explicit non-claims
 

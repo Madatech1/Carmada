@@ -1,10 +1,10 @@
 # CARMADA — Typed Tariff Catalogue Technical Proposal
 
 **Document Type:** Technical design proposal  
-**Version:** 1.0  
+**Version:** 1.1  
 **Status:** Proposed — requires Project Owner review; not an approved schema baseline  
 **Date:** 2026-12-27  
-**Authorities:** Business Rules v1.3.3 §§5.1–5.5 and 9.1–9.4; DEC-040; DATABASE.md §9; PHYSICAL_DATABASE_DESIGN.md v1.18
+**Authorities:** Business Rules v1.3.3 §§5.1–5.5 and 9.1–9.4; DEC-040; DEC-043; DATABASE.md §9; PHYSICAL_DATABASE_DESIGN.md v1.19
 
 ---
 
@@ -17,8 +17,7 @@ The proposal does not set or infer:
 - any Charter mileage allowance;
 - any excess-kilometre rate;
 - any maximum Charter duration;
-- any extra-day billing rule for partial days;
-- any additional mileage allowance for Charter extra days.
+- any mileage allowance increment for Charter extra days.
 
 This is a technical representation proposal only. It does not authorize migrations, SQL execution, application implementation, or database changes.
 
@@ -108,15 +107,20 @@ The effective period should be the authoritative applicability mechanism. A seco
 
 ## 7. Important policy gaps requiring owner decision
 
-### 7.1 Partial-day billing beyond the base package
+### 7.1 Approved extra-day billing rule (DEC-043)
 
-The Business Rules say that each additional day beyond the 3-day package uses the extra-day tariff, but do not fully specify:
-- whether a partial additional day is rounded up;
-- whether billing is based on elapsed 24-hour blocks or calendar days;
-- how exact end boundaries are treated;
-- whether any grace period applies.
+The Project Owner approved the following rule on 2026-12-27:
 
-The Project Owner must define this before implementing the extra-day quantity calculation.
+- Measure duration as elapsed time from the service start timestamp, not calendar-day boundaries.
+- The 3-day base package covers 72 complete elapsed hours. The 1- and 2-day packages remain the applicable shorter-duration packages under DEC-040; this decision does not alter their package-selection rules.
+- Exact package boundaries do not create an extra day.
+- Any positive duration beyond the 3-day package's exact 72-hour boundary is rounded up to one additional billable day.
+- Extra-day quantity is max(0, ceil((T - 72 hours) / 24 hours)), where T is elapsed service duration. Extra-day billing applies only after the 3-day base package, consistent with DEC-040.
+- No additional grace period is introduced.
+
+Examples: exactly 72 hours uses the 3-day package with zero extra days; any positive duration beyond 72 hours and up to 96 hours yields one extra day. Exactly 96 hours still yields one extra day; any positive duration beyond 96 hours and up to 120 hours yields two extra days.
+
+The calculation must use exact timestamp/duration arithmetic, not floating-point day calculations. This is approved business policy in DEC-043; it does not approve a database migration or application implementation.
 
 ### 7.2 Mileage allowance on extra days
 
@@ -146,7 +150,7 @@ Before this proposal can be promoted into the physical baseline, review:
 1. Whether the component names and package discriminator columns are accepted.
 2. Whether the Charter package allowance is stored on each selected base package row.
 3. Whether extra days add mileage allowance, and under what exact rule.
-4. How partial days and exact boundaries affect extra-day billing.
+4. Whether Charter extra days add mileage allowance and, if approved, the precise increment/configuration rule.
 5. Whether effective-period enforcement should use the proposed exclusion-constraint strategy.
 6. Whether any existing conceptual/ERD references need adjustment.
 
