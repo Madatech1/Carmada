@@ -628,7 +628,6 @@ must not be filled with assumptions.
 ### Business/policy values still TBD
 
 -   Self-Drive minimum age and legal eligibility validation.
--   Vehicle/Driver operational buffer durations are resolved by DEC-039: separate Admin-configurable settings, each initially 120 minutes before and after its resource interval. Their deployment configuration and fail-safe validation remain implementation requirements.
 -   Charter package tariff amounts, mileage cap, excess-kilometre
     tariff, and maximum duration.
 -   Rental tariff amounts and any other unapproved price values.
@@ -658,6 +657,7 @@ must not be filled with assumptions.
 -   Seat replacement mapping lifecycle, uniqueness of active mappings,
     and customer-impact handling.
 -   Physical conflict-case and resolution-attempt mapping for the already-approved DEC-042 maintenance/unavailability workflow; see the candidate model in TECHNICAL_DESIGN_READINESS_AUDIT_v1.1.md §4.6. This is a technical schema review item, not an unresolved business-policy question.
+-   Deployment configuration and fail-safe validation for the independently Admin-configurable Vehicle and Driver buffers (initially 120 minutes each under DEC-039).
 -   Target PostgreSQL version and availability/permission to install
     `btree_gist` in the deployment environment.
 
