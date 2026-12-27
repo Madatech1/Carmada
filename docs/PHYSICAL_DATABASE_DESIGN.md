@@ -4,7 +4,7 @@
 **Document Type:** Physical Database Design Baseline
 **Version:** 1.12
 **Status:** Final Physical Design Baseline — DEC-041 Approved; Migration Readiness: Staged (see §12–13)
-**Effective Date:** 2026-12-26
+**Effective Date:** 2026-12-27
 **Database Engine:** PostgreSQL
 **Application Stack:** Laravel / PHP
 **Timezone:** UTC in database; WIB (`Asia/Jakarta`) in application display
@@ -861,7 +861,7 @@ Setiap percobaan transfer merupakan row tersendiri. Retry tidak boleh menimpa at
 |---|---|---:|---|
 | `id` | BIGINT identity | No | PK |
 | `refund_id` | BIGINT | No | FK → refunds; ON DELETE RESTRICT |
-| `attempt_no` | SMALLINT | No | CHECK `> 0`; UNIQUE bersama `refund_id` |
+| `attempt_no` | INTEGER | No | CHECK `> 0`; UNIQUE bersama `refund_id`; no project-defined retry cap |
 | `attempt_status` | VARCHAR(20) | No | CHECK `processing`, `failed`, `completed` |
 | `transaction_reference` | VARCHAR(150) | Yes | Unique bila terisi dan bermakna |
 | `idempotency_key` | UUID | No | UNIQUE; satu key per attempt |
@@ -1145,7 +1145,7 @@ PostgreSQL tidak otomatis membuat index pada semua kolom foreign key di sisi chi
 | `vehicle_seats` | UNIQUE `(vehicle_id, seat_number)` | Seat configuration |
 | `vehicle_facility_assignments` | UNIQUE `(vehicle_id, vehicle_facility_id)` | Duplicate assignment prevention |
 | `schedules` | `(route_id, departure_at)` | Schedule search |
-| `schedule_seats` | UNIQUE `(schedule_id, vehicle_seat_id)` | Seat inventory |
+| `schedule_seats` | UNIQUE `(schedule_id, vehicle_seat_id)`; UNIQUE `(id, schedule_id)` | Seat inventory and composite seat-claim FK target |
 | `resource_reservations` | Exclusion GiST indexes dari §5.6 | Global resource overlap |
 | `resource_reservations` | `(booking_id)` dan `(schedule_id)` | Source history lookup |
 | `vehicle_unavailability_periods` | `(vehicle_id, start_at, end_at)` | Vehicle blocker lookup |
@@ -1330,7 +1330,7 @@ Urutan migration yang direkomendasikan:
 5. booking passengers dan seat reservations;
 6. unavailability, maintenance, inspections, resource reservations;
 7. tariffs dan booking price items;
-8. payment submissions, payments, allocations, refunds, adjustments;
+8. payment submissions, payments, allocations, refunds, refund transfer attempts, adjustments;
 9. customer documents, verification, booking documents;
 10. rental service records;
 11. change/cancellation requests;
@@ -1544,6 +1544,11 @@ Migration belum dianggap selesai hanya karena berhasil dijalankan. Minimum test 
 | Allocation total melebihi actual payment | Ditolak oleh transactional/trigger enforcement |
 | Passenger allocation menunjuk booking berbeda dari payment | Ditolak composite FK |
 | Refund menunjuk payment milik booking lain | Ditolak composite FK |
+| Refund transfer attempt gagal | Attempt `failed` tetap tersimpan; refund obligation tetap dapat diproses ulang |
+| Retry transfer refund | Membuat attempt baru dengan nomor/idempotency key baru; attempt lama tidak ditimpa |
+| Dua refund transfer attempt `processing` untuk refund yang sama | Ditolak partial unique index |
+| Refund attempt ditandai `completed` tanpa waktu dan bukti transfer aktual | Ditolak constraint/backend validation |
+| Refund menjadi `completed` sebelum transfer aktual diverifikasi | Ditolak workflow/backend service |
 | Payment proof dibuat | Tidak otomatis menambah actual received payment |
 | Retry request dengan idempotency key dan payload sama | Mengembalikan hasil operasi yang sama, tanpa duplikasi |
 | Tariff configuration has both `route_id` and `vehicle_id` null or both populated | Rejected |
@@ -1595,7 +1600,7 @@ Items pada tabel ini tidak membatalkan desain tipe data atau relasi yang sudah d
 
 ## 13. Finalization and Migration Gate
 
-**Physical Database Design v1.9 mempertahankan final physical schema baseline PostgreSQL untuk Carmada MVP. DEC-040 dan DEC-041 telah disetujui sebagai kebijakan bisnis/scope. Persetujuan DEC-041 menetapkan transition policy, tetapi tidak dengan sendirinya menetapkan seluruh physical status catalogue atau mengotorisasi application implementation, migration, SQL execution, maupun perubahan database. Status dimensions yang secara eksplisit ditangguhkan pada §10.4 tetap memerlukan keputusan lanjutan.**
+**Physical Database Design v1.12 mempertahankan final physical schema baseline PostgreSQL untuk Carmada MVP. DEC-040 dan DEC-041 telah disetujui sebagai kebijakan bisnis/scope. Persetujuan DEC-041 menetapkan transition policy, tetapi tidak dengan sendirinya menetapkan seluruh physical status catalogue atau mengotorisasi application implementation, migration, SQL execution, maupun perubahan database. Status dimensions yang secara eksplisit ditangguhkan pada §10.4 tetap memerlukan keputusan lanjutan.**
 
 Baseline final ini menetapkan:
 
