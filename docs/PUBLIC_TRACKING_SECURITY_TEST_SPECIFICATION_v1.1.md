@@ -283,13 +283,13 @@ For each case, attach the individual result using the evidence fields in §3.3. 
 
 | Prerequisite | Affected cases | Required resolution |
 |---|---|---|
-| Exact lower rolling-window cutoff convention | PT-TIME-005 and exact-boundary variants | Freeze the candidate exclusive lower boundary through physical-design/implementation review |
+| Exact lower rolling-window cutoff convention | PT-TIME-005 and PT-TIME-010–012 | DEC-049 approved exclusive lower/inclusive upper boundary and post-lock database time capture; cases remain NOT RUN pending implementation |
 | Trusted proxy topology and failure behavior | PT-NET-005–007 | Review actual hosting topology and explicitly trusted proxies |
 | Exact tracking physical schema, constraints, and indexes | PT-DB-003, PT-PRIV-001, PT-SES-002 | Approve companion physical schema before migration authorization |
-| HMAC encoding, secret provisioning, version overlap, emergency rotation | PT-ISO-007, PT-PRIV-005–008 | Approve a versioned key lifecycle and domain-separation contract |
-| Phone/WhatsApp normalization and legacy data | PT-PRI-011–012 | Approve canonicalization rules/library and legacy-data treatment |
+| HMAC encoding, secret provisioning, version overlap, emergency rotation | PT-ISO-007, PT-PRIV-005–008, PT-PRIV-010–012 | DEC-049 approved HKDF purpose separation, length-prefixed encoding, and minimum overlap; exact HKDF parameters, secrets, and runbook remain open |
+| Phone/WhatsApp normalization and legacy data | PT-PRI-011–014 | DEC-049 approved dependency evaluation and E.164 for valid/unambiguous values; dependency/version and legacy snapshot rules remain open |
 | Retention and cleanup cadence/concurrency | PT-DB-010 | Approve retention and cleanup design |
-| Session TTL, idle timeout, renewal, revocation, cookie policy, concurrency | PT-SES-004–005, PT-SES-007, PT-SES-011 | Approve session lifecycle policy |
+| Session TTL, idle timeout, renewal, revocation, cookie policy, concurrency | PT-SES-004–005, PT-SES-007, PT-SES-011–015 | DEC-049 approved 30-minute absolute TTL, revocation, cookie policy, and no idle timeout/sliding renewal/concurrency cap in MVP; implementation remains open |
 | Secondary shared-network residual-risk acceptance | Shared Network Impact Validation Plan §8 | Execute synthetic validation and obtain explicit owner acceptance |
 
 ## 9. Authorization boundary
