@@ -196,7 +196,7 @@ This protocol is a proposed refinement and must be reviewed against every existi
 
 The customer enters booking code plus WhatsApp verification. Maximum five failed attempts within a rolling fifteen-minute window, followed by a seven-day (168-hour) block from the time the block is imposed. The block expires automatically, and attempts during an active block do not extend or reset it. Errors are generic and must not disclose whether booking code or WhatsApp value was incorrect. No OTP, SMS, or WhatsApp API is part of MVP.
 
-### 6.2 Owner-approved technical direction (DEC-045) and proposed backend design (no new customer-facing step)
+### 6.2 Owner-approved technical direction (DEC-045/DEC-046) and proposed backend design (no new customer-facing step)
 
 - Normalize the submitted WhatsApp number using one canonical Indonesian/international format before comparison.
 - Resolve the booking code without revealing whether it exists. Do not return distinct responses for unknown code, mismatched number, blocked attempts, or expired/nonexistent records.
@@ -416,7 +416,8 @@ At this revision:
 
 | Version | Date | Description |
 |---|---|---|
-| 1.5 | 2026-12-27 | Added proposed-but-unapproved secondary prefix throttle parameters (/24 IPv4, /64 IPv6, 30 failures/15m, 15m cooldown), linked security/schema proposals v1.3/v1.2, and preserved the separate owner-approval/implementation gates. |\n| 1.4 | 2026-12-27 | Updated against Decision Register v2.7 and DEC-045/DEC-046; records owner-approved full canonical IP identity (/32 IPv4, /128 IPv6) within the composite identity. Authority metadata aligned to Physical Database Design v1.22; exact physical schema and implementation remain gated. |
+| 1.5 | 2026-12-27 | Added proposed-but-unapproved secondary prefix throttle parameters (/24 IPv4, /64 IPv6, 30 failures/15m, 15m cooldown), linked security/schema proposals v1.3/v1.2, and preserved the separate owner-approval/implementation gates. |
+| 1.4 | 2026-12-27 | Updated against Decision Register v2.7 and DEC-045/DEC-046; records owner-approved full canonical IP identity (/32 IPv4, /128 IPv6) within the composite identity. Authority metadata aligned to Physical Database Design v1.22; exact physical schema and implementation remain gated. |
 | 1.3 | 2026-12-27 | Updated against Decision Register v2.6 and DEC-045; records owner-approved composite identity, PostgreSQL-ledger direction, separate network throttle, no success reset, opaque booking-scoped session, trusted-proxy identity, versioned HMAC, and fail-closed direction. Exact physical schema and implementation remain gated. |
 | 1.2 | 2026-12-27 | Updated against Business Rules v1.3.5 and Decision Register v2.5; incorporated approved DEC-044 seven-day public-tracking block duration and exact expiry semantics while retaining technical storage/implementation as open design work. |
 | 1.1 | 2026-12-27 | Rebased on Business Rules v1.3.4, Decision Register v2.4, DATABASE v1.6, ERD v1.4, and Physical Database Design v1.20; added candidate DEC-042 conflict-case/resolution-attempt mapping and operation-specific Vehicle guards without adding business statuses or authorizing implementation. |
