@@ -3,7 +3,7 @@
 **Project:** Car & Bus Rental Booking and Management System  
 **Project Context:** Javatekno Internship Project 2026  
 **Document Type:** Architecture and Business Decision Register  
-**Version:** 1.9  
+**Version:** 2.0  
 **Status:** Final Baseline  
 **Effective Date:** 2026-12-26  
 **Primary Reference:** `CARMADA_BUSINESS_RULES_MASTER_v1.3.1_FINAL.md`  
@@ -1270,7 +1270,7 @@ No document in this register independently authorizes database migrations, produ
 | 1.8 | 2026-12-26 | Added proposed DEC-041 status transition matrix for owner review. |
 | 1.7 | 2026-12-26 | Approved DEC-040 service-to-tariff route/vehicle scope matrix, including Regular Bus route fare per seat and no seat-class tariff dimension for MVP; tariff component catalogue and monetary/operational values remain unresolved. |
 | 1.6 | 2026-12-26 | Added proposed DEC-040 tariff route/vehicle scope matrix for owner review; no schema constraint or pricing dimension was approved at that stage. |
-| 1.6 | 2026-12-27 | Amended DEC-039 after Project Owner confirmation: Vehicle and Driver buffers are each 120 minutes, applied before and after service intervals; prior configuration and conflict semantics retained. |\n| 1.5 | 2026-12-26 | Added approved DEC-039: independent Vehicle and Driver operational buffer configuration with one shared conflict-check mechanism; numeric durations initially remained TBD. |
+| 2.0 | 2026-12-27 | Amended DEC-039 after Project Owner confirmation: Vehicle and Driver buffers are each 120 minutes, applied before and after service intervals; prior configuration and conflict semantics retained. |\n| 1.5 | 2026-12-26 | Added approved DEC-039: independent Vehicle and Driver operational buffer configuration with one shared conflict-check mechanism; numeric durations initially remained TBD. |
 | 1.4 | 2026-12-26 | Clarified TBD-012: DEC-038 resolves payment-evidence retention only; retention for customer documents and other data categories remains open. |
 | 1.3 | 2026-12-26 | Added approved DEC-038 defining multi-file payment evidence, immutable submission attempts, secure file access, scan gating, audit, and evidence retention. |
 | 1.2 | 2026-12-26 | Added approved DEC-037 defining deterministic Largest Remainder payment allocation rounding. |
