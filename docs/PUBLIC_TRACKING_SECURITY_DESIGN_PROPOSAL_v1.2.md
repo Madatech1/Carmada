@@ -5,7 +5,7 @@
 **Status:** Owner-approved technical direction; detailed physical schema and implementation remain subject to separate review/authorization  
 **Date:** 2026-12-27  
 **Baseline:** `feature/physical-database-design-v1-1` after merged PR #29  
-**Authorities:** Business Rules v1.3.5, Decision Register v2.7 (DEC-044–DEC-046), Technical Design Readiness Audit v1.3 §6, Laravel configuration currently in repository
+**Authorities:** Business Rules v1.3.5, Decision Register v2.7 (DEC-044–DEC-046), Technical Design Readiness Audit v1.4 §6, Laravel configuration currently in repository
 
 ---
 
@@ -13,7 +13,7 @@
 
 This document closes the design analysis for public booking tracking verification before implementation. It focuses on the abuse boundary, rolling-window correctness, atomic enforcement, privacy-safe identity, shared persistence, and scoped tracking access.
 
-This document records the technical directions approved under DEC-045. It does not amend DEC-044 business policy, approve exact physical schema, authorize migrations/SQL, select a production cache service, or claim that tracking has been implemented.
+This document records the technical directions approved under DEC-045 and DEC-046. It does not amend DEC-044 business policy, approve exact physical schema, authorize migrations/SQL, select a production cache service, or claim that tracking has been implemented.
 
 ### 1.1 Approved policy — unchanged
 
