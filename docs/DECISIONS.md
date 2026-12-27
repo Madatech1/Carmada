@@ -1269,9 +1269,9 @@ Using a single canonical address rather than a broad subnet reduces collateral l
 
 **Affected Documents:**
 
-- `PUBLIC_TRACKING_SECURITY_DESIGN_PROPOSAL_v1.3.md`
-- `PUBLIC_TRACKING_PHYSICAL_SCHEMA_PROPOSAL_v1.2.md`
-- `TECHNICAL_DESIGN_READINESS_AUDIT_v1.5.md`
+- `PUBLIC_TRACKING_SECURITY_DESIGN_PROPOSAL_v1.4.md`
+- `PUBLIC_TRACKING_PHYSICAL_SCHEMA_PROPOSAL_v1.3.md`
+- `TECHNICAL_DESIGN_READINESS_AUDIT_v1.6.md`
 - `PHYSICAL_DATABASE_DESIGN.md` (reference alignment only; candidate tracking relations remain outside the final baseline).
 
 **Related Decisions:** DEC-044, DEC-045.
@@ -1369,9 +1369,9 @@ The selected direction balances brute-force resistance, avoidance of booking-cod
 
 **Affected Documents:**
 
-- `PUBLIC_TRACKING_SECURITY_DESIGN_PROPOSAL_v1.3.md`
-- `TECHNICAL_DESIGN_READINESS_AUDIT_v1.5.md`
-- `PUBLIC_TRACKING_PHYSICAL_SCHEMA_PROPOSAL_v1.2.md` (proposed physical design; implementation remains gated).
+- `PUBLIC_TRACKING_SECURITY_DESIGN_PROPOSAL_v1.4.md`
+- `TECHNICAL_DESIGN_READINESS_AUDIT_v1.6.md`
+- `PUBLIC_TRACKING_PHYSICAL_SCHEMA_PROPOSAL_v1.3.md` (proposed physical design; implementation remains gated).
 - Future implementation documents, after separate authorization.
 
 **Related Decisions:** DEC-008, DEC-031, DEC-032, DEC-033, DEC-044.
