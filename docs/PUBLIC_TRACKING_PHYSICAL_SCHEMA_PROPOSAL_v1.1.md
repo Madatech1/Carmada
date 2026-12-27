@@ -162,8 +162,11 @@ Store only the 32-byte digest and key-version identifier in `public_tracking_att
 Requirements:
 - Booking-code normalization must follow the eventual booking-code format contract.
 - Client address must come only from the configured trusted proxy chain. Never trust arbitrary client-supplied forwarded headers.
-- Network prefix granularity must be selected after assessing NAT collateral, IPv6 privacy addressing, hosting, and proxy topology.
-- Do not persist raw client IP, user-agent, booking code, or WhatsApp value in the ledger.
+- Use exact-address buckets for the seven-day identity: IPv4 `/32`, IPv6 `/128`; no broader prefix aggregation.
+- The canonical address is held transiently only long enough to derive the keyed HMAC digest. Do not persist or log raw IP addresses in the ledger, logs, analytics, or traces.
+- The actual trusted proxy list and forwarded-chain parsing remain deployment-specific and unresolved.
+- The separate network throttle may mitigate address rotation but must not mutate or extend the seven-day block; its parameters remain unresolved.
+- Do not persist user-agent, booking code, or WhatsApp value in the ledger.
 - Use a dedicated HMAC secret outside source control and database rows.
 - Do not reuse a public hash without a secret; low-entropy booking-code spaces require keyed protection.
 
