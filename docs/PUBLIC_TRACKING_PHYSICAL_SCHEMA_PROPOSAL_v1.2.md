@@ -1,11 +1,11 @@
-# CARMADA — Public Tracking Physical Schema Proposal v1.3
+# CARMADA — Public Tracking Physical Schema Proposal v1.2
 
 **Document Type:** Pre-implementation PostgreSQL physical schema proposal  
-**Version:** 1.3  
+**Version:** 1.2  
 **Status:** Proposed — DEC-045/DEC-046 directions approved; exact schema and implementation authorization required  
 **Date:** 2026-12-27  
-**Baseline:** `feature/physical-database-design-v1-1` after merged PR #34; DEC-044–DEC-047 remain the decision authorities  
-**Authorities:** Business Rules v1.3.5, Decision Register v2.9 (DEC-044–DEC-047), Physical Database Design v1.22, Public Tracking Security Design Proposal v1.3
+**Baseline:** `feature/physical-database-design-v1-1` after merged PR #34; DEC-044–DEC-046 remain the decision authorities  
+**Authorities:** Business Rules v1.3.5, Decision Register v2.8 (DEC-044–DEC-046), Physical Database Design v1.22, Public Tracking Security Design Proposal v1.3
 
 ---
 
@@ -18,7 +18,7 @@ This document translates the owner-approved DEC-045/DEC-046 technical directions
 
 It is a **schema proposal only**. It does not create migrations, execute SQL, authorize database changes, or claim that public tracking has been implemented.
 
-The independent network-level abuse throttle has approved policy parameters under DEC-047. Candidate logical relations in §4.5 remain proposed physical design only and are not part of the final Physical Database Design baseline. They must not be conflated with the DEC-044 seven-day verification block.
+The independent network-level abuse throttle has candidate logical relations in §4.5, but its parameters, operational behavior, and retention remain unapproved. Those candidate relations are not part of the final Physical Database Design baseline and must not be conflated with the DEC-044 seven-day verification block.
 
 ## 2. Non-negotiable policy and approved technical direction
 
@@ -298,10 +298,10 @@ Before this proposal can become the canonical physical design, verify:
 - Forwarded headers supplied by an untrusted peer cannot alter the canonical address selected from the trusted proxy chain.
 - IPv6 privacy-address changes may produce a new primary identity; secondary network-throttle behavior remains separately gated.
 
-### Secondary network throttle (DEC-047 approved policy; physical schema remains proposed)
+### Secondary network throttle (proposal only)
 - IPv4 addresses map to a deterministic /24 prefix only for the secondary throttle; IPv6 addresses map to a deterministic /64 prefix only for the secondary throttle.
 - Primary identity derivation remains full-address /32 and /128 and uses a separate HMAC purpose/key namespace.
-- Exactly 30 failed verifications within a rolling 15-minute prefix window activate a 15-minute cooldown.
+- Exactly 30 failed verifications within the proposed rolling 15-minute prefix window activate a 15-minute cooldown, if the owner approves those parameters.
 - Requests during active cooldown neither append failure events nor extend the cooldown.
 - The secondary cooldown never creates, clears, or extends a primary seven-day block.
 - Success does not count as failure and does not clear recorded failure events.
@@ -338,7 +338,7 @@ Before this proposal can become the canonical physical design, verify:
 | PTS-05 | Phone-number normalization implementation and legacy-data handling | TBD |
 | PTS-06 | HMAC secret provisioning, rotation overlap, emergency rotation | TBD |
 | PTS-07 | Failure-event and bucket retention/cleanup cadence | TBD |
-| PTS-08 | Secondary prefix aggregation and throttle parameters | **Policy resolved by DEC-047:** /24 IPv4, /64 IPv6; 30 failed verifications per rolling 15 minutes; 15-minute non-extending cooldown; generic response; independent of DEC-044. Candidate physical relations remain proposed; shared-network impact validation is mandatory before production activation.
+| PTS-08 | Secondary prefix aggregation and throttle parameters | **Proposed only:** /24 IPv4, /64 IPv6; 30 failed verifications per rolling 15 minutes; 15-minute non-extending cooldown. Owner approval and traffic/shared-network validation required; candidate relations remain outside the final schema.
 | PTS-09 | Tracking session lifetime, idle timeout, renewal, and revocation triggers | TBD |
 | PTS-10 | Exact rolling-window lower-boundary convention | Proposed exclusive cutoff; owner review required |
 | PTS-11 | Session concurrency and maximum active sessions per booking | TBD |
@@ -354,7 +354,7 @@ Before migrations or application code are authorized:
 2. Approve FK delete behavior, retention, cleanup, and key-rotation details.
 3. Resolve trusted proxy and network-bucket granularity against the actual hosting topology.
 4. Resolve phone normalization and legacy-data strategy.
-5. Design and review candidate secondary-throttle relations and complete mandatory shared-network impact validation under DEC-047.
+5. Resolve the independent network throttle policy.
 6. Resolve session lifetime and revocation behavior.
 7. Freeze exact time-boundary tests.
 8. Obtain separate explicit authorization for migrations/SQL and application implementation.
@@ -378,6 +378,6 @@ This document does not claim that:
 
 | Version | Date | Description |
 |---|---|---|
-| 1.3 | 2026-12-27 | Aligned candidate secondary-throttle relations/tests with approved DEC-047 policy; physical schema, retention/cleanup, shared-network impact validation, and implementation remain gated. |\n| 1.2 | 2026-12-27 | Added candidate secondary prefix-throttle relations and tests aligned to the recommendation then pending owner approval; no DDL/schema authorization. |
+| 1.2 | 2026-12-27 | Added candidate secondary prefix-throttle relations and tests aligned to the unapproved recommendation in Security Design Proposal v1.3; no DDL/schema authorization. |
 | 1.1 | 2026-12-27 | Incorporated DEC-046 full canonical client IP identity (/32 IPv4, /128 IPv6) as HMAC input only; resolved primary prefix granularity while retaining trusted-proxy topology, operational, physical-schema, and implementation gates. |
 | 1.0 | 2026-12-27 | Initial PostgreSQL physical schema proposal for attempt buckets, HMAC rotation aliases, failure events, booking-scoped tracking sessions, atomic transaction, cleanup, indexes, and tests. |
