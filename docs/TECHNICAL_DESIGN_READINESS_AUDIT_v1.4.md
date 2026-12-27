@@ -5,7 +5,7 @@
 **Status:** Updated technical design proposal — DEC-045 technical directions approved; physical schema and implementation authorization still required  
 **Date:** 2026-12-27  
 **Baseline:** `feature/physical-database-design-v1-1` after merged PR #29  
-**Authorities:** Business Rules v1.3.5, Decision Register v2.7, DATABASE v1.6, ERD v1.4, Physical Database Design v1.21, DEC-036–DEC-046, Public Tracking Security Design Proposal v1.2, Public Tracking Physical Schema Proposal v1.1
+**Authorities:** Business Rules v1.3.5, Decision Register v2.7, DATABASE v1.6, ERD v1.4, Physical Database Design v1.22, DEC-036–DEC-046, Public Tracking Security Design Proposal v1.2, Public Tracking Physical Schema Proposal v1.1
 
 ---
 
@@ -22,12 +22,12 @@ No migration, SQL DDL, extension installation, or database modification is part 
 The following facts were checked against the repository baseline named above:
 
 - Physical Database Design is v1.21 and its active header references Business Rules v1.3.5. Public-tracking candidate relations remain separate from that final baseline; see the versioned proposal v1.1.
-- Decision Register is v2.4; DATABASE is v1.6 and ERD is v1.4.
+- Decision Register is v2.7; DATABASE is v1.6 and ERD is v1.4.
 - Booking lifecycle, aggregate payment, payment-proof verification, Self-Drive document verification, cancellation, refund, trip, and passenger check-in transitions are specified under DEC-041.
 - Vehicle and Driver buffers are independently configurable, initially 120 minutes each, applied before and after the relevant service interval.
 - DEC-040 approves the tariff service-to-scope matrix, but not the complete tariff component/configuration-key catalogue.
 - DEC-042 approves safety-first maintenance conflict handling while preserving existing reservations for explicit Admin resolution.
-- Public booking tracking requires booking code plus WhatsApp verification, maximum five failed attempts in a rolling fifteen-minute window, a seven-day (168-hour) automatic block (DEC-044), generic errors, and privacy masking.
+- Public booking tracking requires booking code plus WhatsApp verification, maximum five failed attempts in a rolling fifteen-minute window, a seven-day (168-hour) automatic block (DEC-044), generic errors, and privacy masking. DEC-045/DEC-046 approve a composite identity using the full canonical client IP (/32 IPv4, /128 IPv6) as HMAC input only; raw IP is not persisted.
 - The local PostgreSQL environment previously reported PostgreSQL 18.6 and `btree_gist` available but not installed. This is historical local-environment evidence only; target deployment compatibility and privileges remain to be checked.
 - DEC-043 is approved in Business Rules v1.3.4 and does not change the maintenance or Vehicle guard design.
 
@@ -416,7 +416,7 @@ At this revision:
 
 | Version | Date | Description |
 |---|---|---|
-| 1.4 | 2026-12-27 | Updated against Decision Register v2.7 and DEC-045/DEC-046; records owner-approved full canonical IP identity (/32 IPv4, /128 IPv6) within the composite identity. Authority metadata aligned to Physical Database Design v1.21; exact physical schema and implementation remain gated. |
+| 1.4 | 2026-12-27 | Updated against Decision Register v2.7 and DEC-045/DEC-046; records owner-approved full canonical IP identity (/32 IPv4, /128 IPv6) within the composite identity. Authority metadata aligned to Physical Database Design v1.22; exact physical schema and implementation remain gated. |
 | 1.3 | 2026-12-27 | Updated against Decision Register v2.6 and DEC-045; records owner-approved composite identity, PostgreSQL-ledger direction, separate network throttle, no success reset, opaque booking-scoped session, trusted-proxy identity, versioned HMAC, and fail-closed direction. Exact physical schema and implementation remain gated. |
 | 1.2 | 2026-12-27 | Updated against Business Rules v1.3.5 and Decision Register v2.5; incorporated approved DEC-044 seven-day public-tracking block duration and exact expiry semantics while retaining technical storage/implementation as open design work. |
 | 1.1 | 2026-12-27 | Rebased on Business Rules v1.3.4, Decision Register v2.4, DATABASE v1.6, ERD v1.4, and Physical Database Design v1.20; added candidate DEC-042 conflict-case/resolution-attempt mapping and operation-specific Vehicle guards without adding business statuses or authorizing implementation. |
