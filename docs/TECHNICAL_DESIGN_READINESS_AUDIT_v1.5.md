@@ -1,11 +1,11 @@
-# CARMADA — Technical Design Readiness Audit v1.5
+# CARMADA — Technical Design Readiness Audit v1.6
 
 **Document Type:** Pre-implementation technical design audit  
-**Version:** 1.5  
+**Version:** 1.6  
 **Status:** Updated technical design proposal — DEC-045/DEC-046 technical directions approved; physical schema and implementation authorization still required  
 **Date:** 2026-12-27  
-**Baseline:** `feature/physical-database-design-v1-1` after merged PR #34; DEC-044–DEC-046 remain the decision authorities  
-**Authorities:** Business Rules v1.3.5, Decision Register v2.8, DATABASE v1.6, ERD v1.4, Physical Database Design v1.22, DEC-036–DEC-046, Public Tracking Security Design Proposal v1.3, Public Tracking Physical Schema Proposal v1.2
+**Baseline:** `feature/physical-database-design-v1-1` after merged PR #34; DEC-044–DEC-047 remain the decision authorities  
+**Authorities:** Business Rules v1.3.5, Decision Register v2.9, DATABASE v1.6, ERD v1.4, Physical Database Design v1.22, DEC-036–DEC-047, Public Tracking Security Design Proposal v1.4, Public Tracking Physical Schema Proposal v1.3
 
 ---
 
@@ -390,7 +390,7 @@ Before migrations:
 | 1 | Review this audit and confirm proposed lock protocol | Owner review |
 | 2 | Review the DEC-042 candidate conflict-case/resolution-attempt model in §4.6 | Project Owner + technical design review |
 | 3 | Finalize tariff key/type catalogue | Owner approves semantics; technical review maps storage |
-| 4 | Review the candidate tracking physical schema and operational parameters under DEC-045/DEC-046 | Technical design review; technical direction approved, exact schema/implementation still gated |
+| 4 | Review the candidate tracking physical schema under DEC-045–DEC-047 and complete shared-network impact validation | Technical design review; technical direction approved, exact schema/implementation still gated |
 | 5 | Review the Vehicle bookability/dispatch guard matrix in §8.1; keep deferred transitions unchanged | Project Owner + technical design review |
 | 6 | Finalize Admin re-authentication classification for maintenance actions | Owner approval |
 | 7 | Reconcile the tracking physical-schema proposal with the canonical Physical Database Design and complete the test matrix | Documentation review |
@@ -405,10 +405,10 @@ At this revision:
 - No SQL DDL has been executed.
 - No PostgreSQL extension has been installed.
 - No application code or tests have been implemented/run.
-- DEC-044 remains the approved customer-facing lockout policy; DEC-045/DEC-046 approve technical direction only.
+- DEC-044 remains the approved primary customer-facing lockout policy; DEC-045/DEC-046 approve primary technical direction and DEC-047 approves secondary network-throttle parameters. Shared-network impact validation remains mandatory before production activation.
 - No exact physical schema, migration, SQL, application code, or test implementation has been authorized or completed.
 - No existing booking, price, payment, or resource policy has been changed.
-- The physical-schema proposal and operational parameters require separate review before implementation.
+- The physical-schema proposal remains subject to separate review; shared-network impact validation is required before production activation.
 
 ---
 
@@ -416,7 +416,7 @@ At this revision:
 
 | Version | Date | Description |
 |---|---|---|
-| 1.5 | 2026-12-27 | Added proposed-but-unapproved secondary prefix throttle parameters (/24 IPv4, /64 IPv6, 30 failures/15m, 15m cooldown), linked security/schema proposals v1.3/v1.2, and preserved the separate owner-approval/implementation gates. |
+| 1.6 | 2026-12-27 | Updated to DEC-047 and Decision Register v2.9; secondary throttle policy is approved, while shared-network impact validation, exact physical schema, and implementation remain gated. Linked Security Design v1.4 and Physical Schema Proposal v1.3. |\n| 1.5 | 2026-12-27 | Added proposed secondary prefix throttle parameters for owner review; approval was pending. |
 | 1.4 | 2026-12-27 | Updated against Decision Register v2.7 and DEC-045/DEC-046; records owner-approved full canonical IP identity (/32 IPv4, /128 IPv6) within the composite identity. Authority metadata aligned to Physical Database Design v1.22; exact physical schema and implementation remain gated. |
 | 1.3 | 2026-12-27 | Updated against Decision Register v2.6 and DEC-045; records owner-approved composite identity, PostgreSQL-ledger direction, separate network throttle, no success reset, opaque booking-scoped session, trusted-proxy identity, versioned HMAC, and fail-closed direction. Exact physical schema and implementation remain gated. |
 | 1.2 | 2026-12-27 | Updated against Business Rules v1.3.5 and Decision Register v2.5; incorporated approved DEC-044 seven-day public-tracking block duration and exact expiry semantics while retaining technical storage/implementation as open design work. |
