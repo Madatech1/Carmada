@@ -52,7 +52,7 @@ The Project Owner approved the following directions:
 ### 1.3 Parameters and physical details still unresolved
 
 The following remain subject to further design review before implementation:
-1. Secondary network-throttle aggregation scope, thresholds, window, cooldown, and response semantics.
+1. Shared-network collateral-impact validation and explicit owner acceptance under DEC-047; policy parameters are approved, but production activation remains gated.
 2. Persistence mechanism and any new physical schema.
 3. Canonical phone normalization library/rules and treatment of legacy/nonstandard stored numbers.
 4. Successful-verification counter semantics.
@@ -365,7 +365,7 @@ No implementation step should be marked complete solely because routes or UI ren
 
 ## 11. Implementation and authorization gate
 
-The approved directions are sufficient to proceed with a detailed physical-schema proposal and test design. They are not sufficient to run migrations or implement production behavior. Before implementation, separately review and authorize the exact table/column/index/FK design, cleanup/retention, network-throttle parameters, phone normalization, proxy configuration, HMAC key provisioning/rotation, and session lifecycle values.
+The approved directions are sufficient to proceed with a detailed physical-schema proposal and test design. They are not sufficient to run migrations or implement production behavior. Before implementation, separately review and authorize the exact table/column/index/FK design, cleanup/retention, phone normalization, proxy configuration, HMAC key provisioning/rotation, and session lifecycle values. Complete DEC-047 shared-network collateral-impact validation and obtain explicit owner acceptance before production activation.
 
 ## 12. Explicit non-claims
 
