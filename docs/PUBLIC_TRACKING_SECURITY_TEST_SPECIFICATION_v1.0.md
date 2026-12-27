@@ -4,7 +4,7 @@
 **Version:** 1.0  
 **Status:** Proposed — test cases defined; not executed; implementation and schema remain unauthorized  
 **Date:** 2026-12-27  
-**Baseline:** `feature/physical-database-design-v1-1`; DEC-044–DEC-047; Shared Network Impact Validation Plan v1.0  
+**Baseline:** `feature/physical-database-design-v1-1`; DEC-044–DEC-047; Shared Network Impact Validation Plan v1.1  
 **Companion Documents:** Public Tracking Security Design Proposal v1.5; Public Tracking Physical Schema Proposal v1.4; Technical Design Readiness Audit v1.7; Shared Network Impact Validation Plan v1.1
 
 ---
@@ -19,7 +19,7 @@ It is a test specification, not test execution evidence. No test in this documen
 
 1. DEC-044 through DEC-047 define approved customer-facing policy and technical directions.
 2. The companion Security Design and Physical Schema Proposal describe candidate implementation behavior; they do not approve exact schema or implementation.
-3. The Shared Network Impact Validation Plan v1.0 defines the pre-production shared-network impact exercise.
+3. The Shared Network Impact Validation Plan v1.1 defines the pre-production shared-network impact exercise.
 4. This document defines test coverage and expected outcomes within those boundaries.
 
 Where a candidate design detail remains unresolved, the test is marked **BLOCKED — decision required** or **CONDITIONAL — execute after the prerequisite is approved**. A test specification must not silently turn a proposal into an approved project decision.
