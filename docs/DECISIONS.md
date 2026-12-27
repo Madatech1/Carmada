@@ -1301,7 +1301,7 @@ The following document responsibilities must remain distinct:
 
 | Document | Primary Responsibility |
 |---|---|
-| `CARMADA_BUSINESS_RULES_MASTER_v1.3.2_FINAL.md` | Authoritative business rules baseline. |
+| `CARMADA_BUSINESS_RULES_MASTER_v1.3.3_FINAL.md` | Authoritative business rules baseline. |
 | `DECISIONS.md` | Historical and approved project decision register. |
 | `PRD.md` | Product scope, features, and acceptance expectations. |
 | `REQUIREMENTS.md` | Functional and non-functional requirements. |
