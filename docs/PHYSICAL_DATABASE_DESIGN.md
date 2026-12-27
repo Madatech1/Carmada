@@ -3,7 +3,7 @@
 **Project:** Car & Bus Rental Booking and Management System
 **Document Type:** Physical Database Design Baseline
 **Version:** 1.19
-**Status:** Final Physical Design Baseline — DEC-040, DEC-041, and DEC-042 Approved; canonical resource-first lock protocol incorporated; Migration Readiness: Staged (see §11–13)
+**Status:** Final Physical Design Baseline — DEC-040–DEC-043 Approved; canonical resource-first lock protocol incorporated; Migration Readiness: Staged (see §11–13)
 **Effective Date:** 2026-12-27
 **Database Engine:** PostgreSQL
 **Application Stack:** Laravel / PHP
