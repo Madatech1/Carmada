@@ -1595,14 +1595,14 @@ Physical schema baseline telah ditetapkan, tetapi feature constraint yang bergan
 | Payment evidence retention | Resolved by DEC-038; three years after booking completion | Apply active dispute/review holds; delete eligible file content only, preserve metadata/audit, log and retry failures. Validate legal/privacy basis before production. |
 | Other data/document retention periods | TBD per data category; legal validation required | Do not infer that DEC-038 applies to customer documents or other data. Do not create expiry/deletion schedules until each category is approved. |
 | Status transition matrix | Approved by DEC-041 after all eight Project Owner policy points were resolved | Use §10.4–10.5 as the approved business/status baseline. Physical storage, final CHECK value catalogue, application services, audit model, and tests still require detailed design and separate implementation authorization. Deferred dimensions in §10.4 remain unresolved. |
-| Maintenance/unavailability exception terhadap reservation yang sudah ada | DEC-042 Proposed; menunggu keputusan Project Owner | Workflow final, pilihan customer, replacement/seat mapping, emergency handling, dan state/audit model belum disetujui. Jangan membuat status/constraint/migration berdasarkan proposal sebelum approval. |
+| Maintenance/unavailability exception terhadap reservation yang sudah ada | Business policy approved by DEC-042 (2026-12-27); physical mapping remains open | Apply safety-first, reservation-preserving workflow to all active holds including pre-confirmation states and confirmed bookings. Existing reservations are never silently cancelled/released. Admin resolves each conflict; replacements require service-specific validation and atomic persistence; customer remedies follow approved Business Rules. Physical status mapping, audit/event model, permissions, and tests remain to be designed. |
 | PostgreSQL version dan extension availability | Deployment decision | Verifikasi di target environment sebelum migration rollout. |
 
 Items pada tabel ini tidak membatalkan desain tipe data atau relasi yang sudah ditetapkan. Namun migrations yang membutuhkan nilai tersebut tidak boleh mengarang jawabannya.
 
 ## 13. Finalization and Migration Gate
 
-**Physical Database Design v1.14 mempertahankan final physical schema baseline PostgreSQL untuk Carmada MVP. DEC-040 dan DEC-041 telah disetujui sebagai kebijakan bisnis/scope. Persetujuan DEC-041 menetapkan transition policy, tetapi tidak dengan sendirinya menetapkan seluruh physical status catalogue atau mengotorisasi application implementation, migration, SQL execution, maupun perubahan database. Status dimensions yang secara eksplisit ditangguhkan pada §10.4 tetap memerlukan keputusan lanjutan.**
+**Physical Database Design v1.15 mempertahankan final physical schema baseline PostgreSQL untuk Carmada MVP. DEC-040, DEC-041, dan DEC-042 telah disetujui sebagai kebijakan bisnis/scope. Persetujuan DEC-041 menetapkan transition policy, tetapi tidak dengan sendirinya menetapkan seluruh physical status catalogue atau mengotorisasi application implementation, migration, SQL execution, maupun perubahan database. Status dimensions yang secara eksplisit ditangguhkan pada §10.4 tetap memerlukan keputusan lanjutan.**
 
 Baseline final ini menetapkan:
 
@@ -1612,7 +1612,7 @@ Baseline final ini menetapkan:
 4. exactly-one matching service detail melalui deferred constraint trigger;
 5. `seat_reservations` sebagai single source of truth dengan partial unique indexes;
 6. `resource_reservations` dengan source/resource XOR, schedule/booking cardinality, serta exclusion constraints untuk overlap;
-7. transactional handling bagi maintenance/unavailability melalui shared resource locks;
+7. transactional handling bagi maintenance/unavailability melalui shared resource locks, with DEC-042 safety-first resolution of existing conflicts and no silent reservation release;
 8. composite integrity pada payment allocation dan refund, termasuk independently traceable refund transfer attempts;
 9. idempotency untuk request yang dapat di-retry;
 10. private document storage dan append-oriented audit/financial history;
@@ -1625,7 +1625,7 @@ Dokumen ini **tidak mengklaim migration telah diimplementasikan atau database su
 
 Sebelum migration dibuat:
 
-- cocokkan item yang masih memerlukan konfirmasi pada §12; nilai buffer Vehicle/Driver telah diselesaikan melalui DEC-039 amendment (120 menit masing-masing), sedangkan workflow maintenance exception tetap menunggu keputusan dan implementasi payment evidence harus mengikuti DEC-038;
+- cocokkan item yang masih memerlukan konfirmasi pada §12; DEC-039 buffer values (120 minutes each) and DEC-042 maintenance-conflict business policy are approved, while their physical status/audit mapping and tests still require design; payment evidence implementation must follow DEC-038;
 - pastikan semua status mengikuti Business Rules;
 - review raw SQL untuk extension, exclusion constraints, dan deferred triggers;
 - pastikan PostgreSQL target mendukung extension yang diperlukan;
@@ -1637,7 +1637,7 @@ Setelah migrations selesai, jalankan seluruh test pada §11 dan perbarui `DEVELO
 
 | Version | Date | Description |
 |---|---|---|
-| 1.14 | 2026-12-27 | Reconciled Physical Database Design with DEC-039 approved 120-minute buffers, corrected the migration gate, and linked proposed maintenance workflow DEC-042 without treating it as approved policy. |
+| 1.15 | 2026-12-27 | Recorded Project Owner approval of DEC-042 safety-first maintenance conflict resolution; updated staged confirmation and migration gate while keeping physical status/audit mapping and implementation authorization separate. |
 | 1.13 | 2026-12-27 | Amended DEC-039 numeric Vehicle and Driver buffers to 120 minutes each, applied before and after service intervals; configuration remains separate and Admin-adjustable. |
 | 1.12 | 2026-12-27 | Closed three physical-design consistency gaps: added the composite unique target for schedule-seat claims, modeled immutable refund transfer attempts/retries required by DEC-041, and aligned the Self-Drive tariff scope token with `car_self_drive`. Updated the logical ERD reference to v1.2; no migration or application implementation authorized. |
 | 1.11 | 2026-12-26 | Reconciled §10.2–10.3 with DEC-041: promoted approved lifecycle values/semantics and isolated genuinely deferred schedule, maintenance, vehicle/Driver, seat-replacement, notification, and document lifecycle dimensions. Physical mapping and migration gates remain separate. |

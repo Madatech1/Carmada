@@ -1,7 +1,7 @@
 # CARMADA — DEC-042 Proposal: Maintenance Conflicts with Existing Resource Reservations
 
 **Document Type:** Project Decision Proposal  
-**Status:** Proposed — Pending Project Owner Approval  
+**Status:** Approved — Project Owner confirmed 2026-12-27  
 **Date:** 2026-12-27  
 **Scope:** Vehicle maintenance/unavailability that overlaps an already-persisted Vehicle reservation  
 **Authority:** No business rule is changed until this proposal is explicitly approved and incorporated into the authoritative documents.
@@ -21,9 +21,9 @@ The current approved rules establish that:
 
 However, the rules do not fully specify what happens when Admin records a newly discovered maintenance/unavailability period that overlaps one or more existing reservations. The missing workflow must cover confirmed bookings and pre-confirmation holds without silently deleting, moving, or releasing customer reservations.
 
-## 2. Recommended Decision
+## 2. Approved Decision
 
-Adopt a **safety-first, reservation-preserving conflict workflow**:
+The Project Owner approved the **safety-first, reservation-preserving conflict workflow** on 2026-12-27:
 
 1. **Maintenance takes precedence over dispatch safety.** If an authorized inspection or operational assessment determines that a Vehicle is unsafe/unfit, it must not be dispatched, even if an existing reservation overlaps the maintenance period.
 2. **Do not silently cancel or release existing reservations.** Creating a maintenance record must not automatically cancel bookings, expire payment deadlines, release resource reservations, alter prices, or trigger refunds.
@@ -80,15 +80,11 @@ Existing service-specific Business Rules remain authoritative. Where those rules
 - Maintenance completion alone does not make the Vehicle bookable without fitness confirmation.
 - Audit records contain actor, timestamp, reason, affected records, and before/after values without sensitive file contents.
 
-## 6. Open Questions Requiring Owner Confirmation
+## 6. Approval Record and Remaining Design Boundaries
 
-The recommendation above is deliberately conservative. The Project Owner should confirm:
+The Project Owner explicitly approved this workflow on 2026-12-27, including the same explicit Admin resolution requirement for unconfirmed holds (`created`, `awaiting_payment`, and `pending_verification`) and confirmed bookings. Driver unavailability remains outside this Vehicle-specific decision and requires a separate workflow if operational exceptions need to be defined.
 
-1. Whether the safety-first, reservation-preserving workflow is approved as the default.
-2. Whether a maintenance conflict affecting an unconfirmed booking should be resolved through the same explicit Admin resolution workflow (recommended), rather than automatic expiry/release.
-3. Whether Driver unavailability should be handled by a separate equivalent decision after the Vehicle workflow is settled.
-
-Until approval, this document remains a proposal and must not be treated as an approved business rule.
+The following remain design/implementation work, not open business-policy approval: physical status mapping, maintenance conflict/audit entity design, Admin permissions, customer communication evidence, transactional lock implementation, and the complete test suite. This approval does not authorize application implementation, migrations, SQL execution, or database changes.
 
 ---
 
@@ -103,8 +99,8 @@ Until approval, this document remains a proposal and must not be treated as an a
 
 The source review also found stale text that must be reconciled in the next documentation-only correction:
 
-- Business Rules v1.3.1 §12.5 still says the Vehicle/Driver buffer duration is TBD, while the approved DEC-039 amendment sets each value to 120 minutes.
-- Physical Database Design v1.13 §13 still describes the numeric buffers as unresolved/TBD in its migration checklist and baseline summary, despite §12 already recording 120 minutes.
-- Physical Database Design §13 still labels the baseline as v1.12 in one paragraph although the document header is v1.13.
+- Business Rules v1.3.2 §12.5 records the approved Vehicle/Driver buffer values as 120 minutes each.
+- Physical Database Design v1.14 §12–13 records the approved 120-minute buffer values and the DEC-042 approval boundary.
+- Physical Database Design §13 identifies the current baseline as v1.14.
 
-These are documentation consistency defects, not new policy decisions. They do not change the approved two-hour buffer values and must be corrected before migration implementation planning is finalized.
+These notes are retained as source-review history; current active documents have been reconciled in the approval update.

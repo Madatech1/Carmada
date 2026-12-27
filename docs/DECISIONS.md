@@ -1135,7 +1135,7 @@ Do not define transition constraints for schedule status, maintenance/unavailabi
 #### DEC-042 — Maintenance Conflict Resolution for Existing Reservations
 
 - **Category:** Operations / Product / Security / Database
-- **Status:** Proposed — requires Project Owner approval
+- **Status:** Approved — Project Owner confirmation received 2026-12-27
 - **Date:** 2026-12-27
 - **Owner:** Project Owner
 
@@ -1143,9 +1143,9 @@ Do not define transition constraints for schedule status, maintenance/unavailabi
 
 Business Rules §12.4 requires maintenance to block new bookings and overlapping schedule changes, and prohibits an unfit or unsafe vehicle from entering service. Physical Database Design §5.6 requires maintenance/unavailability writes and resource reservations to serialize through the same Vehicle parent lock. However, neither document defines the operational outcome when a newly planned maintenance/unavailability period overlaps an already-held or confirmed reservation. DEC-041 explicitly deferred maintenance/unavailability transitions. Silently releasing a reservation would violate the approved resource-hold and cancellation semantics.
 
-**Proposed decision:**
+**Approved decision (Project Owner confirmed 2026-12-27):**
 
-Adopt the following safety-first conflict-resolution workflow for Vehicle maintenance/unavailability. This is a proposal only; it does not authorize implementation or migration.
+Adopt the following safety-first, reservation-preserving conflict-resolution workflow for Vehicle maintenance/unavailability. Approval establishes business policy only; it does not authorize application implementation, migrations, SQL execution, or database changes.
 
 1. **Impact preview and serialization**
    - Before a planned maintenance/unavailability period is committed as an active blocker, lock the Vehicle parent row using the shared resource lock order.
@@ -1178,16 +1178,13 @@ Adopt the following safety-first conflict-resolution workflow for Vehicle mainte
 
 This approach prevents a maintenance record from silently invalidating a customer commitment, protects safety immediately, preserves resource holds until a valid operational outcome is committed, and reuses the existing replacement, cancellation, resource-locking, and audit principles.
 
-**Owner confirmation required:**
+**Owner approval record:**
 
-1. Approve or revise the proposed safety-first workflow.
-2. Confirm that a committed maintenance blocker may block new bookings while pre-existing reservations remain explicitly flagged for resolution.
-3. Confirm the replacement/customer-choice approach, including Regular Bus seat-mapping requirements.
-4. Approve the next design step for the maintenance state/audit model after the operational policy is settled.
+Project Owner approved the recommended safety-first workflow on 2026-12-27, including explicit Admin resolution for affected pre-confirmation holds (`created`, `awaiting_payment`, `pending_verification`) and confirmed bookings. Existing reservations must not be silently cancelled or released. Driver unavailability remains outside this Vehicle-specific decision and requires a separate workflow if needed. Physical state mapping, audit/event model, permissions, and tests remain design work; approval does not authorize implementation or database changes.
 
 **Affected Documents:**
 
-- CARMADA_BUSINESS_RULES_MASTER_v1.3.2_FINAL.md (only after approval)
+- CARMADA_BUSINESS_RULES_MASTER_v1.3.3_FINAL.md
 - PHYSICAL_DATABASE_DESIGN.md
 - Fleet operations, vehicle replacement, booking change/cancellation workflows, and tests.
 
@@ -1328,7 +1325,7 @@ No document in this register independently authorizes database migrations, produ
 
 | Version | Date | Description |
 |---|---|---|
-| 2.1 | 2026-12-27 | Added DEC-042 as a proposed Vehicle maintenance-conflict resolution workflow; owner approval and physical status/audit design remain pending. Reconciled DEC-039 amendment wording. |
+| 2.2 | 2026-12-27 | Approved DEC-042 after Project Owner confirmation: safety-first Vehicle maintenance conflict resolution, preservation of existing holds/bookings including pre-confirmation states, explicit Admin resolution, atomic replacement, service-specific customer remedy, and audit requirements. Physical state/audit design and implementation authorization remain separate. |
 | 2.0 | 2026-12-27 | Amended DEC-039 after Project Owner confirmation: Vehicle and Driver buffers are each 120 minutes, applied before and after service intervals; prior configuration and conflict semantics retained. |
 | 1.9 | 2026-12-26 | Finalized DEC-041 after Project Owner approval of all eight policy points: service-specific booking confirmation, aggregate payment precedence, verification states/history, cancellation and refund retries, trip/check-in transitions, and operational completion outside booking lifecycle. Implementation and migration authorization remain separate. |
 | 1.8 | 2026-12-26 | Added proposed DEC-041 status transition matrix for owner review. |
