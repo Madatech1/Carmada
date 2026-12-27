@@ -213,7 +213,9 @@ The customer enters booking code plus WhatsApp verification. Maximum five failed
 - Re-check authorization on every tracking endpoint. Never expose full phone/email, passenger personal data, NIK, payment evidence, identity documents, private storage paths, or internal IDs.
 - Do not place raw verification credentials or session tokens in logs, analytics, URLs, or referrers.
 
-### 6.3 Required tests\n\nThe traceable case-level catalogue is `PUBLIC_TRACKING_SECURITY_TEST_SPECIFICATION_v1.0.md`. All cases remain NOT RUN until an authorized implementation and reviewed schema exist; conditional/blocked prerequisites must be resolved before claiming coverage.
+### 6.3 Required tests
+
+The traceable case-level catalogue is `PUBLIC_TRACKING_SECURITY_TEST_SPECIFICATION_v1.0.md`. All cases remain NOT RUN until an authorized implementation and reviewed schema exist; conditional/blocked prerequisites must be resolved before claiming coverage.
 - Secondary IPv4 aggregation maps addresses in the same /24 to one secondary bucket and keeps different /24 prefixes separate.
 - Secondary IPv6 aggregation maps addresses in the same /64 to one secondary bucket and keeps different /64 prefixes separate.
 - Twenty-nine failures in a rolling 15-minute prefix window do not activate cooldown; the thirtieth does.
@@ -424,7 +426,8 @@ At this revision:
 
 | Version | Date | Description |
 |---|---|---|
-| 1.7 | 2026-12-27 | Added traceable public-tracking security test specification and updated companion proposal references; no tests executed and implementation/schema gates remain. |\n| 1.6 | 2026-12-27 | Updated to DEC-047 and Decision Register v2.9; secondary throttle policy is approved, while shared-network impact validation, exact physical schema, and implementation remain gated. Linked Security Design v1.4 and Physical Schema Proposal v1.3. |
+| 1.7 | 2026-12-27 | Added traceable public-tracking security test specification and updated companion proposal references; no tests executed and implementation/schema gates remain. |
+| 1.6 | 2026-12-27 | Updated to DEC-047 and Decision Register v2.9; secondary throttle policy is approved, while shared-network impact validation, exact physical schema, and implementation remain gated. Linked Security Design v1.4 and Physical Schema Proposal v1.3. |
 | 1.5 | 2026-12-27 | Added proposed secondary prefix throttle parameters for owner review; approval was pending. |
 | 1.4 | 2026-12-27 | Updated against Decision Register v2.7 and DEC-045/DEC-046; records owner-approved full canonical IP identity (/32 IPv4, /128 IPv6) within the composite identity. Authority metadata aligned to Physical Database Design v1.22; exact physical schema and implementation remain gated. |
 | 1.3 | 2026-12-27 | Updated against Decision Register v2.6 and DEC-045; records owner-approved composite identity, PostgreSQL-ledger direction, separate network throttle, no success reset, opaque booking-scoped session, trusted-proxy identity, versioned HMAC, and fail-closed direction. Exact physical schema and implementation remain gated. |
