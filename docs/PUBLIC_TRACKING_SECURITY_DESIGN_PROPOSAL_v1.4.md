@@ -100,20 +100,20 @@ The approved seven-day block scope is the composite identity defined by DEC-045/
 - Do not key the seven-day block on IP/network alone; raw IP is HMAC input only and must never be persisted or logged.
 - Do not expose the identity or lockout reason to the customer.
 
-**Secondary abuse control (proposed, policy/configuration still required):**
+**Secondary abuse control (approved policy; implementation and shared-network validation remain gated):**
 - Add an independent network-level request throttle to reduce distributed guessing and bucket rotation.
 - This control must not silently create or extend the seven-day booking-verification block.
-- Its thresholds, response behavior, and operational exemptions must be specified separately before implementation.
+- Apply DEC-047: aggregate IPv4 /24 and IPv6 /64; trigger at 30 failed verifications in a rolling 15-minute prefix window; impose a 15-minute non-extending cooldown; use a generic response and separate HMAC purpose/key namespace. No operational exemptions are approved.
 
-DEC-046 resolves the primary identity granularity: use the full canonical address (/32 IPv4, /128 IPv6). This reduces collateral blocking across a broad shared subnet compared with /24 or /64 identities. It does not eliminate sharing behind one public IP and may produce a new primary identity when an IPv6 privacy address or client network changes. The independent network-level abuse throttle remains the complementary control, but its thresholds and response policy are still unresolved.
+DEC-046 resolves the primary identity granularity: use the full canonical address (/32 IPv4, /128 IPv6). This reduces collateral blocking across a broad shared subnet compared with /24 or /64 identities. It does not eliminate sharing behind one public IP and may produce a new primary identity when an IPv6 privacy address or client network changes. The independent network-level abuse throttle remains the complementary control under DEC-047. Its policy parameters are approved; physical schema, operational validation, and implementation remain gated.
 
 ---
 
-### 3.3 Secondary network throttle — recommended proposal, not approved
+### 3.3 Secondary network throttle — approved policy under DEC-047; validation and implementation gated
 
-The secondary control is intended to slow automated guessing that rotates among individual addresses while avoiding any change to the DEC-044 seven-day composite block. The following is a concrete starting policy for owner review:
+The secondary control slows automated guessing that rotates among individual addresses without changing the DEC-044 seven-day composite block. The following parameters are approved by DEC-047; shared-network impact validation remains mandatory before production activation:
 
-| Parameter | Recommended value | Reason / boundary |
+| Parameter | Approved value | Reason / boundary |
 |---|---|---|
 | Aggregation key | IPv4 /24 and IPv6 /64 network prefix | Groups nearby address rotation while avoiding an ISP-wide or larger aggregation. This is separate from the primary /32 and /128 identity. |
 | Counted event | Failed public-tracking verification only | Successful requests do not consume the abuse-failure budget. Count one event per completed verification failure, not page loads or unrelated requests. |
@@ -124,7 +124,7 @@ The secondary control is intended to slow automated guessing that rotates among 
 | Customer response | Same generic verification-failure response shape/status; no public throttle reason or Retry-After detail | Avoids disclosing whether a booking exists or which control was activated. Operational metrics may record aggregate throttle activations. |
 | Keying/privacy | Separate domain-separated, versioned HMAC over canonical prefix; raw IP/prefix never persisted | Prevents cross-purpose correlation with primary identity digests and avoids raw network data retention. |
 
-**Important trade-off:** /24 and /64 aggregation can affect unrelated customers sharing the same prefix. The 30/15-minute threshold and 15-minute cooldown are therefore proposed starting values, not established facts. Before approval, validate against expected customer traffic, carrier-grade NAT, office/school Wi-Fi, mobile carrier address allocation, and IPv6 delegation behavior. Do not widen to /16 or /48 as a quick response to false positives.
+**Mandatory validation gate:** /24 and /64 aggregation can affect unrelated customers sharing the same prefix. The approved 30/15-minute threshold and 15-minute cooldown must be validated against expected customer traffic, carrier-grade NAT, office/school Wi-Fi, mobile carrier address allocation, and IPv6 delegation behavior before production activation. Record collateral-impact findings and obtain explicit owner acceptance. Do not widen to /16 or /48 as a quick response to false positives.
 
 **Failure and lifecycle rules:**
 - The secondary throttle is independent from the primary composite bucket. It never writes or modifies the primary `blocked_until` state.
