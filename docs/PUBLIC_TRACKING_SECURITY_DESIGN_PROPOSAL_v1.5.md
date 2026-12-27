@@ -333,7 +333,11 @@ Exact retention duration, cleanup cadence, and key rotation overlap are still pe
 
 ---
 
-### 8.5 Detailed case-level specification\n\nUse `PUBLIC_TRACKING_SECURITY_TEST_SPECIFICATION_v1.0.md` as the traceable case-level QA catalogue for the policy and test matrix in this section. The specification distinguishes approved behavior from conditional/blocked cases and does not claim tests have run.\n\n## 9. Recommended implementation sequence (after approval)
+### 8.5 Detailed case-level specification
+
+Use `PUBLIC_TRACKING_SECURITY_TEST_SPECIFICATION_v1.0.md` as the traceable case-level QA catalogue for the policy and test matrix in this section. The specification distinguishes approved behavior from conditional/blocked cases and does not claim tests have run.
+
+## 9. Recommended implementation sequence (after approval)
 
 1. Review and approve the exact physical tables, columns, indexes, FK/delete behavior, retention, and cleanup rules in the companion Physical Schema Proposal.
 2. Resolve network-bucket granularity and validate trusted-proxy configuration against the actual hosting topology.
@@ -384,7 +388,8 @@ This proposal does not claim that:
 
 | Version | Date | Change |
 |---|---|---|
-| 1.5 | 2026-12-27 | Added traceable case-level security test specification reference; unresolved schema, proxy, HMAC lifecycle, retention, normalization, and session decisions remain gated. |\n| 1.4 | 2026-12-27 | Recorded DEC-047 approval of secondary throttle parameters (IPv4 /24, IPv6 /64, 30 failures/15m, 15m non-extending cooldown), independent HMAC namespace and primary-block isolation; added mandatory shared-network impact validation before production activation. |
+| 1.5 | 2026-12-27 | Added traceable case-level security test specification reference; unresolved schema, proxy, HMAC lifecycle, retention, normalization, and session decisions remain gated. |
+| 1.4 | 2026-12-27 | Recorded DEC-047 approval of secondary throttle parameters (IPv4 /24, IPv6 /64, 30 failures/15m, 15m non-extending cooldown), independent HMAC namespace and primary-block isolation; added mandatory shared-network impact validation before production activation. |
 | 1.3 | 2026-12-27 | Added the secondary network-throttle proposal for owner review; parameters were not yet approved. |
 | 1.2 | 2026-12-27 | Incorporated DEC-046: primary composite identity uses full canonical client IP (/32 IPv4, /128 IPv6), HMAC input only with no raw-IP persistence; updated open items and residual IPv6/network-rotation risks. Physical schema and implementation remain gated. |
 | 1.1 | 2026-12-27 | Recorded owner-approved DEC-045 technical directions: composite attempt identity, PostgreSQL ledger, separate network throttle, no success reset, opaque booking-scoped session, trusted-proxy identity, versioned HMAC, and fail-closed persistence. Added candidate logical relations; physical schema and implementation remain gated. |
