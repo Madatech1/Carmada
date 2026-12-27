@@ -307,7 +307,7 @@ Use `PUBLIC_TRACKING_SECURITY_TEST_SPECIFICATION_v1.0.md` for traceable test IDs
 - Requests during active cooldown neither append failure events nor extend the cooldown.
 - The secondary cooldown never creates, clears, or extends a primary seven-day block.
 - Success does not count as failure and does not clear recorded failure events.
-- Execute `PUBLIC_TRACKING_SHARED_NETWORK_IMPACT_VALIDATION_PLAN_v1.0.md` to measure shared-NAT/CGNAT collateral impact; IPv6 address rotation inside one /64 maps to the same secondary prefix.
+- Execute `PUBLIC_TRACKING_SHARED_NETWORK_IMPACT_VALIDATION_PLAN_v1.1.md` to measure shared-NAT/CGNAT collateral impact; IPv6 address rotation inside one /64 maps to the same secondary prefix.
 - Raw IP/prefix values never appear in storage, logs, analytics, or exception context.
 
 ### Concurrency and rotation
