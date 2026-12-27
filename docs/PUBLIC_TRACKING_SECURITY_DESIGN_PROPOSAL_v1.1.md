@@ -5,7 +5,7 @@
 **Status:** Owner-approved technical direction; detailed physical schema and implementation remain subject to separate review/authorization  
 **Date:** 2026-12-27  
 **Baseline:** `feature/physical-database-design-v1-1` after merged PR #29  
-**Authorities:** Business Rules v1.3.5, Decision Register v2.6 (DEC-044–DEC-045), Technical Design Readiness Audit v1.2 §6, Laravel configuration currently in repository
+**Authorities:** Business Rules v1.3.5, Decision Register v2.6 (DEC-044–DEC-045), Technical Design Readiness Audit v1.3 §6, Laravel configuration currently in repository
 
 ---
 
@@ -346,4 +346,4 @@ This proposal does not claim that:
 
 | Version | Date | Change |
 |---|---|---|
-| 1.0 | 2026-12-27 | Initial pre-implementation proposal covering threat model, composite lockout identity, exact rolling-window semantics, PostgreSQL atomic-ledger recommendation, privacy boundaries, tracking session, operational controls, tests, and open owner decisions. |
+| 1.1 | 2026-12-27 | Recorded owner-approved DEC-045 technical directions: composite attempt identity, PostgreSQL ledger, separate network throttle, no success reset, opaque booking-scoped session, trusted-proxy identity, versioned HMAC, and fail-closed persistence. Added candidate logical relations; physical schema and implementation remain gated. |\n| 1.0 | 2026-12-27 | Initial pre-implementation proposal covering threat model, composite lockout identity, exact rolling-window semantics, PostgreSQL atomic-ledger recommendation, privacy boundaries, tracking session, operational controls, tests, and open owner decisions. |
