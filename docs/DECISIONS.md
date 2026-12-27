@@ -3,7 +3,7 @@
 **Project:** Car & Bus Rental Booking and Management System  
 **Project Context:** Javatekno Internship Project 2026  
 **Document Type:** Architecture and Business Decision Register  
-**Version:** 2.2  
+**Version:** 2.3  
 **Status:** Final Baseline  
 **Effective Date:** 2026-12-27  
 **Primary Reference:** `CARMADA_BUSINESS_RULES_MASTER_v1.3.3_FINAL.md`  
@@ -1190,6 +1190,51 @@ Project Owner approved the recommended safety-first workflow on 2026-12-27, incl
 
 **Related Decisions:** DEC-029, DEC-039, DEC-041.
 
+#### DEC-043 — Private Bus Charter Additional-Day Billing
+
+- **Category:** Business / Financial
+- **Status:** Approved — Project Owner confirmation received 2026-12-27
+- **Date:** 2026-12-27
+- **Owner:** Project Owner
+
+**Context:**
+
+DEC-040 establishes 1-, 2-, and 3-day Private Bus Charter base packages and an extra-day tariff beyond the 3-day package. The previous rules did not fully specify partial additional days or exact duration boundaries.
+
+**Approved decision (Project Owner confirmed 2026-12-27):**
+
+1. Charter duration is measured as elapsed time from the service start timestamp, not by calendar-day boundaries.
+2. The selected 1-, 2-, or 3-day base package covers its stated number of complete 24-hour blocks.
+3. Any positive duration beyond the selected package's exact elapsed-time boundary is rounded up to one additional billable day.
+4. An exact boundary does not create an extra day. Exactly 72 hours uses the 3-day package with zero extra days; any duration greater than 72 hours requires at least one extra day.
+5. Extra-day quantity is max(0, ceil((T - D × 24 hours) / 24 hours)), where D is the selected base package duration in days and T is elapsed service duration. No additional grace period is introduced.
+
+**Examples:**
+- Exactly 24 hours with a 1-day package: 0 extra days.
+- 24 hours plus any positive duration with a 1-day package: 1 extra day.
+- Exactly 72 hours with a 3-day package: 0 extra days.
+- More than 72 hours and up to 96 hours with a 3-day package: 1 extra day.
+
+**Explicitly not decided:**
+- Whether extra days add mileage allowance, and how such allowance would be configured or calculated.
+- Charter maximum duration, which remains TBD.
+- Actual package, extra-day, or excess-kilometre amounts.
+
+**Rationale:**
+
+Elapsed 24-hour blocks provide deterministic billing boundaries independent of calendar-day changes. Rounding any positive remainder up avoids treating a partial additional service day as free while preserving exact-boundary behavior.
+
+**Impact:**
+
+- Charter quotation and final settlement must use this rule for extra-day quantity.
+- The selected base package and its mileage allowance remain immutable booking snapshots.
+- The extra-day tariff remains a separate price component.
+- Tests must cover exact boundaries, the smallest positive duration beyond a boundary, partial additional days, and multiple additional days.
+- This decision does not authorize application implementation, migrations, SQL execution, or database changes.
+
+**Related Decisions:** DEC-040, DEC-041.
+
+---
 ---
 ## 5. Deferred Decisions and MVP Exclusions
 
@@ -1325,6 +1370,7 @@ No document in this register independently authorizes database migrations, produ
 
 | Version | Date | Description |
 |---|---|---|
+| 2.3 | 2026-12-27 | Approved DEC-043: Charter additional days use elapsed 24-hour blocks; exact boundaries do not add a day and any positive remainder is rounded up. Extra-day mileage allowance and maximum duration remain unresolved. |
 | 2.2 | 2026-12-27 | Approved DEC-042 after Project Owner confirmation: safety-first Vehicle maintenance conflict resolution, preservation of existing holds/bookings including pre-confirmation states, explicit Admin resolution, atomic replacement, service-specific customer remedy, and audit requirements. Physical state/audit design and implementation authorization remain separate. |
 | 2.0 | 2026-12-27 | Amended DEC-039 after Project Owner confirmation: Vehicle and Driver buffers are each 120 minutes, applied before and after service intervals; prior configuration and conflict semantics retained. |
 | 1.9 | 2026-12-26 | Finalized DEC-041 after Project Owner approval of all eight policy points: service-specific booking confirmation, aggregate payment precedence, verification states/history, cancellation and refund retries, trip/check-in transitions, and operational completion outside booking lifecycle. Implementation and migration authorization remain separate. |
