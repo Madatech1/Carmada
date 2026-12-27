@@ -1,7 +1,7 @@
 # CARMADA --- Database Design Baseline
 
 **Status:** Final Conceptual Database Design Baseline\
-**Version:** 1.6\
+**Version:** 1.7\
 **Date:** 2026-12-26\
 **Database Engine:** PostgreSQL\
 **Business Rules Reference:**
@@ -247,8 +247,7 @@ intervals where the selected schema supports it. Exact constraint/index
 design is finalized in physical design. Application checks alone are
 insufficient.
 
-Operational buffer durations are configurable policy values and remain
-TBD; do not hardcode assumed durations.
+Operational buffers are independently Admin-configurable: initial Vehicle and Driver values are each 120 minutes, applied before and after the corresponding resource service interval under DEC-039. Do not hardcode the values in application logic. Missing or invalid configuration must fail safely and must never be treated as zero.
 
 ## 6. Regular Bus Seat Reservation and Passenger Handling
 
@@ -629,7 +628,7 @@ must not be filled with assumptions.
 ### Business/policy values still TBD
 
 -   Self-Drive minimum age and legal eligibility validation.
--   Vehicle/Driver operational conflict buffer durations.
+-   Vehicle/Driver operational buffer durations are resolved by DEC-039: separate Admin-configurable settings, each initially 120 minutes before and after its resource interval. Their deployment configuration and fail-safe validation remain implementation requirements.
 -   Charter package tariff amounts, mileage cap, excess-kilometre
     tariff, and maximum duration.
 -   Rental tariff amounts and any other unapproved price values.
@@ -658,14 +657,15 @@ must not be filled with assumptions.
     and allowed-value decisions.
 -   Seat replacement mapping lifecycle, uniqueness of active mappings,
     and customer-impact handling.
--   Operational handling when new maintenance/unavailability conflicts
-    with an already persisted resource reservation.
+-   Physical conflict-case and resolution-attempt mapping for the already-approved DEC-042 maintenance/unavailability workflow; see the candidate model in TECHNICAL_DESIGN_READINESS_AUDIT_v1.1.md §4.6. This is a technical schema review item, not an unresolved business-policy question.
 -   Target PostgreSQL version and availability/permission to install
     `btree_gist` in the deployment environment.
 
 The items above are bounded follow-up tasks. They do not reopen the
 resolved physical choices listed in `PHYSICAL_DATABASE_DESIGN.md`
-v1.10. A change to approved Business Rules requires a documented
+v1.20. DEC-039 buffer values and DEC-042 maintenance-conflict business
+policy are approved; only their remaining technical mapping,
+implementation, and tests remain open. A change to approved Business Rules requires a documented
 decision, review, and Project Owner approval before implementation.
 
 ## 18. Approval Gate Before Migration Implementation
@@ -726,6 +726,7 @@ Any substantive change to this baseline must identify:
 
 | Version | Date | Description |
 |---|---|---|
+| 1.7 | 2026-12-27 | Corrected stale DEC-039 buffer TBD statements, reflected the approved DEC-042 business policy while isolating the remaining physical conflict-case mapping, and linked the updated technical readiness audit; no migration authorization. |
 | 1.6 | 2026-12-27 | Synchronized the active Business Rules authority to v1.3.4, ERD to v1.4, and Physical Database Design to v1.20; corrected the stale version header and preserved the migration authorization boundary. |
 | 1.5 | 2026-12-27 | Synchronized authoritative Business Rules reference to v1.3.3, logical ERD reference to v1.3, and Physical Database Design reference to v1.17; clarified the next-stage gate without authorizing migrations. |
 | 1.4 | 2026-12-26 | Corrected the active ERD version reference to v1.1 after cross-document version audit. |
