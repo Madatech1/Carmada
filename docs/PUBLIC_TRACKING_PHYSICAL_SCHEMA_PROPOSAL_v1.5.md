@@ -433,8 +433,15 @@ On 2026-12-27 the Project Owner approved all five P0 recommendations. This secti
 This amendment defines required behavior for future schema review; it does not approve any table, column, constraint, index, SQL, or migration.
 
 
-## Revision history
 
-| Version | Date | Changes |
+## 13. Revision history
+
+| Version | Date | Description |
 |---|---|---|
-| 1.5 | 2026-12-27 | Incorporated DEC-049. |
+| 1.5 | 2026-12-27 | Incorporated owner-approved DEC-049 technical contracts; preserved outstanding implementation and production gates. |
+| 1.4 | 2026-12-27 | Linked the traceable public-tracking security test specification; exact schema, cutoff approval, retention, key lifecycle, and implementation remain gated. |
+| 1.3 | 2026-12-27 | Aligned candidate secondary-throttle relations/tests with approved DEC-047 policy; physical schema, retention/cleanup, shared-network impact validation, and implementation remain gated. |
+| 1.2 | 2026-12-27 | Added candidate secondary prefix-throttle relations and tests aligned to the recommendation then pending owner approval; no DDL/schema authorization. |
+| 1.1 | 2026-12-27 | Incorporated DEC-046 full canonical client IP identity (/32 IPv4, /128 IPv6) as HMAC input only; resolved primary prefix granularity while retaining trusted-proxy topology, operational, physical-schema, and implementation gates. |
+| 1.0 | 2026-12-27 | Initial PostgreSQL physical schema proposal for attempt buckets, HMAC rotation aliases, failure events, booking-scoped tracking sessions, atomic transaction, cleanup, indexes, and tests. |
+
