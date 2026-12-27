@@ -1,4 +1,4 @@
-# CARMADA — Public Booking Tracking Security Design Proposal v1.1
+# CARMADA — Public Booking Tracking Security Design Proposal v1.2
 
 **Document Type:** Pre-implementation security and technical design proposal  
 **Version:** 1.2  
