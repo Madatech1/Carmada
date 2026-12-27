@@ -271,7 +271,9 @@ Before this proposal can become the canonical physical design, verify:
 
 ---
 
-## 9. Required database and application tests\n\nUse `PUBLIC_TRACKING_SECURITY_TEST_SPECIFICATION_v1.0.md` for traceable test IDs, priorities, prerequisites, and expected results. The detailed specification does not supersede this proposal's open physical-design decisions or authorize DDL.
+## 9. Required database and application tests
+
+Use `PUBLIC_TRACKING_SECURITY_TEST_SPECIFICATION_v1.0.md` for traceable test IDs, priorities, prerequisites, and expected results. The detailed specification does not supersede this proposal's open physical-design decisions or authorize DDL.
 
 ### Schema and constraints
 - Duplicate HMAC alias for one key version is rejected.
@@ -378,7 +380,8 @@ This document does not claim that:
 
 | Version | Date | Description |
 |---|---|---|
-| 1.4 | 2026-12-27 | Linked the traceable public-tracking security test specification; exact schema, cutoff approval, retention, key lifecycle, and implementation remain gated. |\n| 1.3 | 2026-12-27 | Aligned candidate secondary-throttle relations/tests with approved DEC-047 policy; physical schema, retention/cleanup, shared-network impact validation, and implementation remain gated. |
+| 1.4 | 2026-12-27 | Linked the traceable public-tracking security test specification; exact schema, cutoff approval, retention, key lifecycle, and implementation remain gated. |
+| 1.3 | 2026-12-27 | Aligned candidate secondary-throttle relations/tests with approved DEC-047 policy; physical schema, retention/cleanup, shared-network impact validation, and implementation remain gated. |
 | 1.2 | 2026-12-27 | Added candidate secondary prefix-throttle relations and tests aligned to the recommendation then pending owner approval; no DDL/schema authorization. |
 | 1.1 | 2026-12-27 | Incorporated DEC-046 full canonical client IP identity (/32 IPv4, /128 IPv6) as HMAC input only; resolved primary prefix granularity while retaining trusted-proxy topology, operational, physical-schema, and implementation gates. |
 | 1.0 | 2026-12-27 | Initial PostgreSQL physical schema proposal for attempt buckets, HMAC rotation aliases, failure events, booking-scoped tracking sessions, atomic transaction, cleanup, indexes, and tests. |
