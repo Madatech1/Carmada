@@ -298,7 +298,15 @@ Before this proposal can become the canonical physical design, verify:
 - Forwarded headers supplied by an untrusted peer cannot alter the canonical address selected from the trusted proxy chain.
 - IPv6 privacy-address changes may produce a new primary identity; secondary network-throttle behavior remains separately gated.
 
-### Secondary network throttle (proposal only)\n- IPv4 addresses map to a deterministic /24 prefix only for the secondary throttle; IPv6 addresses map to a deterministic /64 prefix only for the secondary throttle.\n- Primary identity derivation remains full-address /32 and /128 and uses a separate HMAC purpose/key namespace.\n- Exactly 30 failed verifications within the proposed rolling 15-minute prefix window activate a 15-minute cooldown, if the owner approves those parameters.\n- Requests during active cooldown neither append failure events nor extend the cooldown.\n- The secondary cooldown never creates, clears, or extends a primary seven-day block.\n- Success does not count as failure and does not clear recorded failure events.\n- Shared-NAT and carrier-grade-NAT scenarios measure false-positive impact; IPv6 address rotation inside one /64 maps to the same secondary prefix.\n- Raw IP/prefix values never appear in storage, logs, analytics, or exception context.\n\n### Concurrency and rotation
+### Secondary network throttle (proposal only)
+- IPv4 addresses map to a deterministic /24 prefix only for the secondary throttle; IPv6 addresses map to a deterministic /64 prefix only for the secondary throttle.
+- Primary identity derivation remains full-address /32 and /128 and uses a separate HMAC purpose/key namespace.
+- Exactly 30 failed verifications within the proposed rolling 15-minute prefix window activate a 15-minute cooldown, if the owner approves those parameters.
+- Requests during active cooldown neither append failure events nor extend the cooldown.
+- The secondary cooldown never creates, clears, or extends a primary seven-day block.
+- Success does not count as failure and does not clear recorded failure events.
+- Shared-NAT and carrier-grade-NAT scenarios measure false-positive impact; IPv6 address rotation inside one /64 maps to the same secondary prefix.
+- Raw IP/prefix values never appear in storage, logs, analytics, or exception context.\n### Concurrency and rotation
 - Parallel failures for one bucket cannot bypass the fifth-failure threshold.
 - Only one block timestamp is established.
 - Different buckets proceed independently.
