@@ -21,7 +21,7 @@ No migration, SQL DDL, extension installation, or database modification is part 
 
 The following facts were checked against the repository baseline named above:
 
-- Physical Database Design is v1.20 and identifies Business Rules v1.3.4 as authority.
+- Physical Database Design is v1.20; its header still references Business Rules v1.3.4, while the active business-rules authority is now v1.3.5. The authority metadata in the physical design document needs alignment in a later documentation pass.
 - Decision Register is v2.4; DATABASE is v1.6 and ERD is v1.4.
 - Booking lifecycle, aggregate payment, payment-proof verification, Self-Drive document verification, cancellation, refund, trip, and passenger check-in transitions are specified under DEC-041.
 - Vehicle and Driver buffers are independently configurable, initially 120 minutes each, applied before and after the relevant service interval.
@@ -390,10 +390,10 @@ Before migrations:
 | 1 | Review this audit and confirm proposed lock protocol | Owner review |
 | 2 | Review the DEC-042 candidate conflict-case/resolution-attempt model in §4.6 | Project Owner + technical design review |
 | 3 | Finalize tariff key/type catalogue | Owner approves semantics; technical review maps storage |
-| 4 | Finalize tracking verification mechanism, rate-limit identity, shared storage, and atomic enforcement | Technical design review; DEC-044 already approves the seven-day policy duration |
+| 4 | Review the candidate tracking physical schema, operational parameters, and test boundary under DEC-045 | Technical design review; technical direction approved, exact schema/implementation still gated |
 | 5 | Review the Vehicle bookability/dispatch guard matrix in §8.1; keep deferred transitions unchanged | Project Owner + technical design review |
 | 6 | Finalize Admin re-authentication classification for maintenance actions | Owner approval |
-| 7 | Update Physical Database Design and test matrix | Documentation review |
+| 7 | Reconcile the tracking physical-schema proposal with the canonical Physical Database Design and complete the test matrix | Documentation review |
 | 8 | Re-run full cross-document consistency audit | Static validation |
 | 9 | Request separate schema implementation authorization | Explicit owner approval |
 | 10 | Only then create migrations on a fresh branch from the latest approved baseline | Implementation gate |
