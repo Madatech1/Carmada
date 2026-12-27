@@ -147,8 +147,11 @@ The test specification v1.0 remains the source of test-case status. All tests ar
 DEC-049 is a policy/design approval only. It does not authorize app code, migrations, SQL, package installation, secrets, proxy changes, production telemetry, or activation.
 
 
-## Revision history
 
-| Version | Date | Changes |
+## 8. Revision history
+
+| Version | Date | Description |
 |---|---|---|
-| 1.1 | 2026-12-27 | Incorporated DEC-049. |
+| 1.1 | 2026-12-27 | Incorporated owner-approved DEC-049 technical contracts; preserved outstanding implementation and production gates. |
+| 1.0 | 2026-12-27 | Consolidated remaining public-tracking readiness into a minimal MVP critical path, production-only gates, and explicitly deferred enhancements. Preserves DEC-044–DEC-047 and all implementation authorization boundaries. |
+
