@@ -5,7 +5,7 @@
 **Status:** Proposed — test cases defined; not executed; implementation and schema remain unauthorized  
 **Date:** 2026-12-27  
 **Baseline:** `feature/physical-database-design-v1-1`; DEC-044–DEC-047; Shared Network Impact Validation Plan v1.0  
-**Companion Documents:** Public Tracking Security Design Proposal v1.4; Public Tracking Physical Schema Proposal v1.3; Technical Design Readiness Audit v1.6
+**Companion Documents:** Public Tracking Security Design Proposal v1.5; Public Tracking Physical Schema Proposal v1.4; Technical Design Readiness Audit v1.7; Shared Network Impact Validation Plan v1.1
 
 ---
 
