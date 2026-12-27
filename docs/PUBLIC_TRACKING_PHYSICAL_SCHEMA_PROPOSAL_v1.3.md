@@ -305,7 +305,7 @@ Before this proposal can become the canonical physical design, verify:
 - Requests during active cooldown neither append failure events nor extend the cooldown.
 - The secondary cooldown never creates, clears, or extends a primary seven-day block.
 - Success does not count as failure and does not clear recorded failure events.
-- Shared-NAT and carrier-grade-NAT scenarios measure false-positive impact; IPv6 address rotation inside one /64 maps to the same secondary prefix.
+- Execute `PUBLIC_TRACKING_SHARED_NETWORK_IMPACT_VALIDATION_PLAN_v1.0.md` to measure shared-NAT/CGNAT collateral impact; IPv6 address rotation inside one /64 maps to the same secondary prefix.
 - Raw IP/prefix values never appear in storage, logs, analytics, or exception context.
 
 ### Concurrency and rotation
