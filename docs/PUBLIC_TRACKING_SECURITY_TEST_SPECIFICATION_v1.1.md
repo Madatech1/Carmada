@@ -1,11 +1,11 @@
-# CARMADA — Public Tracking Security Test Specification v1.0
+# CARMADA — Public Tracking Security Test Specification v1.1
 
 **Document Type:** Security / backend QA test specification  
-**Version:** 1.0  
+**Version:** 1.1
 **Status:** Updated under DEC-049; exact schema, implementation, and production gates remain open
 **Date:** 2026-12-27  
 **Baseline:** `feature/physical-database-design-v1-1`; DEC-044–DEC-047; Shared Network Impact Validation Plan v1.1  
-**Companion Documents:** Public Tracking Security Design Proposal v1.5; Public Tracking Physical Schema Proposal v1.4; Technical Design Readiness Audit v1.7; Shared Network Impact Validation Plan v1.1
+**Companion Documents:** Public Tracking Security Design Proposal v1.6; Public Tracking Physical Schema Proposal v1.5; Technical Design Readiness Audit v1.7; Shared Network Impact Validation Plan v1.1
 
 ---
 
@@ -305,6 +305,13 @@ Implementation and database work require their own review and explicit authoriza
 
 ---
 
+## Revision history
+
+| Version | Date | Changes |
+|---|---|---|
+| 1.0 | 2026-12-27 | Initial traceable test specification covering primary/secondary policy, network identity, rolling-window boundaries, atomicity, persistence, privacy, HMAC lifecycle, and booking-scoped sessions. No tests executed. |
+
+
 
 ## DEC-049 test-oracle amendments (all NOT RUN)
 
@@ -330,8 +337,6 @@ Implementation and database work require their own review and explicit authoriza
 
 Exact lower-boundary owner approval is no longer pending; its test remains NOT RUN. No test is marked PASS by this document.
 
-## Revision history
 
-| Version | Date | Changes |
-|---|---|---|
-| 1.1 | 2026-12-27 | Incorporated all owner-approved DEC-049 P0 contracts; retained explicit implementation and production gates. |
+
+| 1.1 | 2026-12-27 | Incorporated owner-approved DEC-049 technical contracts; preserved outstanding implementation and production gates. |
