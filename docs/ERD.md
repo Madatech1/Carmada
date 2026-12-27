@@ -5,7 +5,7 @@
 **Document Type:** Logical Entity Relationship Diagram  
 **Version:** 1.2  
 **Status:** Final — Logical ERD Baseline  
-**Effective Date:** 2026-12-26  
+**Effective Date:** 2026-12-27  
 **Database Engine:** PostgreSQL  
 **Primary Database Reference:** `DATABASE.md`  
 **Business Rules Reference:** `CARMADA_BUSINESS_RULES_MASTER_v1.3.1_FINAL.md`  
@@ -706,7 +706,7 @@ erDiagram
     REFUND_TRANSFER_ATTEMPTS {
         bigint id PK
         bigint refund_id FK
-        smallint attempt_no
+        int attempt_no
         string attempt_status
         string transaction_reference
         string idempotency_key UK
@@ -1202,7 +1202,7 @@ No developer or AI agent may invent an unresolved policy value. A change to appr
 
 ## 18. Finalization and Change Control
 
-This document is the **Final Logical ERD Baseline v1.1** for Carmada MVP.
+This document is the **Final Logical ERD Baseline v1.2** for Carmada MVP.
 
 It is ready to serve as the input to Physical Database Design. It is not a claim that PostgreSQL migrations, constraints, transactions, or concurrency tests have already been implemented or executed.
 
