@@ -334,11 +334,11 @@ Before this proposal can become the canonical physical design, verify:
 | PTS-01 | Final table/column names and exact SQL types | Proposed |
 | PTS-02 | FK delete behavior and cleanup-safe cascade policy | Needs review |
 | PTS-03 | Primary IPv4/IPv6 identity granularity | **Resolved by DEC-046:** full canonical address (/32 IPv4, /128 IPv6); raw address is HMAC input only and is not persisted |
-| PTS-08 | Secondary prefix aggregation and throttle parameters | **Proposed only:** /24 IPv4, /64 IPv6; 30 failed verifications per rolling 15 minutes; 15-minute non-extending cooldown | Owner approval and traffic/shared-network validation required; separate candidate relations are not part of final schema.
 | PTS-04 | Trusted proxy list and hosting topology | TBD; must be verified against actual deployment before implementation |
 | PTS-05 | Phone-number normalization implementation and legacy-data handling | TBD |
 | PTS-06 | HMAC secret provisioning, rotation overlap, emergency rotation | TBD |
 | PTS-07 | Failure-event and bucket retention/cleanup cadence | TBD |
+| PTS-08 | Secondary prefix aggregation and throttle parameters | **Proposed only:** /24 IPv4, /64 IPv6; 30 failed verifications per rolling 15 minutes; 15-minute non-extending cooldown | Owner approval and traffic/shared-network validation required; separate candidate relations are not part of final schema.
 
 | PTS-09 | Tracking session lifetime, idle timeout, renewal, and revocation triggers | TBD |
 | PTS-10 | Exact rolling-window lower-boundary convention | Proposed exclusive cutoff; owner review required |
