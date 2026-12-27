@@ -3,7 +3,7 @@
 **Project:** Car & Bus Rental Booking and Management System  
 **Project Context:** Javatekno Internship Project 2026  
 **Document Type:** Logical Entity Relationship Diagram  
-**Version:** 1.1  
+**Version:** 1.2  
 **Status:** Final — Logical ERD Baseline  
 **Effective Date:** 2026-12-26  
 **Database Engine:** PostgreSQL  
@@ -120,7 +120,7 @@ The model contains the following logical entities. The two explicitly identified
 | Resource Operations | `resource_reservations`, `driver_unavailability_periods`, `vehicle_unavailability_periods`, `vehicle_inspections`, `vehicle_maintenance_records`, `rental_service_records` |
 | Routes & Scheduling | `routes`, `schedules`, `schedule_seats`, `schedule_seat_replacement_mappings` |
 | Booking | `bookings`, `bus_booking_details`, `charter_booking_details`, `car_rental_details`, `booking_passengers`, `seat_reservations`, `booking_change_requests`, `cancellation_requests` |
-| Pricing & Finance | `tariff_configurations`, `booking_price_items`, `payment_submissions`, `payment_submission_files`, `payments`, `payment_allocations`, `refunds`, `financial_adjustments`, `charter_additional_charges` |
+| Pricing & Finance | `tariff_configurations`, `booking_price_items`, `payment_submissions`, `payment_submission_files`, `payments`, `payment_allocations`, `refunds`, `refund_transfer_attempts`, `financial_adjustments`, `charter_additional_charges` |
 | Documents | `customer_documents`, `document_verification_records`, `booking_documents` |
 | History & Communication | `booking_status_histories`, `trip_status_histories`, `audit_logs`, `notification_logs` |
 
@@ -703,6 +703,19 @@ erDiagram
         timestamp executed_at
     }
 
+    REFUND_TRANSFER_ATTEMPTS {
+        bigint id PK
+        bigint refund_id FK
+        smallint attempt_no
+        string attempt_status
+        string transaction_reference
+        string idempotency_key UK
+        text failure_reason
+        text evidence_storage_reference
+        timestamp started_at
+        timestamp completed_at
+    }
+
     FINANCIAL_ADJUSTMENTS {
         bigint id PK
         bigint booking_id FK
@@ -737,6 +750,7 @@ erDiagram
     BOOKINGS ||--o{ REFUNDS : refund_records
     PAYMENTS ||--o{ REFUNDS : returned_from
     USERS o|--o{ REFUNDS : approves
+    REFUNDS ||--o{ REFUND_TRANSFER_ATTEMPTS : transfer_attempt_history
     BOOKINGS ||--o{ FINANCIAL_ADJUSTMENTS : adjusted
     USERS o|--o{ FINANCIAL_ADJUSTMENTS : records
     BOOKINGS ||--o{ CHARTER_ADDITIONAL_CHARGES : additional_costs
@@ -765,7 +779,8 @@ Unapproved tariff values remain configurable/TBD. This ERD does not assign price
 | `payment_submissions` | Customer-submitted proof/evidence, claimed amount, submission time, and verification lifecycle. |
 | `payments` | Actual funds received and recorded by Carmada. |
 | `payment_allocations` | Distribution of a received payment to a booking/passenger portion. |
-| `refunds` | Refund obligation, approval, and actual execution lifecycle. |
+| `refunds` | Refund obligation, approval, and aggregate execution lifecycle. |
+| `refund_transfer_attempts` | Independently traceable manual transfer attempts, failures, and retries for each refund. |
 | `financial_adjustments` | Traceable financial corrections without overwriting original transactions. |
 | `charter_additional_charges` | Charter-specific actual/additional costs and explicit customer approval where required. |
 
@@ -783,7 +798,7 @@ A payment proof submission is not a payment receipt. Only an actual received-fun
 
 ### 9.4 Refunds and adjustments
 
-Refund approval and actual execution are separate events. A refund is complete only when the funds have actually been returned and execution is recorded.
+Refund approval and actual execution are separate events. Each transfer attempt is a separate `refund_transfer_attempts` row; failed attempts remain in history and an authorized retry creates a new row with a new idempotency key. A refund is complete only when an attempt's actual transfer has been verified and its evidence is recorded. DEC-041 does not set a maximum retry count.
 
 If a refund is attributable to multiple received payment transactions, create traceable refund records against the relevant payment transactions or define a dedicated refund-allocation structure during physical design. Do not conceal the source of returned funds.
 
@@ -1206,6 +1221,7 @@ If a change modifies an approved business rule, it must be approved and recorded
 
 | Version | Date | Description |
 |---|---|---|
+| 1.2 | 2026-12-27 | Added the logical `refund_transfer_attempts` entity and its one-to-many relationship to `refunds`, reflecting DEC-041's independently traceable transfer failure/retry requirement. |
 | 1.1 | 2026-12-26 | Aligned payment evidence entities, cardinality, integrity rules, retention scope, and source references with approved DEC-038; updated active Business Rules reference. |
 | 1.0 | 2026-12-26 | Initial logical ERD baseline. |
 
