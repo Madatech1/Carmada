@@ -1,29 +1,19 @@
 # CARMADA — Public Booking Tracking Security Design Proposal v1.3
 
 **Document Type:** Pre-implementation security and technical design proposal  
-**Version:** 1.4  
+**Version:** 1.3  
 **Status:** Owner-approved technical direction; detailed physical schema and implementation remain subject to separate review/authorization  
 **Date:** 2026-12-27  
-**Baseline:** `feature/physical-database-design-v1-1` after merged PR #34 (secondary-throttle proposal); DEC-044–DEC-047 remain the decision authorities  
-**Authorities:** Business Rules v1.3.5, Decision Register v2.9 (DEC-044–DEC-047), Technical Design Readiness Audit v1.5, Physical Database Design v1.22 §6, Laravel configuration currently in repository
+**Baseline:** `feature/physical-database-design-v1-1` after merged PR #34 (secondary-throttle proposal); DEC-044–DEC-046 remain the decision authorities  
+**Authorities:** Business Rules v1.3.5, Decision Register v2.8 (DEC-044–DEC-046), Technical Design Readiness Audit v1.5, Physical Database Design v1.22 §6, Laravel configuration currently in repository
 
 ---
 
 ## 1. Purpose and decision boundary
 
-This document closes the design analysis for public booking tracking verification before implementation. It focuses on the abuse boundary, rolling-window correctness, atomic enforcement, privacy-safe identity, shared persistence, scoped tracking access, and the approved secondary network throttle.
+This document closes the design analysis for public booking tracking verification before implementation. It focuses on the abuse boundary, rolling-window correctness, atomic enforcement, privacy-safe identity, shared persistence, and scoped tracking access.
 
-This document records the technical directions approved under DEC-045, the primary network-identity granularity approved under DEC-046, and the secondary network-throttle parameters approved under DEC-047. It does not amend DEC-044 business policy, approve exact physical schema, authorize migrations/SQL, select a production cache service, or claim that tracking has been implemented.
-
-### 1.2 Approved secondary network throttle — DEC-047
-
-- Aggregate only the secondary throttle by canonical IPv4 /24 and IPv6 /64 prefixes.
-- Trigger a 15-minute cooldown at 30 failed verifications within a rolling 15-minute window for the same prefix.
-- During an active cooldown, do not append failure events for that bucket and do not extend/reset the cooldown.
-- Return a generic customer-facing response; never disclose the prefix, counter, threshold, or throttle state.
-- Use a separate HMAC purpose/key namespace. Raw IP addresses and prefixes must not be persisted or logged.
-- The secondary throttle must not create, clear, shorten, or extend the primary DEC-044 seven-day block.
-- Before production activation, validate collateral impact on shared NAT/CGNAT, enterprise, school, public Wi-Fi, and IPv6 address-rotation scenarios; document findings and obtain explicit owner acceptance. Unsatisfactory results require a proposed decision revision, not silent parameter changes.
+This document records the technical directions approved under DEC-045 and the primary network-identity granularity approved under DEC-046. It does not amend DEC-044 business policy, approve exact physical schema, authorize migrations/SQL, select a production cache service, or claim that tracking has been implemented.
 
 ### 1.1 Approved policy — unchanged
 
@@ -337,7 +327,7 @@ Exact retention duration, cleanup cadence, and key rotation overlap are still pe
 
 1. Review and approve the exact physical tables, columns, indexes, FK/delete behavior, retention, and cleanup rules in the companion Physical Schema Proposal.
 2. Resolve network-bucket granularity and validate trusted-proxy configuration against the actual hosting topology.
-3. Validate the approved DEC-047 secondary throttle against shared-network and IPv6-rotation scenarios; document false-positive/collateral impact and obtain explicit owner acceptance before production activation. Keep it separate from the seven-day block.
+3. Obtain owner approval or revision of the proposed secondary throttle: IPv4 /24 and IPv6 /64, 30 failed verifications per rolling 15 minutes, 15-minute non-extending cooldown, generic customer response; keep it separate from the seven-day block.
 4. Select and validate phone-number normalization and the treatment of ambiguous legacy contact values.
 5. Define HMAC secret provisioning, rotation overlap, and emergency rotation procedures.
 6. Define tracking-session lifetime, idle timeout, renewal, logout/revocation triggers, and concurrent-session policy.
@@ -355,7 +345,7 @@ No implementation step should be marked complete solely because routes or UI ren
 |---|---|---|---|
 | PTD-01 | Seven-day block identity scope | **Approved:** composite booking-code digest + full canonical trusted client IP (/32 IPv4, /128 IPv6), per DEC-045/DEC-046 | Trusted proxy deployment configuration remains unresolved. |
 | PTD-02 | Primary persistence | **Approved direction:** PostgreSQL-backed atomic attempt ledger | Exact physical schema and migrations remain separately gated. |
-| PTD-03 | Secondary network throttle | **Approved by DEC-047:** IPv4 /24 + IPv6 /64; 30 failed verifications per rolling 15 minutes; 15-minute non-extending cooldown; generic response; separate HMAC namespace; no effect on DEC-044 | Shared-network collateral-impact validation and explicit owner acceptance remain mandatory before production activation. |
+| PTD-03 | Secondary network throttle | **Proposed for owner approval:** IPv4 /24 + IPv6 /64; 30 failed verifications per rolling 15 minutes; 15-minute non-extending cooldown; generic response; separate HMAC namespace | Not approved yet; validate shared-network collateral and expected traffic before fixing parameters. |
 | PTD-04 | Success semantics | **Approved:** successful verification does not clear failure events or reset a block | No success-based reset. |
 | PTD-05 | Tracking session | **Approved direction:** opaque random token, digest-only persistence, one-booking binding, server-side expiry/revocation | Lifetime, idle timeout, renewal, and revocation triggers remain unresolved. |
 | PTD-06 | Network identity | **Approved:** trusted-proxy-derived full canonical address (/32 IPv4, /128 IPv6), HMAC input only; no raw IP persisted | Actual trusted proxy list and hosting topology remain unresolved. |
@@ -384,7 +374,7 @@ This proposal does not claim that:
 
 | Version | Date | Change |
 |---|---|---|
-| 1.4 | 2026-12-27 | Recorded DEC-047 approval of secondary throttle parameters (IPv4 /24, IPv6 /64, 30 failures/15m, 15m non-extending cooldown), independent HMAC namespace and primary-block isolation; added mandatory shared-network impact validation before production activation. |\n| 1.3 | 2026-12-27 | Added the secondary network-throttle proposal for owner review; parameters were not yet approved. |
+| 1.3 | 2026-12-27 | Added a concrete, explicitly unapproved secondary network-throttle proposal (IPv4 /24, IPv6 /64, 30 failures/15m, 15m non-extending cooldown), privacy separation, failure semantics, and shared-network risk review; DEC-044–DEC-046 unchanged. |
 | 1.2 | 2026-12-27 | Incorporated DEC-046: primary composite identity uses full canonical client IP (/32 IPv4, /128 IPv6), HMAC input only with no raw-IP persistence; updated open items and residual IPv6/network-rotation risks. Physical schema and implementation remain gated. |
 | 1.1 | 2026-12-27 | Recorded owner-approved DEC-045 technical directions: composite attempt identity, PostgreSQL ledger, separate network throttle, no success reset, opaque booking-scoped session, trusted-proxy identity, versioned HMAC, and fail-closed persistence. Added candidate logical relations; physical schema and implementation remain gated. |
 | 1.0 | 2026-12-27 | Initial pre-implementation proposal covering threat model, composite lockout identity, exact rolling-window semantics, PostgreSQL atomic-ledger recommendation, privacy boundaries, tracking session, operational controls, tests, and open owner decisions. |
