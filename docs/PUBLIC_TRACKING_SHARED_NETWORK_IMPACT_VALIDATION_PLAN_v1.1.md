@@ -213,7 +213,9 @@ Also report the numerator and denominator separately. This is a scenario metric,
 
 No numeric acceptable collateral-impact threshold is invented by this plan. The Project Owner must review scenario results and explicitly accept or reject the residual risk. If the observed impact is unacceptable, return with evidence and a proposed DEC revision; do not silently tune the approved threshold, prefix length, or cooldown.
 
-## 7. Execution sequence\n\nUse `PUBLIC_TRACKING_SECURITY_TEST_SPECIFICATION_v1.0.md` as the case-level test catalogue for policy assertions, primary/secondary isolation, persistence, privacy, and session boundaries. This plan remains authoritative for the shared-network scenario cohorts, collateral-impact metrics, and explicit owner-acceptance gate.
+## 7. Execution sequence
+
+Use `PUBLIC_TRACKING_SECURITY_TEST_SPECIFICATION_v1.0.md` as the case-level test catalogue for policy assertions, primary/secondary isolation, persistence, privacy, and session boundaries. This plan remains authoritative for the shared-network scenario cohorts, collateral-impact metrics, and explicit owner-acceptance gate.
 
 | Phase | Work | Exit evidence |
 |---|---|---|
@@ -287,4 +289,5 @@ Any future production experiment or use of real customer/network data requires a
 
 | Version | Date | Changes |
 |---|---|---|
-| 1.1 | 2026-12-27 | Linked the detailed case-level security test specification and updated companion document references; no validation execution is claimed. |\n| 1.0 | 2026-12-27 | Initial validation plan for DEC-047 shared-network collateral impact, deterministic policy tests, privacy, concurrency, outage behavior, evidence reporting, and production go/no-go gate. |
+| 1.1 | 2026-12-27 | Linked the detailed case-level security test specification and updated companion document references; no validation execution is claimed. |
+| 1.0 | 2026-12-27 | Initial validation plan for DEC-047 shared-network collateral impact, deterministic policy tests, privacy, concurrency, outage behavior, evidence reporting, and production go/no-go gate. |
