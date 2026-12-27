@@ -2,16 +2,16 @@
 
 **Document Type:** Pre-implementation PostgreSQL physical schema proposal  
 **Version:** 1.1  
-**Status:** Proposed — DEC-045 directions approved; exact schema and implementation authorization required  
+**Status:** Proposed — DEC-045–DEC-046 directions approved; exact schema and implementation authorization required  
 **Date:** 2026-12-27  
 **Baseline:** `feature/physical-database-design-v1-1` after merged PR #29  
-**Authorities:** Business Rules v1.3.5, Decision Register v2.7 (DEC-044–DEC-046), Physical Database Design v1.20, Public Tracking Security Design Proposal v1.1
+**Authorities:** Business Rules v1.3.5, Decision Register v2.7 (DEC-044–DEC-046), Physical Database Design v1.22, Public Tracking Security Design Proposal v1.2
 
 ---
 
 ## 1. Purpose and scope
 
-This document translates the owner-approved DEC-045 technical directions into a candidate PostgreSQL physical design for:
+This document translates the owner-approved DEC-045–DEC-046 technical directions into a candidate PostgreSQL physical design for:
 1. exact rolling-window failure accounting and seven-day block enforcement;
 2. privacy-preserving identity aliases that survive HMAC key rotation;
 3. opaque, booking-scoped public tracking sessions.
