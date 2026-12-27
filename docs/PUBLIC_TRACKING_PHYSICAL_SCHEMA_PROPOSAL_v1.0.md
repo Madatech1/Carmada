@@ -1,11 +1,11 @@
 # CARMADA — Public Tracking Physical Schema Proposal v1.0
 
 **Document Type:** Pre-implementation PostgreSQL physical schema proposal  
-**Version:** 1.0  
+**Version:** 1.1  
 **Status:** Proposed — DEC-045 directions approved; exact schema and implementation authorization required  
 **Date:** 2026-12-27  
 **Baseline:** `feature/physical-database-design-v1-1` after merged PR #29  
-**Authorities:** Business Rules v1.3.5, Decision Register v2.6 (DEC-044–DEC-045), Physical Database Design v1.20, Public Tracking Security Design Proposal v1.1
+**Authorities:** Business Rules v1.3.5, Decision Register v2.7 (DEC-044–DEC-046), Physical Database Design v1.21, Public Tracking Security Design Proposal v1.2
 
 ---
 
@@ -151,7 +151,7 @@ The identity input is conceptually:
 
 `normalized_booking_code || separator || canonical_trusted_network_bucket`
 
-The exact canonicalization and network prefix granularity remain TBD. Use an unambiguous, versioned encoding (for example, length-prefixed fields) rather than a separator that can occur inside an input.
+The network identity granularity is approved by DEC-046: use the full canonical client IP address (/32 for IPv4 and /128 for IPv6), with no broader subnet truncation. Canonicalize the parsed address to a stable binary representation before encoding. Use an unambiguous, versioned encoding (for example, length-prefixed fields) rather than a separator that can occur inside an input.
 
 Then derive:
 
@@ -300,8 +300,8 @@ Before this proposal can become the canonical physical design, verify:
 |---|---|---|
 | PTS-01 | Final table/column names and exact SQL types | Proposed |
 | PTS-02 | FK delete behavior and cleanup-safe cascade policy | Needs review |
-| PTS-03 | IPv4/IPv6 network bucket granularity | TBD |
-| PTS-04 | Trusted proxy list and hosting topology | TBD |
+| PTS-03 | Primary IPv4/IPv6 identity granularity | **Resolved by DEC-046:** full canonical address (/32 IPv4, /128 IPv6); raw address is HMAC input only and is not persisted |
+| PTS-04 | Trusted proxy list and hosting topology | TBD; must be verified against actual deployment before implementation |
 | PTS-05 | Phone-number normalization implementation and legacy-data handling | TBD |
 | PTS-06 | HMAC secret provisioning, rotation overlap, emergency rotation | TBD |
 | PTS-07 | Failure-event and bucket retention/cleanup cadence | TBD |
@@ -345,4 +345,4 @@ This document does not claim that:
 
 | Version | Date | Description |
 |---|---|---|
-| 1.0 | 2026-12-27 | Initial PostgreSQL physical schema proposal for attempt buckets, HMAC rotation aliases, failure events, booking-scoped tracking sessions, atomic transaction, cleanup, indexes, and tests. |
+| 1.1 | 2026-12-27 | Incorporated DEC-046 full canonical client IP identity (/32 IPv4, /128 IPv6) as HMAC input only; resolved primary prefix granularity while retaining trusted-proxy topology, operational, physical-schema, and implementation gates. |\n| 1.0 | 2026-12-27 | Initial PostgreSQL physical schema proposal for attempt buckets, HMAC rotation aliases, failure events, booking-scoped tracking sessions, atomic transaction, cleanup, indexes, and tests. |
