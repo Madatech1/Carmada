@@ -3,10 +3,10 @@
 **Project:** Car & Bus Rental Booking and Management System  
 **Project Context:** Javatekno Internship Project 2026  
 **Document Type:** Architecture and Business Decision Register  
-**Version:** 2.4  
+**Version:** 2.5  
 **Status:** Final Baseline  
 **Effective Date:** 2026-12-27  
-**Primary Reference:** `CARMADA_BUSINESS_RULES_MASTER_v1.3.4_FINAL.md`  
+**Primary Reference:** `CARMADA_BUSINESS_RULES_MASTER_v1.3.5_FINAL.md`  
 **Related Documents:** `PRD.md`, `REQUIREMENTS.md`, `ARCHITECTURE.md`, `DATABASE.md`, `BUSINESS-FLOW.md`
 
 ---
@@ -1235,6 +1235,42 @@ Elapsed 24-hour blocks provide deterministic billing boundaries independent of c
 
 ---
 ---
+#### DEC-044 — Public Booking Tracking Temporary Block Duration
+
+- **Category:** Security / Privacy
+- **Status:** Approved — Project Owner confirmation received 2026-12-27
+- **Date:** 2026-12-27
+- **Owner:** Project Owner
+
+**Context:**
+
+DEC-008 already requires booking-code plus WhatsApp verification, a maximum of five failed attempts within fifteen minutes, generic errors, and temporary blocking. The duration of that temporary block was not specified.
+
+**Approved decision (Project Owner confirmed 2026-12-27):**
+
+1. A maximum of five failed public-tracking verification attempts is permitted within a rolling fifteen-minute failure window.
+2. Once the threshold is reached, further verification attempts for the affected rate-limit identity are blocked for seven days (168 hours) from the time the block is imposed.
+3. The block expires automatically after the seven-day period. No manual Admin unlock is required by this decision.
+4. Attempts during an active block must not extend or reset the existing block duration.
+5. The customer-facing response remains generic and must not reveal whether the booking code, WhatsApp value, or rate-limit state caused verification failure.
+6. Raw booking codes, WhatsApp values, verification credentials, and tracking bearer tokens must not be written to application/security logs or analytics.
+
+**Rationale:**
+
+A fixed seven-day block gives a meaningful protective period for public booking tracking while avoiding an indefinite lockout or a month-long disruption from a mistaken or abusive attempt pattern.
+
+**Impact:**
+
+- Business Rules §3.2 and the public-tracking technical design must use the same seven-day duration.
+- The backend must enforce the failure window and block expiry atomically across application workers/instances.
+- The implementation must use a privacy-preserving rate-limit identity and must not rely on process-local counters.
+- Tests must cover threshold behavior, exact block expiry, attempts during an active block, concurrent failures, and generic responses.
+- DEC-044 approves the customer-facing lockout policy only. It does not approve a specific database schema, cache provider, key derivation implementation, Laravel code, migrations, SQL execution, or database changes.
+
+**Related Decisions:** DEC-008, DEC-031, DEC-032, DEC-044.
+
+---
+
 ## 5. Deferred Decisions and MVP Exclusions
 
 The following capabilities are intentionally excluded from the MVP:
@@ -1369,7 +1405,7 @@ No document in this register independently authorizes database migrations, produ
 
 | Version | Date | Description |
 |---|---|---|
-| 2.4 | 2026-12-27 | Synchronized the active Business Rules authority to v1.3.4, incorporating the already-approved DEC-043 billing rule without changing any decision. |
+| 2.5 | 2026-12-27 | Approved DEC-044: public tracking is blocked for seven days after five failed attempts within a rolling fifteen-minute window; block expiry is automatic and attempts during the block do not extend it. Updated the active Business Rules authority to v1.3.5. |
 | 2.3 | 2026-12-27 | Approved DEC-043: Charter additional days use elapsed 24-hour blocks; exact boundaries do not add a day and any positive remainder is rounded up. Extra-day mileage allowance and maximum duration remain unresolved. |
 | 2.2 | 2026-12-27 | Approved DEC-042 after Project Owner confirmation: safety-first Vehicle maintenance conflict resolution, preservation of existing holds/bookings including pre-confirmation states, explicit Admin resolution, atomic replacement, service-specific customer remedy, and audit requirements. Physical state/audit design and implementation authorization remain separate. |
 | 2.0 | 2026-12-27 | Amended DEC-039 after Project Owner confirmation: Vehicle and Driver buffers are each 120 minutes, applied before and after service intervals; prior configuration and conflict semantics retained. |
