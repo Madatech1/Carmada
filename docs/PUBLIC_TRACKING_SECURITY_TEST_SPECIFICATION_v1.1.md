@@ -17,8 +17,8 @@ It is a test specification, not test execution evidence. No test in this documen
 
 ### 1.1 Authority order
 
-1. DEC-044 through DEC-047 define approved customer-facing policy and technical directions.
-2. The companion Security Design and Physical Schema Proposal describe candidate implementation behavior; they do not approve exact schema or implementation.
+1. DEC-044 through DEC-049 define approved customer-facing policy and technical directions.
+2. The companion Security Design and Physical Schema Proposal describe DEC-049-approved behavior and candidate physical design; they do not approve exact schema or implementation.
 3. The Shared Network Impact Validation Plan v1.1 defines the pre-production shared-network impact exercise.
 4. This document defines test coverage and expected outcomes within those boundaries.
 
