@@ -4,7 +4,7 @@
 **Context:** Javatekno Internship Project 2026  
 **Document Version:** 1.0  
 **Document Status:** Approved Baseline  
-**Business Rules Reference:** `CARMADA_BUSINESS_RULES_MASTER_v1.3_FINAL.md`  
+**Business Rules Reference:** `CARMADA_BUSINESS_RULES_MASTER_v1.3.2_FINAL.md`  
 **Technology Stack:** PHP, Laravel, Laravel Blade, Tailwind CSS, JavaScript, PostgreSQL, Git, GitHub
 
 ---
