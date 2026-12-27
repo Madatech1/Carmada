@@ -1204,16 +1204,15 @@ DEC-040 establishes 1-, 2-, and 3-day Private Bus Charter base packages and an e
 **Approved decision (Project Owner confirmed 2026-12-27):**
 
 1. Charter duration is measured as elapsed time from the service start timestamp, not by calendar-day boundaries.
-2. The selected 1-, 2-, or 3-day base package covers its stated number of complete 24-hour blocks.
-3. Any positive duration beyond the selected package's exact elapsed-time boundary is rounded up to one additional billable day.
-4. An exact boundary does not create an extra day. Exactly 72 hours uses the 3-day package with zero extra days; any duration greater than 72 hours requires at least one extra day.
-5. Extra-day quantity is max(0, ceil((T - D × 24 hours) / 24 hours)), where D is the selected base package duration in days and T is elapsed service duration. No additional grace period is introduced.
+2. The 3-day base package covers 72 complete elapsed hours. The 1- and 2-day packages remain the applicable shorter-duration packages under DEC-040; this decision does not alter their package-selection rules.
+3. Any positive duration beyond the 3-day package's exact 72-hour boundary is rounded up to one additional billable day.
+4. An exact 72-hour boundary does not create an extra day. Exactly 72 hours uses the 3-day package with zero extra days; any duration greater than 72 hours requires at least one extra day.
+5. Extra-day quantity is max(0, ceil((T - 72 hours) / 24 hours)), where T is elapsed service duration. Extra-day billing applies only after the 3-day base package, consistent with DEC-040. No additional grace period is introduced.
 
 **Examples:**
-- Exactly 24 hours with a 1-day package: 0 extra days.
-- 24 hours plus any positive duration with a 1-day package: 1 extra day.
 - Exactly 72 hours with a 3-day package: 0 extra days.
 - More than 72 hours and up to 96 hours with a 3-day package: 1 extra day.
+- Exactly 96 hours: 1 extra day; any duration greater than 96 hours and up to 120 hours: 2 extra days.
 
 **Explicitly not decided:**
 - Whether extra days add mileage allowance, and how such allowance would be configured or calculated.
