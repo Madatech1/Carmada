@@ -42,12 +42,12 @@ Only these items remain on the critical path for a safe first implementation.
 | ID | Required closure | Minimum acceptable outcome | Status |
 |---|---|---|---|
 | MVP-01 | Trusted proxy and client-IP extraction | Confirm actual hosting/proxy topology; list exact trusted proxy hops/ranges and behavior when the source is absent, malformed, or untrusted. Never trust arbitrary forwarded headers. | BLOCKED — deployment facts required |
-| MVP-02 | HMAC contract and key lifecycle | Freeze canonical byte encoding, domain separation for primary vs secondary purposes, key-version identifier, secret source outside repository/database, rotation overlap, and emergency rotation. Preserve active blocks/cooldowns across rotation. | BLOCKED — technical review |
-| MVP-03 | WhatsApp normalization | Select one maintained normalization implementation and explicit canonical format; define invalid/ambiguous input behavior and treatment of existing booking contact snapshots. Do not silently rewrite legacy customer data. | BLOCKED — dependency/rule review |
-| MVP-04 | Rolling-window boundary | Confirm one exact lower-boundary convention and use it consistently in SQL, implementation, and tests. Candidate proposal is exclusive lower bound: event time > now − 15 minutes; this is not yet approved. | BLOCKED — owner/technical confirmation |
-| MVP-05 | Cross-throttle event ordering | Define the request sequence and event accounting when primary block and secondary cooldown are active simultaneously. In particular, decide whether a request rejected by one active control may add an event to the other. Preserve DEC-044/DEC-047 independence. | BLOCKED — explicit rule required |
+| MVP-02 | HMAC contract and key lifecycle | DEC-049 approves HKDF-derived purpose-separated HMAC-SHA-256, versioned length-prefixed encoding, new-key-write/old-key-read rotation, and overlap of at least 168h plus safety margin. Exact HKDF parameters, secret source/provisioning, emergency runbook, and verification remain open. | PARTIALLY CLOSED |
+| MVP-03 | WhatsApp normalization | DEC-049 approves evaluation of giggsey/libphonenumber-for-php and E.164 comparison for valid, unambiguous values. Dependency/version review, invalid/ambiguous handling, and legacy snapshot compatibility remain open. | PARTIALLY CLOSED |
+| MVP-04 | Rolling-window boundary | DEC-049 approves exclusive lower/inclusive upper boundary; PostgreSQL clock_timestamp() must be captured once after required locks and reused consistently. Implementation and tests remain outstanding. | CLOSED AS POLICY |
+| MVP-05 | Cross-throttle event ordering | DEC-049 approves primary-first ordering; if either control is active, append no event to either ledger. If both are inactive and credentials fail, append one event to each ledger atomically. | CLOSED AS POLICY |
 | MVP-06 | Minimum physical schema and atomic transaction | Review/approve the minimum primary and secondary ledger, aliases, failure events, session table, constraints, indexes, lock order, and server-authoritative timestamp behavior. Keep candidate relations outside Physical Database Design until approved. | BLOCKED — schema review |
-| MVP-07 | Minimum session lifecycle | Set an absolute session TTL, expiry enforcement, revocation behavior, cookie attributes, and booking-scope checks. Idle timeout, renewal, and concurrent-session limits may be omitted from MVP if absolute expiry and revocation are enforced. | BLOCKED — minimum policy confirmation |
+| MVP-07 | Minimum session lifecycle | DEC-049 approves 30-minute absolute TTL, 256-bit token, SHA-256 digest-only persistence, server-side revocation, and cookie attributes/path. Implementation and tests remain outstanding. | CLOSED AS POLICY |
 
 ### MVP implementation boundary after P0 closure
 
@@ -103,7 +103,7 @@ Deferred items must not be represented as implemented or approved requirements.
 
 Public tracking may move to implementation planning only when MVP-01 through MVP-07 are closed and the exact physical schema has a separate review outcome. Production activation additionally requires PROD-01 through PROD-04.
 
-The test specification v1.0 remains the source of test-case status. All tests are currently unexecuted; this document does not mark any test PASS.
+The test specification v1.1 remains the source of test-case status. All tests are currently unexecuted; this document does not mark any test PASS.
 
 ### Explicitly not authorized
 
