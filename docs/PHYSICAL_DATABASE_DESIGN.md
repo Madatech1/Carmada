@@ -1253,7 +1253,7 @@ Gunakan konfigurasi terpisah vehicle_buffer_minutes = 120 dan driver_buffer_minu
 
 ### 8.6 Payment submission dan actual payment
 
-Pemisahan status aggregate booking payment dan status verifikasi setiap payment submission mengikuti DEC-036 dan Business Rules v1.3.2. Nilai `rejected` hanya menggambarkan hasil verifikasi submission, bukan status aggregate booking.
+Pemisahan status aggregate booking payment dan status verifikasi setiap payment submission mengikuti DEC-036 dan Business Rules v1.3.3. Nilai `rejected` hanya menggambarkan hasil verifikasi submission, bukan status aggregate booking.
 
 - Pembuatan payment submission tidak otomatis membuat actual payment.
 - Verifikasi Admin dan pencatatan dana diterima adalah fakta yang harus dapat ditelusuri.
@@ -1367,7 +1367,7 @@ Application runtime role tidak boleh memiliki izin untuk menghapus audit dan tra
 
 ## 10. Status and Constraint Coverage
 
-Status harus mengikuti Business Rules v1.3.2 dan workflow yang disetujui. Perlu dibedakan antara nilai yang sudah dinyatakan secara eksplisit, contoh lifecycle yang belum dinyatakan sebagai daftar tertutup, dan status yang masih memerlukan konfirmasi workflow.
+Status harus mengikuti Business Rules v1.3.3 dan workflow yang disetujui. Perlu dibedakan antara nilai yang sudah dinyatakan secara eksplisit, contoh lifecycle yang belum dinyatakan sebagai daftar tertutup, dan status yang masih memerlukan konfirmasi workflow.
 
 ### 10.1 Values suitable for database CHECK constraints
 
@@ -1591,7 +1591,7 @@ Physical schema baseline telah ditetapkan, tetapi feature constraint yang bergan
 | Payment evidence multi-file structure | Resolved by DEC-038 | `payment_submission_files` menjadi child table; maksimal dua file per submission, masing-masing maksimal 5 MB, dengan private storage, immutable history, scan gating, access audit, dan retention policy. Implementasi workflow/tests tetap required. |
 | Payment allocation rounding/remainder distribution | Resolved by DEC-037 | Implement Largest Remainder with integer-safe arithmetic and stable tie-break; complete implementation and tests before enabling partial cancellation allocation. |
 | Tariff route/vehicle scope matrix | Approved by DEC-040 | Enforce the service-to-scope mapping and exactly-one route/vehicle reference rule in §5.8. The allowed tariff-type/configuration-key catalogue and component-level effective-period uniqueness remain to be defined before their specific constraints are implemented. Regular Bus is route-based and per seat; no seat-class tariff dimension is approved for MVP. |
-| Booking public tracking verification implementation | Policy resolved by DEC-008 and Business Rules v1.3.2 §3.2; implementation detail TBD | Require booking code plus WhatsApp verification, with the approved failed-attempt limit and privacy restrictions. Do not add OTP, SMS, or WhatsApp API integration to MVP. Define the backend verification mechanism and tests without changing the approved customer-facing policy. |
+| Booking public tracking verification implementation | Policy resolved by DEC-008 and Business Rules v1.3.3 §3.2; implementation detail TBD | Require booking code plus WhatsApp verification, with the approved failed-attempt limit and privacy restrictions. Do not add OTP, SMS, or WhatsApp API integration to MVP. Define the backend verification mechanism and tests without changing the approved customer-facing policy. |
 | Payment evidence retention | Resolved by DEC-038; three years after booking completion | Apply active dispute/review holds; delete eligible file content only, preserve metadata/audit, log and retry failures. Validate legal/privacy basis before production. |
 | Other data/document retention periods | TBD per data category; legal validation required | Do not infer that DEC-038 applies to customer documents or other data. Do not create expiry/deletion schedules until each category is approved. |
 | Status transition matrix | Approved by DEC-041 after all eight Project Owner policy points were resolved | Use §10.4–10.5 as the approved business/status baseline. Physical storage, final CHECK value catalogue, application services, audit model, and tests still require detailed design and separate implementation authorization. Deferred dimensions in §10.4 remain unresolved. |
