@@ -1,11 +1,12 @@
 # CARMADA — Technical Design Readiness Audit v1.3
 
 **Document Type:** Pre-implementation technical design audit  
-**Version:** 1.4  
+**Version:** 1.3  
 **Status:** Updated technical design proposal — DEC-045 technical directions approved; physical schema and implementation authorization still required  
+**Archive Note:** Superseded by `TECHNICAL_DESIGN_READINESS_AUDIT_v1.4.md` (DEC-046). Retained for version history.
 **Date:** 2026-12-27  
 **Baseline:** `feature/physical-database-design-v1-1` after merged PR #29  
-**Authorities:** Business Rules v1.3.5, Decision Register v2.7, DATABASE v1.6, ERD v1.4, Physical Database Design v1.21, DEC-036–DEC-046, Public Tracking Security Design Proposal v1.2, Public Tracking Physical Schema Proposal v1.1
+**Authorities:** Business Rules v1.3.5, Decision Register v2.6, DATABASE v1.6, ERD v1.4, Physical Database Design v1.20, DEC-036–DEC-045, Public Tracking Security Design Proposal v1.1, Public Tracking Physical Schema Proposal v1.0
 
 ---
 
@@ -202,9 +203,9 @@ The customer enters booking code plus WhatsApp verification. Maximum five failed
 - Resolve the booking code without revealing whether it exists. Do not return distinct responses for unknown code, mismatched number, blocked attempts, or expired/nonexistent records.
 - Compare the submitted number to the booking's immutable contact snapshot using a constant-time comparison where a keyed digest is used.
 - Prefer a keyed HMAC digest for the verification comparison, with the secret held outside the database/repository; retain the original contact snapshot only for legitimate booking operations. Key rotation must support versioned digests.
-- Use the DEC-045/DEC-046 approved composite attempt identity: keyed digest of normalized booking-code input plus the full canonical client IP address derived only through trusted proxy configuration (IPv4 /32, IPv6 /128). Use the address only as HMAC input; do not persist raw IP or WhatsApp values. Do not key the seven-day block by booking code alone or network alone. Broader subnet prefixes are not approved for the primary block.
+- Use the DEC-045 approved composite attempt identity: keyed digest of normalized booking-code input plus a privacy-preserving client/network bucket derived only through trusted proxy configuration. Do not key the seven-day block by booking code alone or network alone. Do not persist raw IP or WhatsApp values.
 - PostgreSQL is the preferred persistence direction for an exact rolling-window attempt ledger and atomic enforcement. Exact physical schema remains subject to separate review.
-- A separate network-level abuse throttle is an approved direction to mitigate address rotation, including IPv6 privacy-address changes, but its thresholds and response behavior remain TBD. It must not silently impose or extend the seven-day block.
+- A separate network-level abuse throttle is an approved direction to mitigate bucket rotation, but its thresholds and response behavior remain TBD. It must not silently impose or extend the seven-day block.
 - Successful verification does not clear failure events or reset a block. Successful tracking access uses an opaque random server-side session, digest-only persistence, one-booking binding, and server-side expiry/revocation; exact lifetime remains TBD.
 - Use a dedicated versioned HMAC secret outside source control/database rows, preserve active blocks during key rotation, and fail closed if authoritative persistence is unavailable.
 - Make increment/check/block atomic so parallel requests cannot exceed the five-failure policy. Expire the rolling failure window after fifteen minutes. When the threshold is reached, persist/enforce a seven-day (168-hour) block from block creation; active-block attempts must not extend it. Expiry must be evaluated consistently across all application workers/instances.
@@ -390,7 +391,7 @@ Before migrations:
 | 1 | Review this audit and confirm proposed lock protocol | Owner review |
 | 2 | Review the DEC-042 candidate conflict-case/resolution-attempt model in §4.6 | Project Owner + technical design review |
 | 3 | Finalize tariff key/type catalogue | Owner approves semantics; technical review maps storage |
-| 4 | Review the candidate tracking physical schema and operational parameters under DEC-045/DEC-046 | Technical design review; technical direction approved, exact schema/implementation still gated |
+| 4 | Review the candidate tracking physical schema, operational parameters, and test boundary under DEC-045 | Technical design review; technical direction approved, exact schema/implementation still gated |
 | 5 | Review the Vehicle bookability/dispatch guard matrix in §8.1; keep deferred transitions unchanged | Project Owner + technical design review |
 | 6 | Finalize Admin re-authentication classification for maintenance actions | Owner approval |
 | 7 | Reconcile the tracking physical-schema proposal with the canonical Physical Database Design and complete the test matrix | Documentation review |
@@ -416,7 +417,7 @@ At this revision:
 
 | Version | Date | Description |
 |---|---|---|
-| 1.4 | 2026-12-27 | Updated against Decision Register v2.7 and DEC-045/DEC-046; records owner-approved full canonical IP identity (/32 IPv4, /128 IPv6) within the composite identity. Authority metadata aligned to Physical Database Design v1.21; exact physical schema and implementation remain gated. |\n| 1.3 | 2026-12-27 | Updated against Decision Register v2.6 and DEC-045; records owner-approved composite identity, PostgreSQL-ledger direction, separate network throttle, no success reset, opaque booking-scoped session, trusted-proxy identity, versioned HMAC, and fail-closed direction. Exact physical schema and implementation remain gated. |
+| 1.3 | 2026-12-27 | Updated against Decision Register v2.6 and DEC-045; records owner-approved composite identity, PostgreSQL-ledger direction, separate network throttle, no success reset, opaque booking-scoped session, trusted-proxy identity, versioned HMAC, and fail-closed direction. Exact physical schema and implementation remain gated. |
 | 1.2 | 2026-12-27 | Updated against Business Rules v1.3.5 and Decision Register v2.5; incorporated approved DEC-044 seven-day public-tracking block duration and exact expiry semantics while retaining technical storage/implementation as open design work. |
 | 1.1 | 2026-12-27 | Rebased on Business Rules v1.3.4, Decision Register v2.4, DATABASE v1.6, ERD v1.4, and Physical Database Design v1.20; added candidate DEC-042 conflict-case/resolution-attempt mapping and operation-specific Vehicle guards without adding business statuses or authorizing implementation. |
 | 1.0 | 2026-12-27 | Original pre-implementation audit against the earlier v1.3.3/v1.15 baseline. |
