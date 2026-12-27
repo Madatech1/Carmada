@@ -196,15 +196,15 @@ This protocol is a proposed refinement and must be reviewed against every existi
 
 The customer enters booking code plus WhatsApp verification. Maximum five failed attempts within a rolling fifteen-minute window, followed by a seven-day (168-hour) block from the time the block is imposed. The block expires automatically, and attempts during an active block do not extend or reset it. Errors are generic and must not disclose whether booking code or WhatsApp value was incorrect. No OTP, SMS, or WhatsApp API is part of MVP.
 
-### 6.2 Owner-approved technical direction (DEC-045) and proposed backend design (no new customer-facing step)
+### 6.2 Owner-approved technical direction (DEC-045–DEC-046) and proposed backend design (no new customer-facing step)
 
 - Normalize the submitted WhatsApp number using one canonical Indonesian/international format before comparison.
 - Resolve the booking code without revealing whether it exists. Do not return distinct responses for unknown code, mismatched number, blocked attempts, or expired/nonexistent records.
 - Compare the submitted number to the booking's immutable contact snapshot using a constant-time comparison where a keyed digest is used.
 - Prefer a keyed HMAC digest for the verification comparison, with the secret held outside the database/repository; retain the original contact snapshot only for legitimate booking operations. Key rotation must support versioned digests.
-- Use the DEC-045 approved composite attempt identity: keyed digest of normalized booking-code input plus a privacy-preserving client/network bucket derived only through trusted proxy configuration. Do not key the seven-day block by booking code alone or network alone. Do not persist raw IP or WhatsApp values.
+- Use the DEC-045–DEC-046 approved composite attempt identity: keyed digest of normalized booking-code input plus the exact canonical client address, represented as IPv4 `/32` or IPv6 `/128`, derived only through explicitly trusted proxy configuration. Use the raw address transiently only to derive the keyed digest; do not persist or log raw IP or WhatsApp values. Do not key the seven-day block by booking code alone or network alone. No broader prefix aggregation, geolocation, or user-agent/device fingerprint is approved.
 - PostgreSQL is the preferred persistence direction for an exact rolling-window attempt ledger and atomic enforcement. Exact physical schema remains subject to separate review.
-- A separate network-level abuse throttle is an approved direction to mitigate bucket rotation, but its thresholds and response behavior remain TBD. It must not silently impose or extend the seven-day block.
+- A separate network-level abuse throttle is an approved direction to mitigate address rotation across multiple exact-address buckets, but its thresholds and response behavior remain TBD. It must not silently impose or extend the seven-day block.
 - Successful verification does not clear failure events or reset a block. Successful tracking access uses an opaque random server-side session, digest-only persistence, one-booking binding, and server-side expiry/revocation; exact lifetime remains TBD.
 - Use a dedicated versioned HMAC secret outside source control/database rows, preserve active blocks during key rotation, and fail closed if authoritative persistence is unavailable.
 - Make increment/check/block atomic so parallel requests cannot exceed the five-failure policy. Expire the rolling failure window after fifteen minutes. When the threshold is reached, persist/enforce a seven-day (168-hour) block from block creation; active-block attempts must not extend it. Expiry must be evaluated consistently across all application workers/instances.
@@ -220,7 +220,7 @@ The customer enters booking code plus WhatsApp verification. Maximum five failed
 - Five failures within a rolling fifteen-minute window trigger a seven-day block measured from block creation.
 - The block becomes inactive automatically at the exact expiry boundary; attempts before expiry do not extend its expiry.
 - Parallel failures cannot exceed the limit due to race conditions.
-- Rate-limit state works across multiple application workers/instances.
+- Rate-limit state works across multiple application workers/instances.\n- IPv4 canonicalization maps to one `/32` identity and IPv6 canonicalization maps to one `/128` identity; no broader prefix is used for the seven-day block.\n- Spoofed/untrusted forwarding headers cannot change the derived client identity; configured trusted proxy chains are tested.
 - Expired block/window resets only according to policy.
 - Successful tracking session is booking-scoped and expires.
 - A tracking session for Booking A cannot access Booking B.
