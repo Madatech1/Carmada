@@ -3,7 +3,7 @@
 **Project:** Car & Bus Rental Booking and Management System  
 **Project Context:** Javatekno Internship Project 2026  
 **Document Type:** Architecture and Business Decision Register  
-**Version:** 2.9  
+**Version:** 3.0  
 **Status:** Final Baseline  
 **Effective Date:** 2026-12-27  
 **Primary Reference:** `CARMADA_BUSINESS_RULES_MASTER_v1.3.5_FINAL.md`  
@@ -1415,6 +1415,49 @@ A fixed seven-day block gives a meaningful protective period for public booking 
 
 ---
 
+#### DEC-048 — Free-Only Initial Hosting Target
+
+- **Category:** Architecture / Operations / Financial
+- **Status:** Approved — Project Owner confirmation received 2026-12-27
+- **Date:** 2026-12-27
+- **Owner:** Project Owner
+
+**Context:**
+
+Carmada needs an initial hosted environment for development review and portfolio demonstration. The Project Owner requires a zero-cost starting option and does not want to pay for hosting.
+
+**Decision:**
+
+1. The initial hosting target is **Render Free** for the Laravel web application, using a Docker-based deployment, and **Neon Free** for PostgreSQL.
+2. Use the provider-supplied free Render subdomain. Purchasing or configuring a paid custom domain is not part of this decision.
+3. Keep both services on their free plans. Do not intentionally enable paid instances, paid add-ons, paid storage, or plan upgrades. Do not add a payment method to Render for this project setup.
+4. This target is for development, testing, and portfolio demonstration only. It is not a production availability, performance, backup, or disaster-recovery commitment.
+5. Render's application filesystem is ephemeral. User uploads and other durable files must not be stored on the web service's local filesystem. A persistent file-storage provider is not selected by this decision.
+6. Do not place real customer personal data, identity documents, driving-license images, or payment evidence in the free demonstration environment. Use synthetic/demo data until an appropriately reviewed private storage and data-handling arrangement exists.
+7. Before deployment, verify the current free-plan limits, service-region compatibility, environment-variable handling, database connection settings, and trusted-proxy behavior against the actual deployment configuration. Never trust forwarded client-IP headers without a verified proxy trust configuration.
+8. Monitor free-tier usage and suspend or reduce demo activity if approaching provider limits. Do not upgrade or incur charges without a separate explicit Project Owner decision.
+
+**Rationale:**
+
+This combination provides a zero-cost initial route while keeping PostgreSQL as the project's database technology. Neon is selected for the database because Render's free PostgreSQL offering has a short-lived lifecycle unsuitable as the intended persistent database for this demo. The limitations are accepted for an early portfolio environment, not for production operations.
+
+**Consequences:**
+
+- Deployment documentation must describe cold starts, ephemeral application storage, provider quotas, and the absence of production SLA guarantees.
+- Payment-evidence and customer-document upload workflows must remain disabled or use synthetic non-sensitive demo files until a separately approved persistent private-storage solution is available.
+- Deployment must use environment-managed secrets; credentials and keys must never be committed to Git.
+- The actual Render proxy topology and Laravel trusted-proxy configuration remain a pre-activation security check.
+- This decision authorizes documentation of the hosting target only. It does not authorize application code changes, Dockerfile/workflow changes, database migrations, SQL, production data migration, account creation, or deployment activation.
+
+**Affected Documents:**
+
+- `DEPLOYMENT_BASELINE_v1.0.md`
+- Future deployment and environment configuration documentation.
+
+**Related Decisions:** DEC-001, DEC-038, DEC-045, DEC-046, DEC-047.
+
+---
+
 ## 5. Deferred Decisions and MVP Exclusions
 
 The following capabilities are intentionally excluded from the MVP:
@@ -1549,6 +1592,7 @@ No document in this register independently authorizes database migrations, produ
 
 | Version | Date | Description |
 |---|---|---|
+| 3.0 | 2026-12-27 | Approved DEC-048: Render Free + Neon Free as zero-cost initial development/demo hosting target; documented ephemeral storage, no real customer/payment evidence, no paid upgrades/payment method, and pre-deployment proxy/limit checks. |
 | 2.9 | 2026-12-27 | Approved DEC-047: secondary network throttle aggregates IPv4 /24 and IPv6 /64, triggers at 30 failures/rolling 15m, and imposes a 15m non-extending cooldown; generic response, separate HMAC namespace, independent from DEC-044, with shared-network impact validation required before production activation. Exact schema and implementation remain gated. |
 | 2.8 | 2026-12-27 | Corrected DEC-045/DEC-046 affected-document pointers to the current tracking proposal revisions v1.3/v1.2 and readiness audit v1.5; no decision or implementation scope changed. |
 | 2.7 | 2026-12-27 | Approved DEC-046 full canonical client IP identity for the primary composite tracking block (IPv4 /32, IPv6 /128), raw-IP-free HMAC persistence, and separate unresolved network throttle; preserved DEC-045 and all implementation gates. |
