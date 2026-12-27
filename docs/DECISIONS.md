@@ -3,10 +3,10 @@
 **Project:** Car & Bus Rental Booking and Management System  
 **Project Context:** Javatekno Internship Project 2026  
 **Document Type:** Architecture and Business Decision Register  
-**Version:** 2.1  
+**Version:** 2.2  
 **Status:** Final Baseline  
-**Effective Date:** 2026-12-26  
-**Primary Reference:** `CARMADA_BUSINESS_RULES_MASTER_v1.3.2_FINAL.md`  
+**Effective Date:** 2026-12-27  
+**Primary Reference:** `CARMADA_BUSINESS_RULES_MASTER_v1.3.3_FINAL.md`  
 **Related Documents:** `PRD.md`, `REQUIREMENTS.md`, `ARCHITECTURE.md`, `DATABASE.md`, `BUSINESS-FLOW.md`
 
 ---
