@@ -13,7 +13,7 @@
 
 This document closes the design analysis for public booking tracking verification before implementation. It focuses on the abuse boundary, rolling-window correctness, atomic enforcement, privacy-safe identity, shared persistence, scoped tracking access, and the approved secondary network throttle.
 
-This document records the technical directions approved under DEC-045, the primary network-identity granularity approved under DEC-046, and the secondary network-throttle parameters approved under DEC-047. It does not amend DEC-044 business policy, approve exact physical schema, authorize migrations/SQL, select a production cache service, or claim that tracking has been implemented.
+This document records the directions approved under DEC-045–DEC-049, including the primary/secondary throttle policies, exact rolling-window boundary, cross-throttle accounting, session lifecycle, HMAC construction/rotation, and phone-normalization direction. It does not approve exact physical schema, authorize migrations/SQL, select a production cache service, or claim that tracking has been implemented.
 
 ### 1.2 Approved secondary network throttle — DEC-047
 
