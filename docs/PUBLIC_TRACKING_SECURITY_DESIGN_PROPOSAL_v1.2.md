@@ -42,12 +42,13 @@ The Project Owner approved the following directions:
 ### 1.3 Parameters and physical details still unresolved
 
 The following remain subject to further design review before implementation:
-1. Exact lockout identity scope and its interaction with network-level abuse controls.
-2. Persistence mechanism and any new physical schema.
+1. Exact lockout identity is resolved by DEC-045–DEC-046: keyed composite of normalized booking-code digest and exact client address (IPv4 `/32`, IPv6 `/128`).
+2. PostgreSQL is the preferred persistence direction; exact physical schema remains separately gated.
 3. Canonical phone normalization library/rules and treatment of legacy/nonstandard stored numbers.
-4. Successful-verification counter semantics.
+4. Successful verification does not clear failures or reset a block (DEC-045).
 5. Tracking-session lifetime, revocation, and renewal policy.
-6. Trusted-proxy and client-IP extraction configuration for deployment.
+6. Trusted-proxy list and client-address extraction configuration for deployment.
+7. Secondary network-throttle thresholds, window, and response semantics.
 
 ---
 
