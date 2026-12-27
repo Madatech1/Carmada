@@ -2,9 +2,10 @@
 
 **Document Type:** Technical consistency finding and implementation gate  
 **Version:** 1.0  
-**Status:** Proposed correction — not yet incorporated into the authoritative Physical Database Design  
+**Status:** Incorporated — superseded as an active implementation gate by Physical Database Design v1.17  
 **Date:** 2026-12-27  
-**Repository baseline:** `feature/physical-database-design-v1-1` at `b5e4b258ad4e35075ecaedbff8c27d48ac8f273b`  
+**Original repository baseline:** `feature/physical-database-design-v1-1` at `b5e4b258ad4e35075ecaedbff8c27d48ac8f273b`
+**Incorporated by:** Physical Database Design v1.16, merged PR #22 (merge commit `32940e025132c6e6712faaa08eec155483969898`)  
 **Reviewed authorities:** Business Rules v1.3.3, DECISIONS v2.2, Physical Database Design v1.15, DEC-039, DEC-041, DEC-042, Technical Design Readiness Audit v1.0, Technical Design Closure Proposal v1.0
 
 ---
@@ -154,7 +155,7 @@ This document recommends a technical correction to reconcile the existing Physic
 - authorize Laravel application code, migrations, raw SQL, triggers, extension installation, or database changes;
 - claim that a deadlock has already occurred or that concurrency tests have been run.
 
-After review, the canonical lock protocol should be incorporated into Physical Database Design v1.16 (or the next controlled revision), followed by workflow-level code review and concurrency tests before migrations are authorized.
+The canonical lock protocol was incorporated into Physical Database Design v1.16 and merged through PR #22. This document is retained as the historical rationale and detailed source for that correction. The current implementation gate is to map every resource-mutating code path to §§8.2–8.9 of Physical Database Design v1.17 and execute the required concurrency tests before migrations are authorized.
 
 ## 10. Change control
 
