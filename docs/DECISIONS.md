@@ -1458,6 +1458,41 @@ This combination provides a zero-cost initial route while keeping PostgreSQL as 
 
 ---
 
+#### DEC-049 — Public Tracking P0 Technical Contract Closure
+
+- **Category:** Security / Architecture / Database
+- **Status:** Approved — Project Owner confirmation received 2026-12-27
+- **Date:** 2026-12-27
+- **Owner:** Project Owner
+
+**Context:**
+
+The Project Owner explicitly approved all five technical recommendations in Public Tracking P0 Closure Recommendation v1.0 on 2026-12-27.
+
+**Decision:**
+
+1. **Rolling-window boundary:** A qualifying event must satisfy event_at > decision_time - 15 minutes and event_at <= decision_time. The lower boundary is exclusive and upper boundary inclusive. Acquire all required serialization locks first, obtain PostgreSQL clock_timestamp() once, and reuse that captured instant consistently for the transaction's threshold calculations and event timestamps. Do not use a transaction-start timestamp after waiting on locks.
+2. **Cross-throttle order and atomicity:** Evaluate the primary DEC-044 block first. If active, reject generically and append no event to either ledger. Otherwise evaluate the secondary DEC-047 prefix cooldown. If active, reject generically and append no event to either ledger. Only when neither is active and credential verification actually fails, append exactly one event to each ledger atomically and evaluate each threshold independently. Valid credentials append no failure events and do not clear/reset prior state. Neither control may create, clear, shorten, or extend the other's state.
+3. **Session:** Issue a booking-scoped opaque token containing 256 bits of cryptographically secure randomness; persist only its SHA-256 digest. Absolute TTL is 30 minutes from issuance. No idle timeout, sliding renewal, or concurrent-session cap is required for MVP. Enforce expiry and server-side revocation on every tracking request. Cookie attributes: Secure, HttpOnly, SameSite=Lax, host-only (no Domain attribute), and Path scoped to the final public-tracking route prefix. Never expose the token in URLs, referrers, logs, or analytics.
+4. **HMAC and rotation:** Use HMAC-SHA-256 with purpose-separated keys derived using HKDF. Encode canonical fields using an unambiguous, versioned, length-prefixed binary encoding, not delimiter concatenation. Primary and secondary purposes must use separate derived keys/namespaces. During planned rotation, the new key is write-active and old key read-only for alias lookup/migration. Maintain at least 168 hours plus a safety margin of overlap; do not retire an old key while active blocks/cooldowns depend on its aliases. Emergency rotation must preserve active state or fail closed. Exact HKDF parameters, secret source/provisioning, key IDs, and runbook remain review gates.
+5. **WhatsApp normalization:** Evaluate giggsey/libphonenumber-for-php and use E.164 canonical form for valid, unambiguous values. Do not guess country codes for ambiguous inputs or silently rewrite historical booking snapshots. Define invalid/ambiguous handling and legacy snapshot compatibility before implementation. Package installation and version pinning are not authorized.
+
+**Rationale:**
+These contracts provide deterministic time semantics, atomic independent throttles, bounded booking-scoped sessions, rotation-safe privacy-preserving identities, and consistent international phone comparison.
+
+**Consequences:**
+- Update the security design, physical schema proposal, test specification, and readiness register to reflect these contracts.
+- Exact physical schema, migrations, SQL, package installation, Laravel code, secret generation/provisioning, trusted-proxy configuration, deployment, and production activation remain separately gated.
+- Trusted proxy topology, physical schema review, retention/cleanup, shared-network impact validation and explicit residual-risk acceptance, and security test execution remain open.
+
+**Affected Documents:**
+- PUBLIC_TRACKING_SECURITY_DESIGN_PROPOSAL_v1.6.md
+- PUBLIC_TRACKING_PHYSICAL_SCHEMA_PROPOSAL_v1.5.md
+- PUBLIC_TRACKING_SECURITY_TEST_SPECIFICATION_v1.1.md
+- PUBLIC_TRACKING_MVP_READINESS_CLOSURE_v1.1.md
+
+**Related Decisions:** DEC-044, DEC-045, DEC-046, DEC-047.
+
 ## 5. Deferred Decisions and MVP Exclusions
 
 The following capabilities are intentionally excluded from the MVP:
@@ -1592,6 +1627,7 @@ No document in this register independently authorizes database migrations, produ
 
 | Version | Date | Description |
 |---|---|---|
+| 3.1 | 2026-12-27 | Approved DEC-049: closed five Public Tracking P0 technical contracts for rolling-window boundaries, cross-throttle ordering/atomicity, session lifecycle, HMAC construction/rotation, and E.164 normalization evaluation; implementation and production gates remain. |
 | 3.0 | 2026-12-27 | Approved DEC-048: Render Free + Neon Free as zero-cost initial development/demo hosting target; documented ephemeral storage, no real customer/payment evidence, no paid upgrades/payment method, and pre-deployment proxy/limit checks. |
 | 2.9 | 2026-12-27 | Approved DEC-047: secondary network throttle aggregates IPv4 /24 and IPv6 /64, triggers at 30 failures/rolling 15m, and imposes a 15m non-extending cooldown; generic response, separate HMAC namespace, independent from DEC-044, with shared-network impact validation required before production activation. Exact schema and implementation remain gated. |
 | 2.8 | 2026-12-27 | Corrected DEC-045/DEC-046 affected-document pointers to the current tracking proposal revisions v1.3/v1.2 and readiness audit v1.5; no decision or implementation scope changed. |
