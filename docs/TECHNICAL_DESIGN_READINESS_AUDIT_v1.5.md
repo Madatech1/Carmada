@@ -4,8 +4,8 @@
 **Version:** 1.5  
 **Status:** Updated technical design proposal — DEC-045/DEC-046 technical directions approved; physical schema and implementation authorization still required  
 **Date:** 2026-12-27  
-**Baseline:** `feature/physical-database-design-v1-1` after merged PR #31; DEC-046 documentation update on this branch  
-**Authorities:** Business Rules v1.3.5, Decision Register v2.7, DATABASE v1.6, ERD v1.4, Physical Database Design v1.22, DEC-036–DEC-046, Public Tracking Security Design Proposal v1.3, Public Tracking Physical Schema Proposal v1.2
+**Baseline:** `feature/physical-database-design-v1-1` after merged PR #34; DEC-044–DEC-046 remain the decision authorities  
+**Authorities:** Business Rules v1.3.5, Decision Register v2.8, DATABASE v1.6, ERD v1.4, Physical Database Design v1.22, DEC-036–DEC-046, Public Tracking Security Design Proposal v1.3, Public Tracking Physical Schema Proposal v1.2
 
 ---
 
@@ -21,8 +21,8 @@ No migration, SQL DDL, extension installation, or database modification is part 
 
 The following facts were checked against the repository baseline named above:
 
-- Physical Database Design is v1.21 and its active header references Business Rules v1.3.5. Public-tracking candidate relations remain separate from that final baseline; see the versioned proposal v1.1.
-- Decision Register is v2.7; DATABASE is v1.6 and ERD is v1.4.
+- Physical Database Design is v1.22 and its active header references Business Rules v1.3.5. Public-tracking candidate relations remain separate from that final baseline; see Physical Schema Proposal v1.2.
+- Decision Register is v2.8; DATABASE is v1.6 and ERD is v1.4.
 - Booking lifecycle, aggregate payment, payment-proof verification, Self-Drive document verification, cancellation, refund, trip, and passenger check-in transitions are specified under DEC-041.
 - Vehicle and Driver buffers are independently configurable, initially 120 minutes each, applied before and after the relevant service interval.
 - DEC-040 approves the tariff service-to-scope matrix, but not the complete tariff component/configuration-key catalogue.

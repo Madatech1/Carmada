@@ -4,8 +4,8 @@
 **Version:** 1.2  
 **Status:** Proposed — DEC-045/DEC-046 directions approved; exact schema and implementation authorization required  
 **Date:** 2026-12-27  
-**Baseline:** `feature/physical-database-design-v1-1` after merged PR #31; DEC-046 documentation update on this branch  
-**Authorities:** Business Rules v1.3.5, Decision Register v2.7 (DEC-044–DEC-046), Physical Database Design v1.22, Public Tracking Security Design Proposal v1.3
+**Baseline:** `feature/physical-database-design-v1-1` after merged PR #34; DEC-044–DEC-046 remain the decision authorities  
+**Authorities:** Business Rules v1.3.5, Decision Register v2.8 (DEC-044–DEC-046), Physical Database Design v1.22, Public Tracking Security Design Proposal v1.3
 
 ---
 
@@ -18,7 +18,7 @@ This document translates the owner-approved DEC-045/DEC-046 technical directions
 
 It is a **schema proposal only**. It does not create migrations, execute SQL, authorize database changes, or claim that public tracking has been implemented.
 
-The independent network-level abuse throttle is deliberately not given a table design here because its threshold, window, response semantics, and retention remain unresolved. It must not be conflated with the DEC-044 seven-day verification block.
+The independent network-level abuse throttle has candidate logical relations in §4.5, but its parameters, operational behavior, and retention remain unapproved. Those candidate relations are not part of the final Physical Database Design baseline and must not be conflated with the DEC-044 seven-day verification block.
 
 ## 2. Non-negotiable policy and approved technical direction
 
@@ -306,7 +306,9 @@ Before this proposal can become the canonical physical design, verify:
 - The secondary cooldown never creates, clears, or extends a primary seven-day block.
 - Success does not count as failure and does not clear recorded failure events.
 - Shared-NAT and carrier-grade-NAT scenarios measure false-positive impact; IPv6 address rotation inside one /64 maps to the same secondary prefix.
-- Raw IP/prefix values never appear in storage, logs, analytics, or exception context.\n### Concurrency and rotation
+- Raw IP/prefix values never appear in storage, logs, analytics, or exception context.
+
+### Concurrency and rotation
 - Parallel failures for one bucket cannot bypass the fifth-failure threshold.
 - Only one block timestamp is established.
 - Different buckets proceed independently.
@@ -331,12 +333,12 @@ Before this proposal can become the canonical physical design, verify:
 |---|---|---|
 | PTS-01 | Final table/column names and exact SQL types | Proposed |
 | PTS-02 | FK delete behavior and cleanup-safe cascade policy | Needs review |
-| PTS-03 | Primary IPv4/IPv6 identity granularity | **Resolved by DEC-046:** full canonical address (/32 IPv4, /128 IPv6); raw address is HMAC input only and is not persisted |\n| PTS-08 | Secondary prefix aggregation and throttle parameters | **Proposed only:** /24 IPv4, /64 IPv6; 30 failed verifications per rolling 15 minutes; 15-minute non-extending cooldown | Owner approval and traffic/shared-network validation required; separate candidate relations are not part of final schema.
+| PTS-03 | Primary IPv4/IPv6 identity granularity | **Resolved by DEC-046:** full canonical address (/32 IPv4, /128 IPv6); raw address is HMAC input only and is not persisted |
 | PTS-04 | Trusted proxy list and hosting topology | TBD; must be verified against actual deployment before implementation |
 | PTS-05 | Phone-number normalization implementation and legacy-data handling | TBD |
 | PTS-06 | HMAC secret provisioning, rotation overlap, emergency rotation | TBD |
 | PTS-07 | Failure-event and bucket retention/cleanup cadence | TBD |
-
+| PTS-08 | Secondary prefix aggregation and throttle parameters | **Proposed only:** /24 IPv4, /64 IPv6; 30 failed verifications per rolling 15 minutes; 15-minute non-extending cooldown. Owner approval and traffic/shared-network validation required; candidate relations remain outside the final schema.
 | PTS-09 | Tracking session lifetime, idle timeout, renewal, and revocation triggers | TBD |
 | PTS-10 | Exact rolling-window lower-boundary convention | Proposed exclusive cutoff; owner review required |
 | PTS-11 | Session concurrency and maximum active sessions per booking | TBD |
