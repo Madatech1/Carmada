@@ -1,11 +1,11 @@
-# CARMADA — Public Tracking Physical Schema Proposal v1.4
+# CARMADA — Public Tracking Physical Schema Proposal v1.5
 
 **Document Type:** Pre-implementation PostgreSQL physical schema proposal  
-**Version:** 1.4  
+**Version:** 1.5
 **Status:** Updated under DEC-049; exact schema, implementation, and production gates remain open
 **Date:** 2026-12-27  
 **Baseline:** `feature/physical-database-design-v1-1` after merged PR #34; DEC-044–DEC-047 remain the decision authorities  
-**Authorities:** Business Rules v1.3.5, Decision Register v2.9 (DEC-044–DEC-047), Physical Database Design v1.22, Public Tracking Security Design Proposal v1.5
+**Authorities:** Decision Register v3.1 (DEC-044–DEC-049); Public Tracking Security Design Proposal v1.6
 
 ---
 
@@ -387,6 +387,7 @@ This document does not claim that:
 | 1.0 | 2026-12-27 | Initial PostgreSQL physical schema proposal for attempt buckets, HMAC rotation aliases, failure events, booking-scoped tracking sessions, atomic transaction, cleanup, indexes, and tests. |
 
 
+
 ## DEC-049 owner-approved technical contract amendments
 
 On 2026-12-27 the Project Owner approved all five P0 recommendations. This section is authoritative for the behavior described below and supersedes conflicting candidate/TBD wording in this document only where the same topic is addressed. It does not authorize implementation.
@@ -431,8 +432,9 @@ On 2026-12-27 the Project Owner approved all five P0 recommendations. This secti
 
 This amendment defines required behavior for future schema review; it does not approve any table, column, constraint, index, SQL, or migration.
 
+
 ## Revision history
 
 | Version | Date | Changes |
 |---|---|---|
-| 1.5 | 2026-12-27 | Incorporated all owner-approved DEC-049 P0 contracts; retained explicit implementation and production gates. |
+| 1.5 | 2026-12-27 | Incorporated DEC-049. |
