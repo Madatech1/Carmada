@@ -15,7 +15,8 @@
 
 | Version | Date | Description |
 |---|---|---|
-| 1.3.5 | 2026-12-27 | Approved DEC-044 public tracking lockout: five failures in a rolling 15-minute window trigger a 7-day block; expiry is automatic and active-block attempts do not extend it. |\n| 1.3.4 | 2026-12-27 | Incorporated approved DEC-043 Charter extra-day billing: elapsed-time calculation beyond 72 hours, exact-boundary behavior, and upward rounding by 24-hour blocks; extra-day mileage allowance and maximum duration remain unresolved. |
+| 1.3.5 | 2026-12-27 | Approved DEC-044 public tracking lockout: five failures in a rolling 15-minute window trigger a 7-day block; expiry is automatic and active-block attempts do not extend it. |
+| 1.3.4 | 2026-12-27 | Incorporated approved DEC-043 Charter extra-day billing: elapsed-time calculation beyond 72 hours, exact-boundary behavior, and upward rounding by 24-hour blocks; extra-day mileage allowance and maximum duration remain unresolved. |
 | 1.3.3 | 2026-12-27 | Added approved DEC-042 Vehicle maintenance-conflict policy: safety-first handling, preservation and explicit Admin resolution of existing holds/bookings, atomic replacement, service-specific remedies, and audit requirements; preserved DEC-039 120-minute buffers. |
 | 1.3.1 | 2026-12-26 | Clarified that `rejected` is a payment-proof verification result, not an aggregate booking payment status; approved as DEC-036. All other v1.3 business policies remain unchanged. |
 | 1.3 | 2026-12-26 | Archived consolidated business-rules baseline. |
@@ -76,7 +77,8 @@ Approved decisions are not to be changed implicitly. Any change must be entered 
 - Booking code format: `CRD-YYYYMMDD-NNNN`; unique and never reused.
 - Booking records are not permanently deleted when cancelled or expired.
 - Public tracking requires booking code plus WhatsApp verification. No OTP/SMS/WhatsApp API is used in MVP.
-- Maximum 5 failed attempts within a rolling 15-minute window; on reaching the threshold, block further verification attempts for 7 days (168 hours) from block creation. The block expires automatically. Attempts during an active block do not extend or reset it. (DEC-044, approved 2026-12-27.)\n- Use generic error messages that do not reveal whether the booking code, WhatsApp value, or active rate limit caused verification failure. Do not log raw booking codes, WhatsApp values, verification credentials, or tracking bearer tokens.
+- Maximum 5 failed attempts within a rolling 15-minute window; on reaching the threshold, block further verification attempts for 7 days (168 hours) from block creation. The block expires automatically. Attempts during an active block do not extend or reset it. (DEC-044, approved 2026-12-27.)
+- Use generic error messages that do not reveal whether the booking code, WhatsApp value, or active rate limit caused verification failure. Do not log raw booking codes, WhatsApp values, verification credentials, or tracking bearer tokens.
 - Public tracking may show service type, booking status, general payment status, schedule/trip or rental summary, operational progress, and general refund status.
 - Public tracking must not expose NIK, full WhatsApp/email, identity documents, payment proof files, detailed passenger personal data, or other sensitive records.
 
@@ -597,7 +599,8 @@ The following values are not to be invented by implementation. Keep them configu
 | Charter mileage caps/excess-km rates | Admin-configured per package/vehicle; exact values TBD. |
 | Charter maximum duration | Admin-configurable; exact value TBD. |
 | Car tariffs | Admin-configured per vehicle/package. |
-| Public tracking lockout | 5 failed attempts in a rolling 15-minute window trigger a 7-day (168-hour) automatic block; attempts during the block do not extend it (DEC-044, 2026-12-27). |\n| Operational buffer | Vehicle: 120 minutes; Driver: 120 minutes. Separate Admin-configurable settings, each applied before and after its resource service interval (DEC-039 amendment, 2026-12-27). |
+| Public tracking lockout | 5 failed attempts in a rolling 15-minute window trigger a 7-day (168-hour) automatic block; attempts during the block do not extend it (DEC-044, 2026-12-27). |
+| Operational buffer | Vehicle: 120 minutes; Driver: 120 minutes. Separate Admin-configurable settings, each applied before and after its resource service interval (DEC-039 amendment, 2026-12-27). |
 | Fleet/Driver qualification details | Must be set consistently with applicable law and service operation. |
 | Data retention periods | TBD/Needs Validation by data category and applicable law. |
 | Baggage limits | Admin-configured per bus. |
@@ -755,6 +758,6 @@ These items are intentionally not resolved by this final baseline and remain con
 
 ---
 
-**Document status:** v1.3.5 FINAL baseline for downstream project artifacts. This revision preserves v1.3.3 and incorporates only the approved DEC-043 Charter extra-day billing clarification. Open values and legal-validation items remain explicitly marked TBD/Needs Validation and are not blockers to drafting the PRD.  
+**Document status:** v1.3.5 FINAL baseline for downstream project artifacts. This revision preserves v1.3.3 and incorporates the approved DEC-043 Charter extra-day billing clarification and DEC-044 public-tracking lockout duration. Open values and legal-validation items remain explicitly marked TBD/Needs Validation and are not blockers to drafting the PRD.  
 **Next stage:** PRD development, then workflow/use cases, architecture, ERD/database design, and implementation planning.  
-**Archive rule:** Keep `CARMADA_BUSINESS_RULES_MASTER_v1.2.md` unchanged and retain `CARMADA_BUSINESS_RULES_MASTER_v1.2.1.md` as the intermediate corrective revision. Keep `CARMADA_BUSINESS_RULES_MASTER_v1.3.3_FINAL.md` unchanged as the prior approved baseline and save this revision as `CARMADA_BUSINESS_RULES_MASTER_v1.3.5_FINAL.md`.
+**Archive rule:** Keep `CARMADA_BUSINESS_RULES_MASTER_v1.2.md` unchanged and retain `CARMADA_BUSINESS_RULES_MASTER_v1.2.1.md` as the intermediate corrective revision. Keep `CARMADA_BUSINESS_RULES_MASTER_v1.3.3_FINAL.md` and `CARMADA_BUSINESS_RULES_MASTER_v1.3.4_FINAL.md` unchanged as prior approved baselines and save this revision as `CARMADA_BUSINESS_RULES_MASTER_v1.3.5_FINAL.md`.
