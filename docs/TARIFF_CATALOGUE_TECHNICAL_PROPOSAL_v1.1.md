@@ -17,8 +17,7 @@ The proposal does not set or infer:
 - any Charter mileage allowance;
 - any excess-kilometre rate;
 - any maximum Charter duration;
-- any extra-day mileage allowance or increment beyond the approved extra-day tariff component;
-- any additional mileage allowance for Charter extra days.
+- any mileage allowance increment for Charter extra days.
 
 This is a technical representation proposal only. It does not authorize migrations, SQL execution, application implementation, or database changes.
 
@@ -113,13 +112,13 @@ The effective period should be the authoritative applicability mechanism. A seco
 The Project Owner approved the following rule on 2026-12-27:
 
 - Measure duration as elapsed time from the service start timestamp, not calendar-day boundaries.
-- The selected 1-, 2-, or 3-day package covers its stated number of complete 24-hour blocks.
+- The 3-day base package covers 72 complete elapsed hours. The 1- and 2-day packages remain the applicable shorter-duration packages under DEC-040; this decision does not alter their package-selection rules.
 - Exact package boundaries do not create an extra day.
-- Any positive duration beyond the selected package boundary is rounded up to one additional billable day.
-- Extra-day quantity is max(0, ceil((T - D × 24 hours) / 24 hours)), where D is the selected base package duration and T is elapsed service duration.
+- Any positive duration beyond the 3-day package's exact 72-hour boundary is rounded up to one additional billable day.
+- Extra-day quantity is max(0, ceil((T - 72 hours) / 24 hours)), where T is elapsed service duration. Extra-day billing applies only after the 3-day base package, consistent with DEC-040.
 - No additional grace period is introduced.
 
-Examples: exactly 24 hours with a 1-day package yields zero extra days; any positive duration beyond 24 hours yields one extra day. Exactly 72 hours with a 3-day package yields zero extra days; more than 72 and up to 96 hours yields one extra day.
+Examples: exactly 72 hours uses the 3-day package with zero extra days; any positive duration beyond 72 hours and up to 96 hours yields one extra day. Exactly 96 hours still yields one extra day; any positive duration beyond 96 hours and up to 120 hours yields two extra days.
 
 The calculation must use exact timestamp/duration arithmetic, not floating-point day calculations. This is approved business policy in DEC-043; it does not approve a database migration or application implementation.
 
