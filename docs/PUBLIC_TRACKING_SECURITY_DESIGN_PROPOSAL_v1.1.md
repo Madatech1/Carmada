@@ -1,11 +1,11 @@
 # CARMADA — Public Booking Tracking Security Design Proposal v1.1
 
 **Document Type:** Pre-implementation security and technical design proposal  
-**Version:** 1.1  
+**Version:** 1.2  
 **Status:** Owner-approved technical direction; detailed physical schema and implementation remain subject to separate review/authorization  
 **Date:** 2026-12-27  
 **Baseline:** `feature/physical-database-design-v1-1` after merged PR #29  
-**Authorities:** Business Rules v1.3.5, Decision Register v2.6 (DEC-044–DEC-045), Technical Design Readiness Audit v1.3 §6, Laravel configuration currently in repository
+**Authorities:** Business Rules v1.3.5, Decision Register v2.7 (DEC-044–DEC-046), Technical Design Readiness Audit v1.4, Physical Database Design v1.21 §6, Laravel configuration currently in repository
 
 ---
 
@@ -13,7 +13,7 @@
 
 This document closes the design analysis for public booking tracking verification before implementation. It focuses on the abuse boundary, rolling-window correctness, atomic enforcement, privacy-safe identity, shared persistence, and scoped tracking access.
 
-This document records the technical directions approved under DEC-045. It does not amend DEC-044 business policy, approve exact physical schema, authorize migrations/SQL, select a production cache service, or claim that tracking has been implemented.
+This document records the technical directions approved under DEC-045 and the primary network-identity granularity approved under DEC-046. It does not amend DEC-044 business policy, approve exact physical schema, authorize migrations/SQL, select a production cache service, or claim that tracking has been implemented.
 
 ### 1.1 Approved policy — unchanged
 
@@ -25,11 +25,11 @@ This document records the technical directions approved under DEC-045. It does n
 - MVP does not use OTP, SMS, or WhatsApp API.
 - Public tracking must not expose protected personal, payment, or document information.
 
-### 1.2 Owner-approved technical directions (DEC-045, 2026-12-27)
+### 1.2 Owner-approved technical directions (DEC-045–DEC-046, 2026-12-27)
 
 The Project Owner approved the following directions:
 
-1. Seven-day block identity is composite: normalized booking-code digest plus a privacy-preserving client/network bucket derived only through trusted proxy configuration. Neither booking code alone nor network alone is the block identity.
+1. Seven-day block identity is composite: normalized booking-code digest plus the full canonical client IP address derived only through trusted proxy configuration. The primary network identity is one address (/32 for IPv4, /128 for IPv6), not a broader subnet. Neither booking code alone nor network alone is the block identity. The address is used only as HMAC input and is never persisted raw.
 2. A separate network-level abuse throttle is a distinct defense against bucket rotation. It must not silently create or extend the seven-day DEC-044 block.
 3. PostgreSQL is the preferred persistence direction for an exact rolling-window attempt ledger and atomic enforcement.
 4. Successful verification does not clear failure events or reset an active block.
@@ -95,7 +95,7 @@ Therefore, the seven-day lockout must not be interpreted as a global booking-lev
 - This control must not silently create or extend the seven-day booking-verification block.
 - Its thresholds, response behavior, and operational exemptions must be specified separately before implementation.
 
-The composite identity is the safer interpretation of the existing audit proposal, but its exact network bucket granularity remains an explicit decision. Do not choose IPv4 /24, IPv6 /64, full IP, or another prefix without reviewing NAT collateral, IPv6 privacy addressing, proxy topology, and hosting behavior.
+DEC-046 resolves the primary identity granularity: use the full canonical address (/32 IPv4, /128 IPv6). This reduces collateral blocking across a broad shared subnet compared with /24 or /64 identities. It does not eliminate sharing behind one public IP and may produce a new primary identity when an IPv6 privacy address or client network changes. The independent network-level abuse throttle remains the complementary control, but its thresholds and response policy are still unresolved.
 
 ---
 
@@ -315,12 +315,12 @@ No implementation step should be marked complete solely because routes or UI ren
 
 | ID | Decision required | Recommended direction | Why it remains open |
 |---|---|---|---|
-| PTD-01 | Seven-day block identity scope | **Approved direction:** composite booking-code digest + privacy-preserving trusted client/network bucket | Exact network granularity remains unresolved. |
+| PTD-01 | Seven-day block identity scope | **Approved:** composite booking-code digest + full canonical trusted client IP (/32 IPv4, /128 IPv6), per DEC-045/DEC-046 | Trusted proxy deployment configuration remains unresolved. |
 | PTD-02 | Primary persistence | **Approved direction:** PostgreSQL-backed atomic attempt ledger | Exact physical schema and migrations remain separately gated. |
 | PTD-03 | Secondary network throttle | **Approved direction:** separate network throttle; never silently impose the seven-day booking block | Thresholds, windows, and response policy remain unresolved. |
 | PTD-04 | Success semantics | **Approved:** successful verification does not clear failure events or reset a block | No success-based reset. |
 | PTD-05 | Tracking session | **Approved direction:** opaque random token, digest-only persistence, one-booking binding, server-side expiry/revocation | Lifetime, idle timeout, renewal, and revocation triggers remain unresolved. |
-| PTD-06 | Network identity | **Approved direction:** trusted-proxy-derived identity and keyed digest; no raw IP persisted | Prefix granularity and actual trusted proxy list remain unresolved. |
+| PTD-06 | Network identity | **Approved:** trusted-proxy-derived full canonical address (/32 IPv4, /128 IPv6), HMAC input only; no raw IP persisted | Actual trusted proxy list and hosting topology remain unresolved. |
 | PTD-07 | Retention/key rotation | **Approved direction:** dedicated versioned HMAC secret; preserve active blocks across rotation; minimal retention | Exact retention, cleanup cadence, secret provisioning, and overlap duration remain unresolved. |
 
 ---
@@ -346,5 +346,5 @@ This proposal does not claim that:
 
 | Version | Date | Change |
 |---|---|---|
-| 1.1 | 2026-12-27 | Recorded owner-approved DEC-045 technical directions: composite attempt identity, PostgreSQL ledger, separate network throttle, no success reset, opaque booking-scoped session, trusted-proxy identity, versioned HMAC, and fail-closed persistence. Added candidate logical relations; physical schema and implementation remain gated. |
+| 1.2 | 2026-12-27 | Incorporated DEC-046: primary composite identity uses full canonical client IP (/32 IPv4, /128 IPv6), HMAC input only with no raw-IP persistence; updated open items and residual IPv6/network-rotation risks. Physical schema and implementation remain gated. |\n| 1.1 | 2026-12-27 | Recorded owner-approved DEC-045 technical directions: composite attempt identity, PostgreSQL ledger, separate network throttle, no success reset, opaque booking-scoped session, trusted-proxy identity, versioned HMAC, and fail-closed persistence. Added candidate logical relations; physical schema and implementation remain gated. |
 | 1.0 | 2026-12-27 | Initial pre-implementation proposal covering threat model, composite lockout identity, exact rolling-window semantics, PostgreSQL atomic-ledger recommendation, privacy boundaries, tracking session, operational controls, tests, and open owner decisions. |
