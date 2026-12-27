@@ -3,7 +3,7 @@
 **Project:** Car & Bus Rental Booking and Management System  
 **Project Context:** Javatekno Internship Project 2026  
 **Document Type:** Architecture and Business Decision Register  
-**Version:** 2.6  
+**Version:** 2.7  
 **Status:** Final Baseline  
 **Effective Date:** 2026-12-27  
 **Primary Reference:** `CARMADA_BUSINESS_RULES_MASTER_v1.3.5_FINAL.md`  
@@ -1235,6 +1235,49 @@ Elapsed 24-hour blocks provide deterministic billing boundaries independent of c
 
 ---
 ---
+#### DEC-046 — Public Tracking Primary Network Identity Granularity
+
+- **Category:** Security / Privacy / Database / Architecture
+- **Status:** Approved — Project Owner confirmation received 2026-12-27
+- **Date:** 2026-12-27
+- **Owner:** Project Owner
+
+**Context:**
+
+DEC-045 approved a composite public-tracking attempt identity but left the network bucket granularity unresolved. That granularity must be explicit so that implementation cannot silently choose a broad subnet or use inconsistent address representations.
+
+**Approved decision (Project Owner confirmation received 2026-12-27):**
+
+1. The primary composite verification-block identity uses the full canonical client IP address: IPv4 as a single-address /32 identity and IPv6 as a single-address /128 identity. No broader IPv4 or IPv6 subnet prefix is used for this primary identity.
+2. The canonical address is obtained only from the explicitly trusted proxy configuration described by DEC-045. Untrusted client-supplied forwarding headers must never influence the identity.
+3. The canonical IP address is included only as an input to the dedicated, versioned HMAC derivation of the composite identity. Raw IP addresses must not be persisted in the attempt ledger, aliases, analytics, or logs.
+4. The primary identity remains composite: normalized booking-code digest plus the full-address network identity. It is not an IP-only block and does not replace booking-code verification.
+5. The independent network-level abuse throttle remains a separate control. Its thresholds, window, response behavior, and operational exceptions remain unresolved and require separate review. It must not silently impose or extend the DEC-044 seven-day booking-verification block.
+6. IPv6 privacy-address rotation and changes in client network may produce a different primary composite identity. The separate network-level abuse throttle is the designated complementary control; its still-unresolved policy must be completed before implementation.
+
+**Rationale:**
+
+Using a single canonical address rather than a broad subnet reduces collateral lockouts among unrelated customers sharing a larger network prefix. It does not eliminate sharing at one public IP address, and it does not by itself prevent identity rotation. Those residual risks are handled separately through the approved-but-not-yet-parameterized network abuse throttle rather than broadening the primary seven-day block.
+
+**Impact:**
+
+- DEC-045 remains in force; this decision resolves only its primary network bucket granularity.
+- Security and physical-schema proposals must specify IPv4 /32 and IPv6 /128 canonical address identity.
+- The HMAC input must use an unambiguous, versioned canonical encoding and must not expose raw addresses.
+- Trusted proxy topology, secondary throttle policy, HMAC provisioning/rotation, retention, phone normalization, session lifecycle, and exact physical schema remain separate open items.
+- This decision does not authorize migrations, SQL, application code, production deployment, or database changes.
+
+**Affected Documents:**
+
+- `PUBLIC_TRACKING_SECURITY_DESIGN_PROPOSAL_v1.2.md`
+- `PUBLIC_TRACKING_PHYSICAL_SCHEMA_PROPOSAL_v1.1.md`
+- `TECHNICAL_DESIGN_READINESS_AUDIT_v1.4.md`
+- `PHYSICAL_DATABASE_DESIGN.md` (reference alignment only; candidate tracking relations remain outside the final baseline).
+
+**Related Decisions:** DEC-044, DEC-045.
+
+---
+
 #### DEC-045 — Public Tracking Verification Technical Direction
 
 - **Category:** Security / Privacy / Database / Architecture
@@ -1461,7 +1504,7 @@ No document in this register independently authorizes database migrations, produ
 
 | Version | Date | Description |
 |---|---|---|
-| 2.6 | 2026-12-27 | Approved DEC-045: composite privacy-preserving tracking attempt identity, PostgreSQL ledger direction, separate network throttle direction, no success-based reset, opaque booking-scoped tracking session, trusted-proxy identity, versioned HMAC, and fail-closed persistence direction. Technical schema and implementation remain separately gated. |
+| 2.7 | 2026-12-27 | Approved DEC-046 full canonical client IP identity for the primary composite tracking block (IPv4 /32, IPv6 /128), raw-IP-free HMAC persistence, and separate unresolved network throttle; preserved DEC-045 and all implementation gates. |\n| 2.6 | 2026-12-27 | Approved DEC-045: composite privacy-preserving tracking attempt identity, PostgreSQL ledger direction, separate network throttle direction, no success-based reset, opaque booking-scoped tracking session, trusted-proxy identity, versioned HMAC, and fail-closed persistence direction. Technical schema and implementation remain separately gated. |
 | 2.5 | 2026-12-27 | Approved DEC-044: public tracking is blocked for seven days after five failed attempts within a rolling fifteen-minute window; block expiry is automatic and attempts during the block do not extend it. Updated the active Business Rules authority to v1.3.5. |
 | 2.3 | 2026-12-27 | Approved DEC-043: Charter additional days use elapsed 24-hour blocks; exact boundaries do not add a day and any positive remainder is rounded up. Extra-day mileage allowance and maximum duration remain unresolved. |
 | 2.2 | 2026-12-27 | Approved DEC-042 after Project Owner confirmation: safety-first Vehicle maintenance conflict resolution, preservation of existing holds/bookings including pre-confirmation states, explicit Admin resolution, atomic replacement, service-specific customer remedy, and audit requirements. Physical state/audit design and implementation authorization remain separate. |
