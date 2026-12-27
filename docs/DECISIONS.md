@@ -1253,7 +1253,7 @@ DEC-045 approved a composite public-tracking attempt identity but left the netwo
 3. The canonical IP address is included only as an input to the dedicated, versioned HMAC derivation of the composite identity. Raw IP addresses must not be persisted in the attempt ledger, aliases, analytics, or logs.
 4. The primary identity remains composite: normalized booking-code digest plus the full-address network identity. It is not an IP-only block and does not replace booking-code verification.
 5. The independent network-level abuse throttle remains a separate control. Its thresholds, window, response behavior, and operational exceptions remain unresolved and require separate review. It must not silently impose or extend the DEC-044 seven-day booking-verification block.
-6. IPv6 privacy-address rotation and changes in client network may produce a different primary composite identity. The separate network-level abuse throttle is the designated complementary control; its still-unresolved policy must be completed before implementation.
+6. IPv6 privacy-address rotation and changes in client network may produce a different primary composite identity. The separate network-level abuse throttle is the designated complementary control; its policy parameters were subsequently resolved by DEC-047. Shared-network collateral validation remains mandatory before production activation.
 
 **Rationale:**
 
@@ -1264,7 +1264,7 @@ Using a single canonical address rather than a broad subnet reduces collateral l
 - DEC-045 remains in force; this decision resolves only its primary network bucket granularity.
 - Security and physical-schema proposals must specify IPv4 /32 and IPv6 /128 canonical address identity.
 - The HMAC input must use an unambiguous, versioned canonical encoding and must not expose raw addresses.
-- Trusted proxy topology, secondary throttle policy, HMAC provisioning/rotation, retention, phone normalization, session lifecycle, and exact physical schema remain separate open items.
+- DEC-047 resolves secondary throttle policy parameters; shared-network collateral validation is documented in `PUBLIC_TRACKING_SHARED_NETWORK_IMPACT_VALIDATION_PLAN_v1.0.md` and remains mandatory before production activation. Trusted proxy topology, HMAC provisioning/rotation, retention, phone normalization, session lifecycle, and exact physical schema remain separate open items.
 - This decision does not authorize migrations, SQL, application code, production deployment, or database changes.
 
 **Affected Documents:**
@@ -1272,9 +1272,10 @@ Using a single canonical address rather than a broad subnet reduces collateral l
 - `PUBLIC_TRACKING_SECURITY_DESIGN_PROPOSAL_v1.4.md`
 - `PUBLIC_TRACKING_PHYSICAL_SCHEMA_PROPOSAL_v1.3.md`
 - `TECHNICAL_DESIGN_READINESS_AUDIT_v1.6.md`
+- `PUBLIC_TRACKING_SHARED_NETWORK_IMPACT_VALIDATION_PLAN_v1.0.md`
 - `PHYSICAL_DATABASE_DESIGN.md` (reference alignment only; candidate tracking relations remain outside the final baseline).
 
-**Related Decisions:** DEC-044, DEC-045.
+**Related Decisions:** DEC-044, DEC-045, DEC-047.
 
 ---
 

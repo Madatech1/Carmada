@@ -23,7 +23,7 @@ This document records the technical directions approved under DEC-045, the prima
 - Return a generic customer-facing response; never disclose the prefix, counter, threshold, or throttle state.
 - Use a separate HMAC purpose/key namespace. Raw IP addresses and prefixes must not be persisted or logged.
 - The secondary throttle must not create, clear, shorten, or extend the primary DEC-044 seven-day block.
-- Before production activation, validate collateral impact on shared NAT/CGNAT, enterprise, school, public Wi-Fi, and IPv6 address-rotation scenarios; document findings and obtain explicit owner acceptance. Unsatisfactory results require a proposed decision revision, not silent parameter changes.
+- Before production activation, execute `PUBLIC_TRACKING_SHARED_NETWORK_IMPACT_VALIDATION_PLAN_v1.0.md`, validate collateral impact on shared NAT/CGNAT, enterprise, school, public Wi-Fi, and IPv6 address-rotation scenarios; document findings and obtain explicit owner acceptance. Unsatisfactory results require a proposed decision revision, not silent parameter changes.
 
 ### 1.1 Approved policy — unchanged
 
@@ -52,7 +52,7 @@ The Project Owner approved the following directions:
 ### 1.3 Parameters and physical details still unresolved
 
 The following remain subject to further design review before implementation:
-1. Shared-network collateral-impact validation and explicit owner acceptance under DEC-047; policy parameters are approved, but production activation remains gated.
+1. Execute the approved shared-network impact validation plan and obtain explicit owner acceptance under DEC-047; policy parameters are approved, but production activation remains gated.
 2. Persistence mechanism and any new physical schema.
 3. Canonical phone normalization library/rules and treatment of legacy/nonstandard stored numbers.
 4. Successful-verification counter semantics.

@@ -221,7 +221,7 @@ The customer enters booking code plus WhatsApp verification. Maximum five failed
 - Secondary cooldown expires after 15 minutes; requests during cooldown do not append failures or extend/reset expiry.
 - Secondary cooldown never changes the primary seven-day block state or expiry.
 - Secondary responses remain generic and do not reveal prefix, count, or throttle state.
-- Shared-NAT, carrier-grade-NAT, school/enterprise Wi-Fi, public Wi-Fi, and IPv6 address-rotation scenarios are measured and reviewed before production activation.
+- Execute `PUBLIC_TRACKING_SHARED_NETWORK_IMPACT_VALIDATION_PLAN_v1.0.md`; measure shared-NAT, carrier-grade-NAT, school/enterprise Wi-Fi, public Wi-Fi, and IPv6 address-rotation scenarios before production activation.
 
 - Correct booking code + correct normalized WhatsApp value succeeds.
 - Incorrect code, incorrect WhatsApp, and nonexistent booking produce indistinguishable failure responses.
@@ -398,7 +398,7 @@ Before migrations:
 | 1 | Review this audit and confirm proposed lock protocol | Owner review |
 | 2 | Review the DEC-042 candidate conflict-case/resolution-attempt model in §4.6 | Project Owner + technical design review |
 | 3 | Finalize tariff key/type catalogue | Owner approves semantics; technical review maps storage |
-| 4 | Review the candidate tracking physical schema under DEC-045–DEC-047 and complete shared-network impact validation | Technical design review; technical direction approved, exact schema/implementation still gated |
+| 4 | Review the candidate tracking physical schema under DEC-045–DEC-047 and execute the shared-network impact validation plan | Technical design review and documented scenario evidence; exact schema/implementation still gated |
 | 5 | Review the Vehicle bookability/dispatch guard matrix in §8.1; keep deferred transitions unchanged | Project Owner + technical design review |
 | 6 | Finalize Admin re-authentication classification for maintenance actions | Owner approval |
 | 7 | Reconcile the tracking physical-schema proposal with the canonical Physical Database Design and complete the test matrix | Documentation review |
