@@ -398,6 +398,20 @@ Before migrations:
 | 9 | Request separate schema implementation authorization | Explicit owner approval |
 | 10 | Only then create migrations on a fresh branch from the latest approved baseline | Implementation gate |
 
+## 13. Explicit non-claims
+
+At this revision:
+- No Laravel migration has been created or run.
+- No SQL DDL has been executed.
+- No PostgreSQL extension has been installed.
+- No application code or tests have been implemented/run.
+- DEC-044 remains the approved customer-facing lockout policy; DEC-045 approves technical direction only.
+- No exact physical schema, migration, SQL, application code, or test implementation has been authorized or completed.
+- No existing booking, price, payment, or resource policy has been changed.
+- The physical-schema proposal and operational parameters require separate review before implementation.
+
+---
+
 ## Revision History
 
 | Version | Date | Description |
@@ -414,6 +428,7 @@ At this revision:
 - No SQL DDL has been executed.
 - No PostgreSQL extension has been installed.
 - No application code or tests have been implemented/run.
-- DEC-044 is an approved business policy; no new technical storage/schema decision is approved.
+- DEC-044 remains the approved customer-facing lockout policy; DEC-045 approves technical direction only.
+- No exact physical schema, migration, SQL, application code, or test implementation has been authorized or completed.
 - No existing booking, price, payment, or resource policy has been changed.
-- The technical proposals require review before they become normative design.
+- The physical-schema proposal and operational parameters require separate review before implementation.
