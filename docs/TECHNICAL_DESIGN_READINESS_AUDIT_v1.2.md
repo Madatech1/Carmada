@@ -13,7 +13,7 @@
 
 This audit converts already-approved business rules into a prioritized technical-design worklist. It identifies gaps that must be closed before Laravel migrations and application implementation can be considered ready.
 
-This document is a **technical proposal**, not a new business decision. It does not amend DEC-036–DEC-043, approve new customer-facing behavior, select unresolved business status values, authorize schema implementation, or authorize database operations. It refines the DEC-042 physical mapping, Vehicle guard design, and public-tracking verification design for review. DEC-044 now fixes the temporary-block duration at seven days; implementation design remains subject to technical review.
+This document is a **technical proposal**, not a new business decision. It does not amend DEC-036–DEC-043 or DEC-044, approve new customer-facing behavior, select unresolved business status values, authorize schema implementation, or authorize database operations. It refines the DEC-042 physical mapping, Vehicle guard design, and public-tracking verification design for review. DEC-044 now fixes the temporary-block duration at seven days; implementation design remains subject to technical review.
 
 No migration, SQL DDL, extension installation, or database modification is part of this document.
 
@@ -194,7 +194,7 @@ This protocol is a proposed refinement and must be reviewed against every existi
 
 ### 6.1 Approved customer-facing policy
 
-The customer enters booking code plus WhatsApp verification. Maximum five failed attempts within fifteen minutes, followed by a seven-day (168-hour) block from the time the block is imposed. The block expires automatically, and attempts during an active block do not extend or reset it. Errors are generic and must not disclose whether booking code or WhatsApp value was incorrect. No OTP, SMS, or WhatsApp API is part of MVP.
+The customer enters booking code plus WhatsApp verification. Maximum five failed attempts within a rolling fifteen-minute window, followed by a seven-day (168-hour) block from the time the block is imposed. The block expires automatically, and attempts during an active block do not extend or reset it. Errors are generic and must not disclose whether booking code or WhatsApp value was incorrect. No OTP, SMS, or WhatsApp API is part of MVP.
 
 ### 6.2 Proposed backend design (no new customer-facing step)
 
@@ -213,7 +213,8 @@ The customer enters booking code plus WhatsApp verification. Maximum five failed
 
 - Correct booking code + correct normalized WhatsApp value succeeds.
 - Incorrect code, incorrect WhatsApp, and nonexistent booking produce indistinguishable failure responses.
-- Five failures within a rolling fifteen-minute window trigger a seven-day block measured from block creation.\n- The block becomes inactive automatically at the exact expiry boundary; attempts before expiry do not extend its expiry.
+- Five failures within a rolling fifteen-minute window trigger a seven-day block measured from block creation.
+- The block becomes inactive automatically at the exact expiry boundary; attempts before expiry do not extend its expiry.
 - Parallel failures cannot exceed the limit due to race conditions.
 - Rate-limit state works across multiple application workers/instances.
 - Expired block/window resets only according to policy.
@@ -397,7 +398,8 @@ Before migrations:
 
 | Version | Date | Description |
 |---|---|---|
-| 1.2 | 2026-12-27 | Updated against Business Rules v1.3.5 and Decision Register v2.5; incorporated approved DEC-044 seven-day public-tracking block duration and exact expiry semantics while retaining technical storage/implementation as open design work. |\n| 1.1 | 2026-12-27 | Rebased on Business Rules v1.3.4, Decision Register v2.4, DATABASE v1.6, ERD v1.4, and Physical Database Design v1.20; added candidate DEC-042 conflict-case/resolution-attempt mapping and operation-specific Vehicle guards without adding business statuses or authorizing implementation. |
+| 1.2 | 2026-12-27 | Updated against Business Rules v1.3.5 and Decision Register v2.5; incorporated approved DEC-044 seven-day public-tracking block duration and exact expiry semantics while retaining technical storage/implementation as open design work. |
+| 1.1 | 2026-12-27 | Rebased on Business Rules v1.3.4, Decision Register v2.4, DATABASE v1.6, ERD v1.4, and Physical Database Design v1.20; added candidate DEC-042 conflict-case/resolution-attempt mapping and operation-specific Vehicle guards without adding business statuses or authorizing implementation. |
 | 1.0 | 2026-12-27 | Original pre-implementation audit against the earlier v1.3.3/v1.15 baseline. |
 
 ## 13. Explicit non-claims
