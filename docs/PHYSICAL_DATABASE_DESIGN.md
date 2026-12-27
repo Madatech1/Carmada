@@ -1640,7 +1640,7 @@ Items pada tabel ini tidak membatalkan desain tipe data atau relasi yang sudah d
 
 ## 13. Finalization and Migration Gate
 
-**Physical Database Design v1.15 mempertahankan final physical schema baseline PostgreSQL untuk Carmada MVP. DEC-040, DEC-041, dan DEC-042 telah disetujui sebagai kebijakan bisnis/scope. Persetujuan DEC-041 menetapkan transition policy, tetapi tidak dengan sendirinya menetapkan seluruh physical status catalogue atau mengotorisasi application implementation, migration, SQL execution, maupun perubahan database. Status dimensions yang secara eksplisit ditangguhkan pada §10.4 tetap memerlukan keputusan lanjutan.**
+**Physical Database Design v1.17 mempertahankan final physical schema baseline PostgreSQL untuk Carmada MVP. DEC-040, DEC-041, dan DEC-042 telah disetujui sebagai kebijakan bisnis/scope. Persetujuan DEC-041 menetapkan transition policy, tetapi tidak dengan sendirinya menetapkan seluruh physical status catalogue atau mengotorisasi application implementation, migration, SQL execution, maupun perubahan database. Status dimensions yang secara eksplisit ditangguhkan pada §10.4 tetap memerlukan keputusan lanjutan.**
 
 Baseline final ini menetapkan:
 
@@ -1675,6 +1675,8 @@ Setelah migrations selesai, jalankan seluruh test pada §11 dan perbarui `DEVELO
 
 | Version | Date | Description |
 |---|---|---|
+| 1.17 | 2026-12-27 | Reconciled the staged gates and finalization statement with the merged canonical resource-first lock protocol; corrected the lock-order gate to implementation verification, synchronized current conceptual/logical references, and preserved all unapproved policy and migration gates. |
+| 1.16 | 2026-12-27 | Incorporated the canonical resource-first lock protocol across resource-mutating and financial-only workflows following merged PR #21 and PR #22; no application implementation or database changes authorized. |
 | 1.15 | 2026-12-27 | Recorded Project Owner approval of DEC-042 safety-first maintenance conflict resolution; updated staged confirmation and migration gate while keeping physical status/audit mapping and implementation authorization separate. |
 | 1.13 | 2026-12-27 | Amended DEC-039 numeric Vehicle and Driver buffers to 120 minutes each, applied before and after service intervals; configuration remains separate and Admin-adjustable. |
 | 1.12 | 2026-12-27 | Closed three physical-design consistency gaps: added the composite unique target for schedule-seat claims, modeled immutable refund transfer attempts/retries required by DEC-041, and aligned the Self-Drive tariff scope token with `car_self_drive`. Updated the logical ERD reference to v1.2; no migration or application implementation authorized. |
