@@ -2,7 +2,7 @@
 
 **Document Type:** Pre-implementation technical design audit  
 **Version:** 1.6  
-**Status:** Updated technical design proposal — DEC-045/DEC-046 technical directions approved; physical schema and implementation authorization still required  
+**Status:** Updated technical design proposal — DEC-044–DEC-047 policies/directions approved; shared-network validation, physical schema, and implementation authorization still required  
 **Date:** 2026-12-27  
 **Baseline:** `feature/physical-database-design-v1-1` after merged PR #34; DEC-044–DEC-047 remain the decision authorities  
 **Authorities:** Business Rules v1.3.5, Decision Register v2.9, DATABASE v1.6, ERD v1.4, Physical Database Design v1.22, DEC-036–DEC-047, Public Tracking Security Design Proposal v1.4, Public Tracking Physical Schema Proposal v1.3
@@ -21,7 +21,7 @@ No migration, SQL DDL, extension installation, or database modification is part 
 
 The following facts were checked against the repository baseline named above:
 
-- Physical Database Design is v1.22 and its active header references Business Rules v1.3.5. Public-tracking candidate relations remain separate from that final baseline; see Physical Schema Proposal v1.2.
+- Physical Database Design is v1.22 and its active header references Business Rules v1.3.5. Public-tracking candidate relations remain separate from that final baseline; see Physical Schema Proposal v1.3.
 - Decision Register is v2.8; DATABASE is v1.6 and ERD is v1.4.
 - Booking lifecycle, aggregate payment, payment-proof verification, Self-Drive document verification, cancellation, refund, trip, and passenger check-in transitions are specified under DEC-041.
 - Vehicle and Driver buffers are independently configurable, initially 120 minutes each, applied before and after the relevant service interval.
