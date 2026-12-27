@@ -336,7 +336,7 @@ Before this proposal can become the canonical physical design, verify:
 | PTS-05 | Phone-number normalization implementation and legacy-data handling | TBD |
 | PTS-06 | HMAC secret provisioning, rotation overlap, emergency rotation | TBD |
 | PTS-07 | Failure-event and bucket retention/cleanup cadence | TBD |
-| PTS-08 | Secondary network throttle thresholds, window, and response | TBD |
+
 | PTS-09 | Tracking session lifetime, idle timeout, renewal, and revocation triggers | TBD |
 | PTS-10 | Exact rolling-window lower-boundary convention | Proposed exclusive cutoff; owner review required |
 | PTS-11 | Session concurrency and maximum active sessions per booking | TBD |
