@@ -2,7 +2,7 @@
 
 **Project:** Car & Bus Rental Booking and Management System
 **Document Type:** Physical Database Design Baseline
-**Version:** 1.18
+**Version:** 1.19
 **Status:** Final Physical Design Baseline — DEC-040, DEC-041, and DEC-042 Approved; canonical resource-first lock protocol incorporated; Migration Readiness: Staged (see §11–13)
 **Effective Date:** 2026-12-27
 **Database Engine:** PostgreSQL
@@ -652,9 +652,9 @@ Actual handover/return record tidak menggantikan planned allocation di `resource
 
 #### Typed tariff catalogue review gate
 
-A technical proposal for replacing free-form configuration keys with typed tariff components and explicit package discriminators is recorded in TARIFF_CATALOGUE_TECHNICAL_PROPOSAL_v1.0.md. It is a review proposal, not an approved schema change. Until reviewed, do not infer that the current generic columns fully enforce component/value compatibility.
+A technical proposal for replacing free-form configuration keys with typed tariff components and explicit package discriminators is recorded in TARIFF_CATALOGUE_TECHNICAL_PROPOSAL_v1.1.md. It remains a review proposal, not an approved schema change. Until approved, do not infer that the current generic columns fully enforce component/value compatibility.
 
-The proposal keeps Charter mileage allowance attached to the selected vehicle/package row and snapshots the selected allowance with the booking. It also records two unresolved business rules: treatment of mileage allowance on extra days, and the billing rule for partial days beyond the 1/2/3-day base packages. Neither may be invented during implementation.
+The proposal keeps Charter mileage allowance attached to the selected vehicle/package row and snapshots the selected allowance with the booking. Charter extra-day quantity is governed by approved DEC-043: elapsed 24-hour blocks, exact package boundaries do not add a day, and any positive remainder is rounded up. Whether extra days add mileage allowance remains unresolved and must not be inferred.
 
 #### `tariff_configurations`
 
@@ -1681,6 +1681,7 @@ Setelah migrations selesai, jalankan seluruh test pada §11 dan perbarui `DEVELO
 
 | Version | Date | Description |
 |---|---|---|
+| 1.19 | 2026-12-27 | Incorporated approved DEC-043 Charter extra-day billing semantics and linked tariff catalogue proposal v1.1; typed tariff schema remains proposed and no implementation/migration authorization added. |
 | 1.18 | 2026-12-27 | Corrected the version header and linked a separately reviewable typed tariff catalogue proposal; no business values or implementation authorization added. |
 | 1.17 | 2026-12-27 | Reconciled the staged gates and finalization statement with the merged canonical resource-first lock protocol; corrected the lock-order gate to implementation verification, synchronized current conceptual/logical references, and preserved all unapproved policy and migration gates. |
 | 1.16 | 2026-12-27 | Incorporated the canonical resource-first lock protocol across resource-mutating and financial-only workflows following merged PR #21 and PR #22; no application implementation or database changes authorized. |
