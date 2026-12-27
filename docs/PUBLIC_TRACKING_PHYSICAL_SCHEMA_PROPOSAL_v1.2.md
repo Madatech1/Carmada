@@ -306,7 +306,9 @@ Before this proposal can become the canonical physical design, verify:
 - The secondary cooldown never creates, clears, or extends a primary seven-day block.
 - Success does not count as failure and does not clear recorded failure events.
 - Shared-NAT and carrier-grade-NAT scenarios measure false-positive impact; IPv6 address rotation inside one /64 maps to the same secondary prefix.
-- Raw IP/prefix values never appear in storage, logs, analytics, or exception context.\n### Concurrency and rotation
+- Raw IP/prefix values never appear in storage, logs, analytics, or exception context.
+
+### Concurrency and rotation
 - Parallel failures for one bucket cannot bypass the fifth-failure threshold.
 - Only one block timestamp is established.
 - Different buckets proceed independently.
@@ -331,7 +333,8 @@ Before this proposal can become the canonical physical design, verify:
 |---|---|---|
 | PTS-01 | Final table/column names and exact SQL types | Proposed |
 | PTS-02 | FK delete behavior and cleanup-safe cascade policy | Needs review |
-| PTS-03 | Primary IPv4/IPv6 identity granularity | **Resolved by DEC-046:** full canonical address (/32 IPv4, /128 IPv6); raw address is HMAC input only and is not persisted |\n| PTS-08 | Secondary prefix aggregation and throttle parameters | **Proposed only:** /24 IPv4, /64 IPv6; 30 failed verifications per rolling 15 minutes; 15-minute non-extending cooldown | Owner approval and traffic/shared-network validation required; separate candidate relations are not part of final schema.
+| PTS-03 | Primary IPv4/IPv6 identity granularity | **Resolved by DEC-046:** full canonical address (/32 IPv4, /128 IPv6); raw address is HMAC input only and is not persisted |
+| PTS-08 | Secondary prefix aggregation and throttle parameters | **Proposed only:** /24 IPv4, /64 IPv6; 30 failed verifications per rolling 15 minutes; 15-minute non-extending cooldown | Owner approval and traffic/shared-network validation required; separate candidate relations are not part of final schema.
 | PTS-04 | Trusted proxy list and hosting topology | TBD; must be verified against actual deployment before implementation |
 | PTS-05 | Phone-number normalization implementation and legacy-data handling | TBD |
 | PTS-06 | HMAC secret provisioning, rotation overlap, emergency rotation | TBD |
