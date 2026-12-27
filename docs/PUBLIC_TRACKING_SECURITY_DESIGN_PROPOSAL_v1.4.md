@@ -5,7 +5,7 @@
 **Status:** Owner-approved technical direction; detailed physical schema and implementation remain subject to separate review/authorization  
 **Date:** 2026-12-27  
 **Baseline:** `feature/physical-database-design-v1-1` after merged PR #34 (secondary-throttle proposal); DEC-044–DEC-047 remain the decision authorities  
-**Authorities:** Business Rules v1.3.5, Decision Register v2.9 (DEC-044–DEC-047), Technical Design Readiness Audit v1.5, Physical Database Design v1.22 §6, Laravel configuration currently in repository
+**Authorities:** Business Rules v1.3.5, Decision Register v2.9 (DEC-044–DEC-047), Technical Design Readiness Audit v1.6, Physical Database Design v1.22 §6, Laravel configuration currently in repository
 
 ---
 
