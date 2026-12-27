@@ -22,7 +22,7 @@ No migration, SQL DDL, extension installation, or database modification is part 
 The following facts were checked against the repository baseline named above:
 
 - Physical Database Design is v1.22 and its active header references Business Rules v1.3.5. Public-tracking candidate relations remain separate from that final baseline; see Physical Schema Proposal v1.2.
-- Decision Register is v2.7; DATABASE is v1.6 and ERD is v1.4.
+- Decision Register is v2.8; DATABASE is v1.6 and ERD is v1.4.
 - Booking lifecycle, aggregate payment, payment-proof verification, Self-Drive document verification, cancellation, refund, trip, and passenger check-in transitions are specified under DEC-041.
 - Vehicle and Driver buffers are independently configurable, initially 120 minutes each, applied before and after the relevant service interval.
 - DEC-040 approves the tariff service-to-scope matrix, but not the complete tariff component/configuration-key catalogue.
@@ -417,7 +417,7 @@ At this revision:
 | Version | Date | Description |
 |---|---|---|
 | 1.5 | 2026-12-27 | Added proposed-but-unapproved secondary prefix throttle parameters (/24 IPv4, /64 IPv6, 30 failures/15m, 15m cooldown), linked security/schema proposals v1.3/v1.2, and preserved the separate owner-approval/implementation gates. |
-| 1.4 | 2026-12-27 | Updated against Decision Register v2.8 and DEC-045/DEC-046; records owner-approved full canonical IP identity (/32 IPv4, /128 IPv6) within the composite identity. Authority metadata aligned to Physical Database Design v1.22; exact physical schema and implementation remain gated. |
+| 1.4 | 2026-12-27 | Updated against Decision Register v2.7 and DEC-045/DEC-046; records owner-approved full canonical IP identity (/32 IPv4, /128 IPv6) within the composite identity. Authority metadata aligned to Physical Database Design v1.22; exact physical schema and implementation remain gated. |
 | 1.3 | 2026-12-27 | Updated against Decision Register v2.6 and DEC-045; records owner-approved composite identity, PostgreSQL-ledger direction, separate network throttle, no success reset, opaque booking-scoped session, trusted-proxy identity, versioned HMAC, and fail-closed direction. Exact physical schema and implementation remain gated. |
 | 1.2 | 2026-12-27 | Updated against Business Rules v1.3.5 and Decision Register v2.5; incorporated approved DEC-044 seven-day public-tracking block duration and exact expiry semantics while retaining technical storage/implementation as open design work. |
 | 1.1 | 2026-12-27 | Rebased on Business Rules v1.3.4, Decision Register v2.4, DATABASE v1.6, ERD v1.4, and Physical Database Design v1.20; added candidate DEC-042 conflict-case/resolution-attempt mapping and operation-specific Vehicle guards without adding business statuses or authorizing implementation. |
