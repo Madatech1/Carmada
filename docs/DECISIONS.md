@@ -3,7 +3,7 @@
 **Project:** Car & Bus Rental Booking and Management System  
 **Project Context:** Javatekno Internship Project 2026  
 **Document Type:** Architecture and Business Decision Register  
-**Version:** 2.7  
+**Version:** 2.8  
 **Status:** Final Baseline  
 **Effective Date:** 2026-12-27  
 **Primary Reference:** `CARMADA_BUSINESS_RULES_MASTER_v1.3.5_FINAL.md`  
@@ -1269,9 +1269,9 @@ Using a single canonical address rather than a broad subnet reduces collateral l
 
 **Affected Documents:**
 
-- `PUBLIC_TRACKING_SECURITY_DESIGN_PROPOSAL_v1.2.md`
-- `PUBLIC_TRACKING_PHYSICAL_SCHEMA_PROPOSAL_v1.1.md`
-- `TECHNICAL_DESIGN_READINESS_AUDIT_v1.4.md`
+- `PUBLIC_TRACKING_SECURITY_DESIGN_PROPOSAL_v1.3.md`
+- `PUBLIC_TRACKING_PHYSICAL_SCHEMA_PROPOSAL_v1.2.md`
+- `TECHNICAL_DESIGN_READINESS_AUDIT_v1.5.md`
 - `PHYSICAL_DATABASE_DESIGN.md` (reference alignment only; candidate tracking relations remain outside the final baseline).
 
 **Related Decisions:** DEC-044, DEC-045.
@@ -1325,9 +1325,9 @@ The selected direction balances brute-force resistance, avoidance of booking-cod
 
 **Affected Documents:**
 
-- `PUBLIC_TRACKING_SECURITY_DESIGN_PROPOSAL_v1.1.md` (or its versioned canonical path)
-- `TECHNICAL_DESIGN_READINESS_AUDIT_v1.3.md`
-- `PUBLIC_TRACKING_PHYSICAL_SCHEMA_PROPOSAL_v1.0.md` (proposed physical design; implementation remains gated).
+- `PUBLIC_TRACKING_SECURITY_DESIGN_PROPOSAL_v1.3.md`
+- `TECHNICAL_DESIGN_READINESS_AUDIT_v1.5.md`
+- `PUBLIC_TRACKING_PHYSICAL_SCHEMA_PROPOSAL_v1.2.md` (proposed physical design; implementation remains gated).
 - Future implementation documents, after separate authorization.
 
 **Related Decisions:** DEC-008, DEC-031, DEC-032, DEC-033, DEC-044.
@@ -1504,6 +1504,7 @@ No document in this register independently authorizes database migrations, produ
 
 | Version | Date | Description |
 |---|---|---|
+| 2.8 | 2026-12-27 | Corrected DEC-045/DEC-046 affected-document pointers to the current tracking proposal revisions v1.3/v1.2 and readiness audit v1.5; no decision or implementation scope changed. |
 | 2.7 | 2026-12-27 | Approved DEC-046 full canonical client IP identity for the primary composite tracking block (IPv4 /32, IPv6 /128), raw-IP-free HMAC persistence, and separate unresolved network throttle; preserved DEC-045 and all implementation gates. |
 | 2.6 | 2026-12-27 | Approved DEC-045: composite privacy-preserving tracking attempt identity, PostgreSQL ledger direction, separate network throttle direction, no success-based reset, opaque booking-scoped tracking session, trusted-proxy identity, versioned HMAC, and fail-closed persistence direction. Technical schema and implementation remain separately gated. |
 | 2.5 | 2026-12-27 | Approved DEC-044: public tracking is blocked for seven days after five failed attempts within a rolling fifteen-minute window; block expiry is automatic and attempts during the block do not extend it. Updated the active Business Rules authority to v1.3.5. |
