@@ -3,7 +3,7 @@
 **Project:** Car & Bus Rental Booking and Management System  
 **Project Context:** Javatekno Internship Project 2026  
 **Document Type:** Architecture and Business Decision Register  
-**Version:** 2.0  
+**Version:** 2.1  
 **Status:** Final Baseline  
 **Effective Date:** 2026-12-26  
 **Primary Reference:** `CARMADA_BUSINESS_RULES_MASTER_v1.3.1_FINAL.md`  
@@ -900,7 +900,7 @@ Separate file rows preserve a clear one-to-many relationship and allow each evid
 
 **Context:**
 
-DEC-029 establishes global Vehicle and Driver scheduling and requires operational buffers for both resource types. The exact durations remain unresolved. A single shared duration would unnecessarily couple two operational needs that may differ, while separate conflict-checking implementations would duplicate logic and increase maintenance cost.
+DEC-029 establishes global Vehicle and Driver scheduling and requires operational buffers for both resource types. The durations were initially unresolved. The Project Owner later confirmed independent initial values of 120 minutes for both resource types through the dated amendment below. A single shared duration would unnecessarily couple two operational needs that may differ, while separate conflict-checking implementations would duplicate logic and increase maintenance cost.
 
 **Decision:**
 
@@ -909,7 +909,7 @@ DEC-029 establishes global Vehicle and Driver scheduling and requires operationa
    - `driver_buffer_minutes` for Driver reservations.
 2. Apply the relevant buffer before and after each resource's service interval when evaluating scheduling conflicts.
 3. Keep one shared resource-conflict checking mechanism. It must select the applicable resource-specific buffer and apply the same conflict semantics consistently across all four services and all applicable booking/change workflows.
-4. Keep the two duration values configurable by Admin. Their initial/default numeric values remain **TBD** and must not be invented or hardcoded before operational validation and explicit owner confirmation.
+4. Keep the two duration values independently configurable by Admin. The approved initial values are vehicle_buffer_minutes = 120 and driver_buffer_minutes = 120; each applies before and after its resource's service interval. These initial values are not a reason to hardcode the settings in application logic.
 5. A zero-minute value may be used only if explicitly configured and approved; missing or invalid configuration must not silently be treated as zero or allow a reservation to bypass conflict checks.
 6. This decision defines configuration separation and application semantics only. It does not prescribe a new table, column, settings provider, or physical storage mechanism; choose the simplest maintainable implementation during the application architecture stage.
 7. This decision does not change booking time anchors, booking deadlines, resource-hold lifecycle, service eligibility, or existing cancellation/reschedule rules.
@@ -923,7 +923,7 @@ Vehicle turnaround and Driver turnaround are different operational concerns. Sep
 - Availability and conflict checks must apply the correct resource-specific buffer globally, not per service.
 - Tests must cover Vehicle and Driver independently, including conflicts caused only by the pre-buffer, only by the post-buffer, overlapping expanded intervals, adjacent intervals, and concurrent booking/change requests.
 - Admin configuration validation and safe behavior for missing/invalid values must be implemented and tested before the feature is enabled.
-- Numeric durations remain pending until validated; documentation and implementation must not supply guessed defaults.
+- Initial numeric durations are resolved at 120 minutes each by the 2026-12-27 Project Owner amendment; the two settings remain independently Admin-configurable.
 
 **Affected Documents:**
 
@@ -1132,6 +1132,68 @@ Do not define transition constraints for schedule status, maintenance/unavailabi
 ---
 ---
 
+#### DEC-042 — Maintenance Conflict Resolution for Existing Reservations
+
+- **Category:** Operations / Product / Security / Database
+- **Status:** Proposed — requires Project Owner approval
+- **Date:** 2026-12-27
+- **Owner:** Project Owner
+
+**Context:**
+
+Business Rules §12.4 requires maintenance to block new bookings and overlapping schedule changes, and prohibits an unfit or unsafe vehicle from entering service. Physical Database Design §5.6 requires maintenance/unavailability writes and resource reservations to serialize through the same Vehicle parent lock. However, neither document defines the operational outcome when a newly planned maintenance/unavailability period overlaps an already-held or confirmed reservation. DEC-041 explicitly deferred maintenance/unavailability transitions. Silently releasing a reservation would violate the approved resource-hold and cancellation semantics.
+
+**Proposed decision:**
+
+Adopt the following safety-first conflict-resolution workflow for Vehicle maintenance/unavailability. This is a proposal only; it does not authorize implementation or migration.
+
+1. **Impact preview and serialization**
+   - Before a planned maintenance/unavailability period is committed as an active blocker, lock the Vehicle parent row using the shared resource lock order.
+   - Find every active held/confirmed resource reservation whose buffered conflict interval overlaps the proposed maintenance interval. Do not add another buffer around the maintenance interval unless a separate rule is approved.
+   - The same Vehicle parent lock must serialize reservation creation/change and maintenance/unavailability changes. Recheck the impact set after obtaining the lock.
+   - A committed maintenance/unavailability period blocks new bookings and changes for its interval, even while existing conflicts are being resolved. Existing reservations remain visible and must not be silently released.
+
+2. **Planned maintenance with existing reservations**
+   - Record the maintenance plan and affected reservation list for Admin review.
+   - Resolve each affected reservation before the Vehicle is returned to normal scheduling: either assign a compatible replacement resource through the approved replacement checks, or follow the existing customer-choice/cancellation and Carmada-caused service-failure rules.
+   - A replacement must pass global availability/buffer, fitness, lifecycle, service compatibility, capacity, and facility checks. For Regular Bus schedule replacement, validate seat inventory and every affected passenger's seat mapping; never auto-map incompatible seats.
+   - Apply replacement and related reservation/schedule/seat mapping/history changes atomically. Preserve the original resource assignment in history.
+   - Do not treat an Admin maintenance entry, approval, or customer notification as an effective booking cancellation or resource release.
+
+3. **Urgent safety/fitness exception**
+   - If inspection or an incident indicates that a Vehicle may be unsafe, Admin must immediately prevent new assignment and mark its fitness as unfit or under_review as supported by the existing approved fitness policy. Safety must not wait for customer/booking resolution.
+   - Keep affected booking/resource history intact and create an auditable operational exception for each impacted service.
+   - Contact affected customers and pursue a compliant replacement where available; otherwise follow the existing Carmada-caused service-failure/customer-choice remedy. Do not force an unsafe Vehicle into service or silently cancel the booking.
+
+4. **Return to bookable status**
+   - Maintenance completion alone does not restore bookability. Require recorded completion and a fitness confirmation consistent with Business Rules §12.1 and §12.4.
+   - Preserve inspection, maintenance, replacement, customer communication, and decision history.
+
+5. **State/schema boundary**
+   - Do not introduce maintenance status values, new reservation statuses, new CHECK constraints, or physical columns based solely on this proposal. DEC-041 deferred these dimensions.
+   - Define the final state machine, audit/event model, Admin permissions, customer-choice points, and schema mapping only after Project Owner approval.
+   - Driver unavailability and Driver replacement exceptions remain governed by their separate approved eligibility/scheduling rules and require their own detailed workflow if new cases are identified.
+
+**Rationale:**
+
+This approach prevents a maintenance record from silently invalidating a customer commitment, protects safety immediately, preserves resource holds until a valid operational outcome is committed, and reuses the existing replacement, cancellation, resource-locking, and audit principles.
+
+**Owner confirmation required:**
+
+1. Approve or revise the proposed safety-first workflow.
+2. Confirm that a committed maintenance blocker may block new bookings while pre-existing reservations remain explicitly flagged for resolution.
+3. Confirm the replacement/customer-choice approach, including Regular Bus seat-mapping requirements.
+4. Approve the next design step for the maintenance state/audit model after the operational policy is settled.
+
+**Affected Documents:**
+
+- CARMADA_BUSINESS_RULES_MASTER_v1.3.2_FINAL.md (only after approval)
+- PHYSICAL_DATABASE_DESIGN.md
+- Fleet operations, vehicle replacement, booking change/cancellation workflows, and tests.
+
+**Related Decisions:** DEC-029, DEC-039, DEC-041.
+
+---
 ## 5. Deferred Decisions and MVP Exclusions
 
 The following capabilities are intentionally excluded from the MVP:
@@ -1266,11 +1328,13 @@ No document in this register independently authorizes database migrations, produ
 
 | Version | Date | Description |
 |---|---|---|
+| 2.1 | 2026-12-27 | Added DEC-042 as a proposed Vehicle maintenance-conflict resolution workflow; owner approval and physical status/audit design remain pending. Reconciled DEC-039 amendment wording. |
+| 2.0 | 2026-12-27 | Amended DEC-039 after Project Owner confirmation: Vehicle and Driver buffers are each 120 minutes, applied before and after service intervals; prior configuration and conflict semantics retained. |
 | 1.9 | 2026-12-26 | Finalized DEC-041 after Project Owner approval of all eight policy points: service-specific booking confirmation, aggregate payment precedence, verification states/history, cancellation and refund retries, trip/check-in transitions, and operational completion outside booking lifecycle. Implementation and migration authorization remain separate. |
 | 1.8 | 2026-12-26 | Added proposed DEC-041 status transition matrix for owner review. |
 | 1.7 | 2026-12-26 | Approved DEC-040 service-to-tariff route/vehicle scope matrix, including Regular Bus route fare per seat and no seat-class tariff dimension for MVP; tariff component catalogue and monetary/operational values remain unresolved. |
 | 1.6 | 2026-12-26 | Added proposed DEC-040 tariff route/vehicle scope matrix for owner review; no schema constraint or pricing dimension was approved at that stage. |
-| 2.0 | 2026-12-27 | Amended DEC-039 after Project Owner confirmation: Vehicle and Driver buffers are each 120 minutes, applied before and after service intervals; prior configuration and conflict semantics retained. |\n| 1.5 | 2026-12-26 | Added approved DEC-039: independent Vehicle and Driver operational buffer configuration with one shared conflict-check mechanism; numeric durations initially remained TBD. |
+| 1.5 | 2026-12-26 | Added approved DEC-039: independent Vehicle and Driver operational buffer configuration with one shared conflict-check mechanism; numeric durations initially remained TBD. |
 | 1.4 | 2026-12-26 | Clarified TBD-012: DEC-038 resolves payment-evidence retention only; retention for customer documents and other data categories remains open. |
 | 1.3 | 2026-12-26 | Added approved DEC-038 defining multi-file payment evidence, immutable submission attempts, secure file access, scan gating, audit, and evidence retention. |
 | 1.2 | 2026-12-26 | Added approved DEC-037 defining deterministic Largest Remainder payment allocation rounding. |
