@@ -2,8 +2,8 @@
 
 **Project:** Car & Bus Rental Booking and Management System
 **Document Type:** Physical Database Design Baseline
-**Version:** 1.15
-**Status:** Final Physical Design Baseline — DEC-040, DEC-041, and DEC-042 Approved; Migration Readiness: Staged (see §12–13)
+**Version:** 1.16
+**Status:** Final Physical Design Baseline — DEC-040, DEC-041, and DEC-042 Approved; canonical resource-first lock protocol incorporated; Migration Readiness: Staged (see §11–13)
 **Effective Date:** 2026-12-27
 **Database Engine:** PostgreSQL
 **Application Stack:** Laravel / PHP
@@ -1189,120 +1189,158 @@ Jangan menambahkan index pada data pribadi sensitif hanya karena kolom tersebut 
 - Gunakan lock order konsisten untuk mengurangi deadlock.
 - Kegagalan transaksi tidak boleh meninggalkan seat/resource/financial state setengah jadi.
 
-### 8.2 Lock order baseline
+### 8.2 Canonical resource-first lock protocol
 
-Untuk workflow yang melibatkan beberapa resource, ikuti urutan konsisten berikut:
+The canonical order below applies to transactions that create, modify, replace, or release Vehicle/Driver reservations, Regular Bus Schedule resource assignments, maintenance blockers, or resource unavailability. It reconciles this physical design with DEC-042 and the merged `RESOURCE_LOCK_ORDER_RECONCILIATION_v1.0.md`.
 
-1. `bookings` atau `schedules` parent row;
-2. `vehicles` berdasarkan ID ascending;
-3. `drivers` berdasarkan ID ascending;
-4. `schedule_seats` berdasarkan ID ascending;
-5. `booking_passengers` berdasarkan ID ascending;
-6. `payments` berdasarkan ID ascending;
-7. dependent reservation/allocation/history rows.
+Read-only availability searches and payment/document-only workflows do not acquire resource locks unless an approved side effect in the same transaction actually mutates resource allocation.
 
-Urutan di atas adalah baseline untuk konsistensi, bukan pengganti analisis deadlock saat implementasi. Workflow yang tidak memerlukan suatu resource melewati langkah tersebut. Jika satu transaksi mengunci beberapa row sejenis, selalu urutkan ID secara ascending.
+**Discovery and lock sequence**
+
+1. **Non-locking discovery:** read candidate resource IDs and parent references to determine the complete lock set. Discovery results are advisory and do not establish availability.
+2. **Vehicle parent rows:** lock every affected Vehicle ID in ascending order.
+3. **Driver parent rows:** lock every affected Driver ID in ascending order.
+4. **Schedule parent rows:** lock every affected Schedule ID in ascending order.
+5. **Booking parent rows:** lock every affected existing Booking ID in ascending order. For a new booking, create its row only after the required resource, Schedule, and inventory checks are protected.
+6. **Conflict/change/cancellation parent rows:** lock in a documented stable table order, then ascending IDs within each table.
+7. **Schedule-seat rows:** lock all affected IDs in ascending order.
+8. **Booking-passenger rows:** lock all affected IDs in ascending order.
+9. **Payment rows:** lock in ascending order only when the same approved operation requires financial mutation.
+10. **Dependent rows:** lock or write reservation, seat-claim, allocation, mapping, history, and audit children after their required parents.
+
+For each entity class, acquire the complete known ID set in ascending order. Do not lock one row, discover another row, and then continue out of order.
+
+**Revalidation and restart**
+
+- After Vehicle/Driver parent locks are held, re-read Schedule assignments and all resource references.
+- If an assignment differs from the non-locking discovery result, rollback and restart the complete discovery/locking sequence. Never acquire a newly discovered resource lock late after Schedule or Booking locks have been taken.
+- Re-read active reservations, maintenance, unavailability, fitness, lifecycle, service compatibility, capacity/facilities where relevant, and resource-specific buffer configuration after the relevant locks are held.
+- Treat all pre-lock availability results as advisory.
+- Apply Vehicle and Driver buffers independently and exactly once, before and after the actual service interval, using DEC-039 values. Missing or invalid configuration fails safely; it must never be treated as zero.
+- Use half-open interval semantics `[start, end)`.
+- Keep external API calls, file scanning, notifications, and other long-running I/O outside the locked transaction.
+
+A Regular Bus booking therefore discovers the Schedule's assigned Vehicle/Driver without a lock, locks the complete Vehicle set then Driver set, locks the Schedule, re-reads the assignment, and only then locks the requested Schedule-seat rows. If assignment changed, restart from discovery.
 
 ### 8.3 Regular Bus booking
 
-Dalam satu transaksi:
+Within one transaction, following §8.2:
 
-1. periksa idempotency key dan request hash;
-2. lock schedule row;
-3. validasi schedule masih menerima booking dan belum melewati cutoff;
-4. lock semua schedule-seat row yang diminta dalam urutan ID;
-5. validasi setiap seat aktif dan termasuk inventory schedule;
-6. hitung ulang harga di server;
-7. buat booking dan `bus_booking_details`;
-8. buat passenger records;
-9. buat `seat_reservations` berstatus `held`;
-10. simpan price item snapshots dan initial status history;
-11. commit seluruh operasi.
+1. validate idempotency key and canonical request hash;
+2. perform non-locking Schedule discovery to identify assigned Vehicle/Driver IDs;
+3. lock the discovered Vehicle rows, then Driver rows, each in ascending ID order;
+4. lock the Schedule row and re-read its Vehicle/Driver assignment;
+5. if the assignment changed, rollback and restart discovery; do not take late resource locks;
+6. validate Schedule state, departure cutoff, resource eligibility, global buffered conflicts, and required buffer configuration;
+7. lock all requested Schedule-seat rows in ascending ID order;
+8. revalidate that each seat is active, belongs to the Schedule inventory, and remains unclaimed;
+9. calculate price on the server using the applicable tariff and immutable booking-time snapshots;
+10. create the Booking and matching `bus_booking_details`, then passenger records;
+11. create `seat_reservations` with `held` status;
+12. persist price-item snapshots, deadline, idempotency result, and initial status history;
+13. commit all changes atomically.
 
-Partial unique index mencegah dua transaksi berhasil mengklaim seat yang sama. Jika salah satu insert gagal, seluruh booking transaction rollback.
+A new Booking row does not exist during initial resource discovery and therefore is not locked before its resource/Schedule/seat checks. Partial unique indexes remain the final database safeguard against duplicate active seat or passenger claims. Any failure rolls back the complete transaction.
 
-### 8.4 Seat replacement dan reschedule
+### 8.4 Seat replacement, reschedule, and resource replacement
 
-Dalam satu transaksi:
+All resource-mutating changes follow §8.2 and discover the union of old and proposed resources before acquiring locks.
 
-1. lock booking dan schedule yang terkait dalam urutan ID;
-2. lock passenger serta old/new schedule-seat rows dalam urutan ID;
-3. validasi schedule/seat baru, waktu departure, dan replacement mapping;
-4. ubah old active claim menjadi `released` terlebih dahulu di transaksi yang sama;
-5. buat claim baru;
-6. simpan change/mapping/history records;
-7. terapkan perubahan detail booking dan price adjustment bila diizinkan;
-8. commit.
+1. read the existing Booking, Schedule, allocation, passenger, and proposed target references without locks to determine the complete old/new resource set;
+2. lock all affected Vehicle parents in ascending ID order, then all affected Driver parents in ascending ID order;
+3. lock all affected Schedule parents in ascending ID order and re-read their resource assignments;
+4. if the discovered resource set is no longer complete, rollback and restart discovery;
+5. lock existing Booking parents in ascending ID order, then workflow parent rows in stable table/ID order;
+6. lock all affected Schedule-seat rows and Booking-passenger rows in ascending ID order;
+7. revalidate target schedule/seat availability, resource fitness/lifecycle/eligibility, compatibility, capacity/facilities, maintenance/unavailability, and both independent buffers;
+8. secure the new allocation/seat mapping and record the replacement atomically; retain the old allocation until all required replacement and customer-impact steps can commit;
+9. update price/change/history records only where the approved service-specific workflow permits;
+10. commit.
 
-Urutan release lama sebelum insert claim baru diperlukan karena unique index melarang dua active claim untuk passenger yang sama. Karena seluruh proses berada dalam satu transaksi, kegagalan insert claim baru akan me-rollback pelepasan claim lama.
+For seat replacement, the old active claim may be changed to `released` before inserting the new active claim only inside this same transaction, because the partial unique index permits one active claim per passenger. A failed new claim or mapping must rollback the old release as well. For Vehicle/Driver replacement, never release the old active reservation before the compatible replacement and required customer-impact steps succeed.
 
-### 8.5 Vehicle dan Driver reservation
+Regular Bus replacement must validate the target Schedule inventory and every passenger mapping. Incompatible seats must not be auto-mapped.
 
-Dalam satu transaksi:
+### 8.5 Vehicle and Driver reservation, maintenance, and unavailability
 
-1. lock booking/schedule parent;
-2. lock Vehicle row dan Driver row yang dibutuhkan dalam urutan ID;
-3. hitung conflict interval dengan buffer yang telah dikonfigurasi;
-4. periksa reservation aktif, maintenance, vehicle/driver unavailability, fitness, lifecycle, dan service compatibility;
-5. tulis `resource_reservations`;
-6. biarkan exclusion constraints memvalidasi kembali overlap aktif;
-7. update status/history terkait;
-8. commit.
+Within a resource-mutating transaction:
 
-Gunakan konfigurasi terpisah vehicle_buffer_minutes = 120 dan driver_buffer_minutes = 120. Masing-masing buffer diterapkan sebelum dan sesudah interval layanan resource terkait. Keduanya tetap Admin-configurable secara independen. Missing/invalid configuration wajib gagal dengan aman dan tidak boleh dianggap nol atau melewati conflict check.
+1. discover all old/new/candidate resource IDs and relevant Schedule/Booking references without locks;
+2. lock all affected Vehicle parent rows in ascending ID order;
+3. lock all affected Driver parent rows in ascending ID order;
+4. lock affected Schedule parent rows in ascending ID order, then existing Booking parent rows in ascending ID order;
+5. re-read assignments and restart the entire transaction if discovery omitted or changed any resource;
+6. lock relevant conflict/change/cancellation parents in stable table order and ascending ID order;
+7. revalidate active reservations, maintenance, unavailability, fitness, lifecycle, compatibility, and resource-specific buffers;
+8. write resource reservations, maintenance blockers, unavailability, and required conflict/history records atomically;
+9. let the exclusion constraints provide the final overlap safeguard for active `resource_reservations`;
+10. commit.
 
-### 8.6 Payment submission dan actual payment
+Planned Vehicle maintenance must follow DEC-042: identify buffered active reservations that overlap the proposed maintenance period, preserve affected reservation records, and flag each for explicit Admin resolution. Do not silently cancel/expire bookings, release holds, change prices, or trigger refunds. Replacement must be compatible and atomic. Urgent unsafe/unfit restrictions must immediately block new assignment/dispatch while preserving existing reservation history; customer-resolution work must not delay the safety restriction.
 
-Pemisahan status aggregate booking payment dan status verifikasi setiap payment submission mengikuti DEC-036 dan Business Rules v1.3.3. Nilai `rejected` hanya menggambarkan hasil verifikasi submission, bukan status aggregate booking.
+Use the independent `vehicle_buffer_minutes = 120` and `driver_buffer_minutes = 120` settings. Each applies before and after its resource's actual service interval. Do not apply a second buffer to the maintenance period. Missing/invalid configuration fails closed.
 
-- Pembuatan payment submission tidak otomatis membuat actual payment.
-- Verifikasi Admin dan pencatatan dana diterima adalah fakta yang harus dapat ditelusuri.
-- Ketika merekam payment, lock booking dan payment context yang relevan.
-- Gunakan unique idempotency key untuk mencegah retry membuat dua payment records.
-- `transaction_reference` harus unique ketika diisi dan memiliki makna unik.
-- Update `bookings.payment_status` dan history dalam transaksi yang sama setelah menghitung actual received payments, bukan claimed amount dari customer.
-- Jangan menghapus rejected submission; simpan riwayat verifikasinya.
-- Pause/resume/expire deadline harus menyimpan waktu dan alasan sesuai Business Rules.
+Maintenance completion alone does not restore Vehicle bookability; recorded completion and fitness confirmation are both required under DEC-042.
+
+### 8.6 Payment submission and actual payment
+
+Payment-only verification and actual-payment recording are financial workflows, not resource-allocation workflows. They must not acquire Vehicle, Driver, or Schedule locks merely because the Booking references a service.
+
+- Keep aggregate Booking payment status separate from each payment submission's verification status under DEC-036 and Business Rules v1.3.3.
+- Creating a payment submission does not create an actual payment record.
+- Lock the existing Booking parent before the relevant payment context where the operation updates Booking financial state; then lock payment rows in ascending ID order as needed.
+- Use a unique idempotency key so retries cannot create duplicate actual payment records.
+- A transaction reference must be unique when populated and meaningful.
+- Recompute aggregate status from actual received/verified funds, not the customer's claimed amount, and update Booking payment status/history in the same transaction.
+- Preserve rejected submissions and their evidence/history.
+- Pause, resume, and expire deadlines using server timestamps and the approved deadline workflow.
+
+If a cancellation or other approved operation combines financial work with resource release, it is a resource-mutating workflow and must first follow the complete resource-first sequence in §8.2; payment locks come later.
 
 ### 8.7 Payment allocations
 
-Dalam satu transaksi:
+Payment allocation is a financial-only workflow unless explicitly combined with a resource-mutating operation.
 
-1. lock parent payment row;
-2. pastikan payment tercatat dan amount valid;
-3. pastikan passenger, bila terisi, belongs to booking yang sama melalui composite FK;
-4. hitung total allocation existing;
-5. validasi total baru tidak melebihi payment amount;
-6. insert allocation;
+Within one transaction:
+
+1. lock the relevant Booking parent only if Booking financial aggregate/state will be changed;
+2. lock the parent Payment row;
+3. verify the payment is actual received funds and the amount is valid;
+4. verify the passenger, if present, belongs to the same Booking through the composite foreign key;
+5. calculate existing allocations and validate that the new total does not exceed `payments.amount`;
+6. insert allocation rows and any required financial history;
 7. commit.
 
-Aggregate allocation tidak dapat dijaga dengan row CHECK biasa. Implementasikan trigger yang mengunci parent payment atau satu service transaction yang menjadi satu-satunya jalur tulis. Database role aplikasi tidak boleh mengizinkan jalur alternatif yang melewati pengaman tersebut.
+Aggregate allocation cannot be enforced by a row-level CHECK. Use a trigger or the sole authorized transactional service path that locks the Payment parent. Application database permissions must not allow an alternate write path that bypasses this safeguard. Passenger-level proportional allocation follows DEC-037's Largest Remainder Method and exact integer-safe arithmetic.
 
-### 8.8 Cancellation dan resource release
+### 8.8 Cancellation and expiry resource release
 
-Dalam satu transaksi atau durable idempotent workflow:
+When cancellation or expiry releases seats or Vehicle/Driver reservations, it is a resource-mutating workflow and must follow §8.2. Do not lock the Booking first.
 
-1. lock booking;
-2. validasi cancellation decision dan effective time;
-3. lock active seat/resource claims dalam urutan konsisten;
-4. ubah cancellation menjadi effective;
-5. release seat/resource claims;
-6. catat `resources_released_at`;
-7. buat refund obligation/record bila diwajibkan;
-8. simpan booking status history dan audit log;
-9. commit.
+1. discover the Booking's active resource allocations, Schedule, seat claims, passengers, and workflow references without locks;
+2. lock all affected Vehicle parents in ascending ID order, then Driver parents in ascending ID order;
+3. lock affected Schedule parents in ascending ID order and re-read resource assignments;
+4. if the resource set changed or is incomplete, rollback and restart discovery;
+5. lock the existing Booking parent, then cancellation/deadline/workflow parents in stable table order and ascending ID order;
+6. lock affected Schedule-seat and Booking-passenger rows in ascending ID order;
+7. revalidate the effective cancellation/expiry decision, deadline, active claims, and resource allocations;
+8. commit the terminal business outcome and corresponding seat/resource releases in the same transaction, or use a durable idempotent workflow with an explicit retry-safe completion boundary;
+9. record `resources_released_at`, refund obligation/record where required, status history, and audit event consistently.
 
-Admin approval tanpa effective cancellation tidak boleh melepaskan seat/resource. Bila proses lintas sistem tidak bisa satu transaksi, gunakan state machine retry-safe yang dapat melanjutkan proses tanpa double release.
+Admin approval alone does not release resources. A release occurs only after cancellation/expiry is effective. Repeated worker execution must not duplicate release, refund obligation, history, or notification side effects.
 
-### 8.9 Refund dan financial adjustments
+### 8.9 Refunds and financial adjustments
 
-- Lock booking dan payment source.
-- Gunakan idempotency key untuk refund execution requests.
-- Refund selalu menunjuk payment sumber dan booking yang sama melalui composite FK.
-- Refund approval tidak sama dengan execution.
-- Actual execution timestamp hanya diisi setelah dana benar-benar dikembalikan.
-- Financial adjustment menyimpan actor, reason, direction, amount, dan timestamp.
-- Jangan hard-delete confirmed payment/refund/adjustment records.
+Refund approval/execution and financial adjustments are financial workflows. They do not acquire Vehicle, Driver, or Schedule locks unless the same transaction is also performing an approved cancellation/resource release; in that combined case §8.2 and §8.8 govern the complete resource-first order.
+
+- Lock the relevant Booking parent when its financial aggregate or lifecycle is updated, then lock Payment source rows in ascending ID order.
+- Use idempotency keys for refund requests/execution where supported.
+- A refund must reference a Payment belonging to the same Booking through the composite foreign key.
+- Serialize approval against the Payment parent and ensure aggregate approved refunds do not exceed the actual received amount.
+- Refund approval is distinct from transfer execution. Record each transfer attempt independently; a retry creates a new attempt and never overwrites a failed attempt.
+- Set actual execution/completion timestamps only after the transfer is verified and evidence is stored privately.
+- Financial adjustments preserve actor, reason, direction, amount, and timestamp.
+- Never hard-delete confirmed payment, refund, transfer-attempt, or adjustment records.
 
 ### 8.10 Check-in
 
