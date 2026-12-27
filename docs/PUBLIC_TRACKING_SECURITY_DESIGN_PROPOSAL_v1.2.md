@@ -3,6 +3,7 @@
 **Document Type:** Pre-implementation security and technical design proposal  
 **Version:** 1.2  
 **Status:** Owner-approved technical direction; detailed physical schema and implementation remain subject to separate review/authorization  
+**Archive Note:** Superseded by `PUBLIC_TRACKING_SECURITY_DESIGN_PROPOSAL_v1.3.md`; retained as historical version. The secondary throttle parameters remain unapproved.
 **Date:** 2026-12-27  
 **Baseline:** `feature/physical-database-design-v1-1` after merged PR #31; DEC-046 documentation update on this branch  
 **Authorities:** Business Rules v1.3.5, Decision Register v2.7 (DEC-044–DEC-046), Technical Design Readiness Audit v1.4, Physical Database Design v1.22 §6, Laravel configuration currently in repository
