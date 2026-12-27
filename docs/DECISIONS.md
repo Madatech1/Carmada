@@ -1284,7 +1284,8 @@ The selected direction balances brute-force resistance, avoidance of booking-cod
 
 - `PUBLIC_TRACKING_SECURITY_DESIGN_PROPOSAL_v1.1.md` (or its versioned canonical path)
 - `TECHNICAL_DESIGN_READINESS_AUDIT_v1.3.md`
-- `PUBLIC_TRACKING_PHYSICAL_SCHEMA_PROPOSAL_v1.0.md` (proposed physical design; implementation remains gated).\n- Future implementation documents, after separate authorization.
+- `PUBLIC_TRACKING_PHYSICAL_SCHEMA_PROPOSAL_v1.0.md` (proposed physical design; implementation remains gated).
+- Future implementation documents, after separate authorization.
 
 **Related Decisions:** DEC-008, DEC-031, DEC-032, DEC-033, DEC-044.
 
