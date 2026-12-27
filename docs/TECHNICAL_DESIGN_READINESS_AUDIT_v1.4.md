@@ -1,8 +1,8 @@
-# CARMADA — Technical Design Readiness Audit v1.3
+# CARMADA — Technical Design Readiness Audit v1.4
 
 **Document Type:** Pre-implementation technical design audit  
 **Version:** 1.4  
-**Status:** Updated technical design proposal — DEC-045 technical directions approved; physical schema and implementation authorization still required  
+**Status:** Updated technical design proposal — DEC-045/DEC-046 technical directions approved; physical schema and implementation authorization still required  
 **Date:** 2026-12-27  
 **Baseline:** `feature/physical-database-design-v1-1` after merged PR #31; DEC-046 documentation update on this branch  
 **Authorities:** Business Rules v1.3.5, Decision Register v2.7, DATABASE v1.6, ERD v1.4, Physical Database Design v1.22, DEC-036–DEC-046, Public Tracking Security Design Proposal v1.2, Public Tracking Physical Schema Proposal v1.1
@@ -405,7 +405,7 @@ At this revision:
 - No SQL DDL has been executed.
 - No PostgreSQL extension has been installed.
 - No application code or tests have been implemented/run.
-- DEC-044 remains the approved customer-facing lockout policy; DEC-045 approves technical direction only.
+- DEC-044 remains the approved customer-facing lockout policy; DEC-045/DEC-046 approve technical direction only.
 - No exact physical schema, migration, SQL, application code, or test implementation has been authorized or completed.
 - No existing booking, price, payment, or resource policy has been changed.
 - The physical-schema proposal and operational parameters require separate review before implementation.
