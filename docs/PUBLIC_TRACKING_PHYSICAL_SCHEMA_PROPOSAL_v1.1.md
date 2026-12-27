@@ -4,7 +4,7 @@
 **Version:** 1.1  
 **Status:** Proposed — DEC-045 directions approved; exact schema and implementation authorization required  
 **Date:** 2026-12-27  
-**Baseline:** `feature/physical-database-design-v1-1` after merged PR #29  
+**Baseline:** `feature/physical-database-design-v1-1` after merged PR #31; DEC-046 documentation update on this branch  
 **Authorities:** Business Rules v1.3.5, Decision Register v2.7 (DEC-044–DEC-046), Physical Database Design v1.22, Public Tracking Security Design Proposal v1.2
 
 ---
@@ -354,4 +354,5 @@ This document does not claim that:
 
 | Version | Date | Description |
 |---|---|---|
-| 1.1 | 2026-12-27 | Incorporated DEC-046 full canonical client IP identity (/32 IPv4, /128 IPv6) as HMAC input only; resolved primary prefix granularity while retaining trusted-proxy topology, operational, physical-schema, and implementation gates. |\n| 1.0 | 2026-12-27 | Initial PostgreSQL physical schema proposal for attempt buckets, HMAC rotation aliases, failure events, booking-scoped tracking sessions, atomic transaction, cleanup, indexes, and tests. |
+| 1.1 | 2026-12-27 | Incorporated DEC-046 full canonical client IP identity (/32 IPv4, /128 IPv6) as HMAC input only; resolved primary prefix granularity while retaining trusted-proxy topology, operational, physical-schema, and implementation gates. |
+| 1.0 | 2026-12-27 | Initial PostgreSQL physical schema proposal for attempt buckets, HMAC rotation aliases, failure events, booking-scoped tracking sessions, atomic transaction, cleanup, indexes, and tests. |
