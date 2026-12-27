@@ -1267,7 +1267,7 @@ A fixed seven-day block gives a meaningful protective period for public booking 
 - Tests must cover threshold behavior, exact block expiry, attempts during an active block, concurrent failures, and generic responses.
 - DEC-044 approves the customer-facing lockout policy only. It does not approve a specific database schema, cache provider, key derivation implementation, Laravel code, migrations, SQL execution, or database changes.
 
-**Related Decisions:** DEC-008, DEC-031, DEC-032, DEC-044.
+**Related Decisions:** DEC-008, DEC-031, DEC-032.
 
 ---
 
