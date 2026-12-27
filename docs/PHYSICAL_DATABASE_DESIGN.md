@@ -2,8 +2,8 @@
 
 **Project:** Car & Bus Rental Booking and Management System
 **Document Type:** Physical Database Design Baseline
-**Version:** 1.21
-**Status:** Final Physical Design Baseline — DEC-040–DEC-043 and DEC-045 technical direction recorded; public-tracking physical schema remains a separate proposal; canonical resource-first lock protocol incorporated; Migration Readiness: Staged (see §11–13)
+**Version:** 1.22
+**Status:** Final Physical Design Baseline — DEC-040–DEC-043 and DEC-045/DEC-046 technical directions recorded; public-tracking physical schema remains a separate proposal; canonical resource-first lock protocol incorporated; Migration Readiness: Staged (see §11–13)
 **Effective Date:** 2026-12-27
 **Database Engine:** PostgreSQL
 **Application Stack:** Laravel / PHP
@@ -1635,7 +1635,7 @@ Physical schema baseline telah ditetapkan, tetapi feature constraint yang bergan
 | Payment evidence multi-file structure | Resolved by DEC-038 | `payment_submission_files` menjadi child table; maksimal dua file per submission, masing-masing maksimal 5 MB, dengan private storage, immutable history, scan gating, access audit, dan retention policy. Implementasi workflow/tests tetap required. |
 | Payment allocation rounding/remainder distribution | Resolved by DEC-037 | Implement Largest Remainder with integer-safe arithmetic and stable tie-break; complete implementation and tests before enabling partial cancellation allocation. |
 | Tariff route/vehicle scope matrix | Approved by DEC-040 | Enforce the service-to-scope mapping and exactly-one route/vehicle reference rule in §5.8. The allowed tariff-type/configuration-key catalogue and component-level effective-period uniqueness remain to be defined before their specific constraints are implemented. Regular Bus is route-based and per seat; no seat-class tariff dimension is approved for MVP. |
-| Public booking tracking verification | Customer-facing policy approved by DEC-044; technical direction approved by DEC-045; exact physical schema and implementation remain separately gated | Require booking code plus WhatsApp verification, five failures in a rolling 15-minute window and a seven-day block. Use the composite privacy-preserving identity and PostgreSQL-ledger direction recorded in DEC-045. See `PUBLIC_TRACKING_SECURITY_DESIGN_PROPOSAL_v1.1.md` and `PUBLIC_TRACKING_PHYSICAL_SCHEMA_PROPOSAL_v1.0.md`. Do not add OTP, SMS, or WhatsApp API to MVP. No tracking migration, SQL, or application code is authorized by this row. |
+| Public booking tracking verification | Customer-facing policy approved by DEC-044; technical direction approved by DEC-045/DEC-046; exact tracking schema and implementation remain separately gated | Require booking code plus WhatsApp verification, five failures in a rolling 15-minute window and a seven-day block. Use the composite identity with full canonical client IP (/32 IPv4, /128 IPv6) as HMAC input only, plus the PostgreSQL-ledger direction recorded in DEC-045/DEC-046. See `PUBLIC_TRACKING_SECURITY_DESIGN_PROPOSAL_v1.2.md` and `PUBLIC_TRACKING_PHYSICAL_SCHEMA_PROPOSAL_v1.1.md`. Do not add OTP, SMS, or WhatsApp API to MVP. Candidate tracking relations remain outside this final baseline. No tracking migration, SQL, or application code is authorized by this row. |
 | Payment evidence retention | Resolved by DEC-038; three years after booking completion | Apply active dispute/review holds; delete eligible file content only, preserve metadata/audit, log and retry failures. Validate legal/privacy basis before production. |
 | Other data/document retention periods | TBD per data category; legal validation required | Do not infer that DEC-038 applies to customer documents or other data. Do not create expiry/deletion schedules until each category is approved. |
 | Status transition matrix | Approved by DEC-041 after all eight Project Owner policy points were resolved | Use §10.4–10.5 as the approved business/status baseline. Physical storage, final CHECK value catalogue, application services, audit model, and tests still require detailed design and separate implementation authorization. Deferred dimensions in §10.4 remain unresolved. |
@@ -1646,7 +1646,7 @@ Items pada tabel ini tidak membatalkan desain tipe data atau relasi yang sudah d
 
 ## 13. Finalization and Migration Gate
 
-**Physical Database Design v1.21 mempertahankan final physical schema baseline PostgreSQL untuk Carmada MVP. DEC-040 sampai DEC-043 telah disetujui sebagai kebijakan bisnis/scope, dan DEC-045 menyetujui arah teknis public tracking tanpa menyetujui physical schema tracking. Persetujuan DEC-041 menetapkan transition policy, tetapi tidak dengan sendirinya menetapkan seluruh physical status catalogue atau mengotorisasi application implementation, migration, SQL execution, maupun perubahan database. Status dimensions yang secara eksplisit ditangguhkan pada §10.4 tetap memerlukan keputusan lanjutan.**
+**Physical Database Design v1.22 mempertahankan final physical schema baseline PostgreSQL untuk Carmada MVP. DEC-040 sampai DEC-043 telah disetujui sebagai kebijakan bisnis/scope, DEC-045 menyetujui arah teknis public tracking, dan DEC-046 menetapkan granularitas identitas IP penuh untuk primary composite tracking block; keduanya tidak menyetujui physical schema tracking. Persetujuan DEC-041 menetapkan transition policy, tetapi tidak dengan sendirinya menetapkan seluruh physical status catalogue atau mengotorisasi application implementation, migration, SQL execution, maupun perubahan database. Status dimensions yang secara eksplisit ditangguhkan pada §10.4 tetap memerlukan keputusan lanjutan.**
 
 Baseline final ini menetapkan:
 
@@ -1682,6 +1682,7 @@ Setelah migrations selesai, jalankan seluruh test pada §11 dan perbarui `DEVELO
 
 | Version | Date | Description |
 |---|---|---|
+| 1.22 | 2026-12-27 | Aligned public-tracking references to DEC-046 and versioned proposals v1.2/v1.1; records full canonical IP (/32 IPv4, /128 IPv6) as HMAC input only while keeping candidate tracking relations outside the final physical schema baseline and preserving implementation gates. |
 | 1.21 | 2026-12-27 | Aligned the active Business Rules authority to v1.3.5 and Decision Register v2.6; recorded DEC-045 public-tracking technical direction and linked the separate tracking security/physical-schema proposals without promoting candidate tracking tables into the final physical schema baseline or authorizing implementation. |
 | 1.20 | 2026-12-27 | Synchronized the active Business Rules authority to v1.3.4 and logical ERD to v1.4; corrected downstream baseline references while preserving the typed tariff review and migration gates. |
 | 1.19 | 2026-12-27 | Incorporated approved DEC-043 Charter extra-day billing semantics and linked tariff catalogue proposal v1.1; typed tariff schema remains proposed and no implementation/migration authorization added. |

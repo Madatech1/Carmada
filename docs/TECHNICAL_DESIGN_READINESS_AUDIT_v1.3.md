@@ -3,6 +3,7 @@
 **Document Type:** Pre-implementation technical design audit  
 **Version:** 1.3  
 **Status:** Updated technical design proposal — DEC-045 technical directions approved; physical schema and implementation authorization still required  
+**Archive Note:** Superseded by `TECHNICAL_DESIGN_READINESS_AUDIT_v1.4.md` (DEC-046). Retained for version history.
 **Date:** 2026-12-27  
 **Baseline:** `feature/physical-database-design-v1-1` after merged PR #29  
 **Authorities:** Business Rules v1.3.5, Decision Register v2.6, DATABASE v1.6, ERD v1.4, Physical Database Design v1.20, DEC-036–DEC-045, Public Tracking Security Design Proposal v1.1, Public Tracking Physical Schema Proposal v1.0

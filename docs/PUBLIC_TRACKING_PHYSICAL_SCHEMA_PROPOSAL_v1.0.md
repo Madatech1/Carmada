@@ -3,6 +3,7 @@
 **Document Type:** Pre-implementation PostgreSQL physical schema proposal  
 **Version:** 1.0  
 **Status:** Proposed — DEC-045 directions approved; exact schema and implementation authorization required  
+**Archive Note:** Superseded by `PUBLIC_TRACKING_PHYSICAL_SCHEMA_PROPOSAL_v1.1.md` (DEC-046). Retained for version history.
 **Date:** 2026-12-27  
 **Baseline:** `feature/physical-database-design-v1-1` after merged PR #29  
 **Authorities:** Business Rules v1.3.5, Decision Register v2.6 (DEC-044–DEC-045), Physical Database Design v1.20, Public Tracking Security Design Proposal v1.1
