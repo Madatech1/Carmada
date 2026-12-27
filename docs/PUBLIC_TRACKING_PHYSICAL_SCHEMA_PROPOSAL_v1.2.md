@@ -4,7 +4,7 @@
 **Version:** 1.2  
 **Status:** Proposed — DEC-045/DEC-046 directions approved; exact schema and implementation authorization required  
 **Date:** 2026-12-27  
-**Baseline:** `feature/physical-database-design-v1-1` after merged PR #31; DEC-046 documentation update on this branch  
+**Baseline:** `feature/physical-database-design-v1-1` after merged PR #34; DEC-044–DEC-046 remain the decision authorities  
 **Authorities:** Business Rules v1.3.5, Decision Register v2.7 (DEC-044–DEC-046), Physical Database Design v1.22, Public Tracking Security Design Proposal v1.3
 
 ---
@@ -18,7 +18,7 @@ This document translates the owner-approved DEC-045/DEC-046 technical directions
 
 It is a **schema proposal only**. It does not create migrations, execute SQL, authorize database changes, or claim that public tracking has been implemented.
 
-The independent network-level abuse throttle is deliberately not given a table design here because its threshold, window, response semantics, and retention remain unresolved. It must not be conflated with the DEC-044 seven-day verification block.
+The independent network-level abuse throttle has candidate logical relations in §4.5, but its parameters, operational behavior, and retention remain unapproved. Those candidate relations are not part of the final Physical Database Design baseline and must not be conflated with the DEC-044 seven-day verification block.
 
 ## 2. Non-negotiable policy and approved technical direction
 
