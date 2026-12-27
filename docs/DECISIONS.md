@@ -6,7 +6,7 @@
 **Version:** 2.1  
 **Status:** Final Baseline  
 **Effective Date:** 2026-12-26  
-**Primary Reference:** `CARMADA_BUSINESS_RULES_MASTER_v1.3.1_FINAL.md`  
+**Primary Reference:** `CARMADA_BUSINESS_RULES_MASTER_v1.3.2_FINAL.md`  
 **Related Documents:** `PRD.md`, `REQUIREMENTS.md`, `ARCHITECTURE.md`, `DATABASE.md`, `BUSINESS-FLOW.md`
 
 ---
@@ -785,14 +785,14 @@ A booking may have one rejected proof and another accepted payment. Combining pr
 
 **Consequences:**
 
-- Business Rules v1.3.1, DATABASE.md, and PHYSICAL_DATABASE_DESIGN.md must use the same distinction.
+- Business Rules v1.3.2, DATABASE.md, and PHYSICAL_DATABASE_DESIGN.md must use the same distinction.
 - Backend transitions and database constraints must validate aggregate payment state separately from proof verification state.
 - No payment amount, DP percentage, deadline, resubmission allowance, settlement, cancellation, or refund policy is changed by this decision.
 - Historical v1.3 remains unchanged as an archive; v1.3.1 becomes the active business-rules reference.
 
 **Affected Documents:**
 
-- `CARMADA_BUSINESS_RULES_MASTER_v1.3.1_FINAL.md`
+- `CARMADA_BUSINESS_RULES_MASTER_v1.3.2_FINAL.md`
 - `DATABASE.md`
 - `PHYSICAL_DATABASE_DESIGN.md`
 
@@ -955,7 +955,7 @@ Each configured buffer applies both before and after its resource's service inte
 
 **Context:**
 
-The active Business Rules v1.3.1 defines the pricing basis for all four services, while the physical schema allows nullable `route_id` and `vehicle_id` on `tariff_configurations`. The valid service-to-scope combinations are now approved. The exact `tariff_type` and `configuration_key` catalogue remains a separate implementation prerequisite.
+The active Business Rules v1.3.2 defines the pricing basis for all four services, while the physical schema allows nullable `route_id` and `vehicle_id` on `tariff_configurations`. The valid service-to-scope combinations are now approved. The exact `tariff_type` and `configuration_key` catalogue remains a separate implementation prerequisite.
 
 **Decision:**
 
@@ -991,7 +991,7 @@ This matrix follows the existing service-specific pricing basis and makes the nu
 
 **Affected Documents:**
 
-- `CARMADA_BUSINESS_RULES_MASTER_v1.3.1_FINAL.md` (only if owner approves a business-rule clarification)
+- `CARMADA_BUSINESS_RULES_MASTER_v1.3.2_FINAL.md` (only if owner approves a business-rule clarification)
 - `DATABASE.md`
 - `ERD.md`
 - `PHYSICAL_DATABASE_DESIGN.md`
@@ -1010,7 +1010,7 @@ This matrix follows the existing service-specific pricing basis and makes the nu
 
 **Context:**
 
-Business Rules v1.3.1 and the Physical Database Design baseline define status dimensions and lifecycle values, but a complete transition policy is needed to govern actors, source-to-target transitions, business guards, and transactional side effects. A database CHECK constraint limits allowed values; it does not by itself enforce transition authorization or workflow correctness.
+Business Rules v1.3.2 and the Physical Database Design baseline define status dimensions and lifecycle values, but a complete transition policy is needed to govern actors, source-to-target transitions, business guards, and transactional side effects. A database CHECK constraint limits allowed values; it does not by itself enforce transition authorization or workflow correctness.
 
 **Decision:**
 
@@ -1124,7 +1124,7 @@ Do not define transition constraints for schedule status, maintenance/unavailabi
 **Affected Documents:**
 
 - `PHYSICAL_DATABASE_DESIGN.md` §10–13.
-- `CARMADA_BUSINESS_RULES_MASTER_v1.3.1_FINAL.md` only if a separately approved business-rule clarification is required.
+- `CARMADA_BUSINESS_RULES_MASTER_v1.3.2_FINAL.md` only if a separately approved business-rule clarification is required.
 - Future application workflow/service and test specifications.
 
 **Related Decisions:** DEC-008, DEC-012, DEC-014, DEC-015, DEC-016, DEC-017, DEC-019, DEC-020, DEC-021, DEC-028, DEC-029, DEC-030, DEC-032, DEC-033, DEC-034, DEC-036, DEC-038, DEC-039, DEC-040.
@@ -1304,7 +1304,7 @@ The following document responsibilities must remain distinct:
 
 | Document | Primary Responsibility |
 |---|---|
-| `CARMADA_BUSINESS_RULES_MASTER_v1.3.1_FINAL.md` | Authoritative business rules baseline. |
+| `CARMADA_BUSINESS_RULES_MASTER_v1.3.2_FINAL.md` | Authoritative business rules baseline. |
 | `DECISIONS.md` | Historical and approved project decision register. |
 | `PRD.md` | Product scope, features, and acceptance expectations. |
 | `REQUIREMENTS.md` | Functional and non-functional requirements. |
