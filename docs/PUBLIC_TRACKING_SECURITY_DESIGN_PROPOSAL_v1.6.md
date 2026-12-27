@@ -1,11 +1,11 @@
-# CARMADA — Public Booking Tracking Security Design Proposal v1.5
+# CARMADA — Public Booking Tracking Security Design Proposal v1.6
 
 **Document Type:** Pre-implementation security and technical design proposal  
-**Version:** 1.5  
+**Version:** 1.6
 **Status:** Updated under DEC-049; exact schema, implementation, and production gates remain open
 **Date:** 2026-12-27  
 **Baseline:** `feature/physical-database-design-v1-1` after merged PR #34 (secondary-throttle proposal); DEC-044–DEC-047 remain the decision authorities  
-**Authorities:** Business Rules v1.3.5, Decision Register v2.9 (DEC-044–DEC-047), Technical Design Readiness Audit v1.7, Physical Database Design v1.22 §6, Laravel configuration currently in repository
+**Authorities:** Decision Register v3.1 (DEC-044–DEC-049); Public Tracking Physical Schema Proposal v1.5
 
 ---
 
@@ -396,6 +396,7 @@ This proposal does not claim that:
 | 1.0 | 2026-12-27 | Initial pre-implementation proposal covering threat model, composite lockout identity, exact rolling-window semantics, PostgreSQL atomic-ledger recommendation, privacy boundaries, tracking session, operational controls, tests, and open owner decisions. |
 
 
+
 ## DEC-049 owner-approved technical contract amendments
 
 On 2026-12-27 the Project Owner approved all five P0 recommendations. This section is authoritative for the behavior described below and supersedes conflicting candidate/TBD wording in this document only where the same topic is addressed. It does not authorize implementation.
@@ -438,8 +439,9 @@ On 2026-12-27 the Project Owner approved all five P0 recommendations. This secti
 - Security test execution and reproducible PASS evidence.
 - Deployment configuration and production activation.
 
+
 ## Revision history
 
 | Version | Date | Changes |
 |---|---|---|
-| 1.6 | 2026-12-27 | Incorporated all owner-approved DEC-049 P0 contracts; retained explicit implementation and production gates. |
+| 1.6 | 2026-12-27 | Incorporated DEC-049. |
