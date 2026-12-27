@@ -21,7 +21,7 @@ No migration, SQL DDL, extension installation, or database modification is part 
 
 The following facts were checked against the repository baseline named above:
 
-- Physical Database Design is v1.22 and its active header references Business Rules v1.3.5. Public-tracking candidate relations remain separate from that final baseline; see Physical Schema Proposal v1.3.
+- Physical Database Design is v1.22 and its active header references Business Rules v1.3.5. Public-tracking candidate relations remain separate from that final baseline; see Physical Schema Proposal v1.4.
 - Decision Register is v2.9; DATABASE is v1.6 and ERD is v1.4.
 - Booking lifecycle, aggregate payment, payment-proof verification, Self-Drive document verification, cancellation, refund, trip, and passenger check-in transitions are specified under DEC-041.
 - Vehicle and Driver buffers are independently configurable, initially 120 minutes each, applied before and after the relevant service interval.
@@ -223,7 +223,7 @@ The traceable case-level catalogue is `PUBLIC_TRACKING_SECURITY_TEST_SPECIFICATI
 - Secondary cooldown expires after 15 minutes; requests during cooldown do not append failures or extend/reset expiry.
 - Secondary cooldown never changes the primary seven-day block state or expiry.
 - Secondary responses remain generic and do not reveal prefix, count, or throttle state.
-- Execute `PUBLIC_TRACKING_SHARED_NETWORK_IMPACT_VALIDATION_PLAN_v1.0.md`; measure shared-NAT, carrier-grade-NAT, school/enterprise Wi-Fi, public Wi-Fi, and IPv6 address-rotation scenarios before production activation.
+- Execute `PUBLIC_TRACKING_SHARED_NETWORK_IMPACT_VALIDATION_PLAN_v1.1.md`; measure shared-NAT, carrier-grade-NAT, school/enterprise Wi-Fi, public Wi-Fi, and IPv6 address-rotation scenarios before production activation.
 
 - Correct booking code + correct normalized WhatsApp value succeeds.
 - Incorrect code, incorrect WhatsApp, and nonexistent booking produce indistinguishable failure responses.
