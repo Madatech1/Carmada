@@ -933,6 +933,17 @@ Vehicle turnaround and Driver turnaround are different operational concerns. Sep
 
 **Related Decisions:** DEC-029, DEC-033.
 
+**Amendment — 2026-12-27 (Project Owner confirmation)**
+
+The previously TBD initial numeric durations are now approved as follows:
+
+- `vehicle_buffer_minutes = 120` (2 hours).
+- `driver_buffer_minutes = 120` (2 hours).
+
+Each configured buffer applies both before and after its resource's service interval. The two settings remain independently configurable by Admin; changing one does not change the other. The shared conflict-check mechanism and fail-safe behavior for missing/invalid configuration remain unchanged.
+
+**Amendment rationale:** The Project Owner confirmed the two-hour operational buffer for both resource types, resolving TBD-007 and TBD-008. This amendment supersedes only the numeric-duration TBD statement; all other DEC-039 provisions remain in force.
+
 ---
 
 #### DEC-040 — Tariff Route/Vehicle Scope Matrix
@@ -1159,8 +1170,8 @@ The following items are deliberately unresolved. They are not approved productio
 | TBD-004 | Excess-kilometer tariffs | Configurable / TBD | Define actual rates. |
 | TBD-005 | Charter maximum duration | Configurable / TBD | Define operational limits. |
 | TBD-006 | Car rental tariffs | Configurable / TBD | Define vehicle and package tariffs. |
-| TBD-007 | Vehicle operational buffer | Configurable / TBD | Determine required duration. |
-| TBD-008 | Driver operational buffer | Configurable / TBD | Determine required duration. |
+| TBD-007 | Vehicle operational buffer | Resolved by DEC-039 amendment (2026-12-27) | 120 minutes; Admin-configurable, applied before and after the resource service interval. |
+| TBD-008 | Driver operational buffer | Resolved by DEC-039 amendment (2026-12-27) | 120 minutes; Admin-configurable, applied before and after the resource service interval. |
 | TBD-009 | Baggage limits | Configurable / TBD | Define limits per bus or applicable vehicle. |
 | TBD-010 | Driver qualifications | Needs Validation | Validate operational and legal requirements. |
 | TBD-011 | Fleet specifications and facilities | Needs Validation | Verify actual fleet information before publication. |
@@ -1259,7 +1270,7 @@ No document in this register independently authorizes database migrations, produ
 | 1.8 | 2026-12-26 | Added proposed DEC-041 status transition matrix for owner review. |
 | 1.7 | 2026-12-26 | Approved DEC-040 service-to-tariff route/vehicle scope matrix, including Regular Bus route fare per seat and no seat-class tariff dimension for MVP; tariff component catalogue and monetary/operational values remain unresolved. |
 | 1.6 | 2026-12-26 | Added proposed DEC-040 tariff route/vehicle scope matrix for owner review; no schema constraint or pricing dimension was approved at that stage. |
-| 1.5 | 2026-12-26 | Added approved DEC-039: independent Vehicle and Driver operational buffer configuration with one shared conflict-check mechanism; numeric durations remain TBD. |
+| 1.6 | 2026-12-27 | Amended DEC-039 after Project Owner confirmation: Vehicle and Driver buffers are each 120 minutes, applied before and after service intervals; prior configuration and conflict semantics retained. |\n| 1.5 | 2026-12-26 | Added approved DEC-039: independent Vehicle and Driver operational buffer configuration with one shared conflict-check mechanism; numeric durations initially remained TBD. |
 | 1.4 | 2026-12-26 | Clarified TBD-012: DEC-038 resolves payment-evidence retention only; retention for customer documents and other data categories remains open. |
 | 1.3 | 2026-12-26 | Added approved DEC-038 defining multi-file payment evidence, immutable submission attempts, secure file access, scan gating, audit, and evidence retention. |
 | 1.2 | 2026-12-26 | Added approved DEC-037 defining deterministic Largest Remainder payment allocation rounding. |
